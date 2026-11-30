@@ -5,7 +5,7 @@
     <title>IRAMUTEQ Lab</title>
     <link rel="icon" href="./logo_iramuteqlab.png?v=20260928-logo" type="image/png" />
     <link rel="apple-touch-icon" href="./logo_iramuteqlab.png?v=20260928-logo" />
-    <link rel="stylesheet" href="./styles.css?v=20261111-mot-dialogue" />
+    <link rel="stylesheet" href="./styles.css?v=20261130-chd-attente" />
 <!-- Google Analytics : même propriété que la home Code & Cortex. -->
 <script>
 (function () {
@@ -1342,6 +1342,16 @@
           </div>
           <button id="closeTermSegmentsBtn" class="secondary-button" type="button">Fermer</button>
         </header>
+        <div id="termSegmentsLoading" class="term-segments-loading" role="status" aria-live="polite" aria-atomic="true" hidden>
+          <span class="term-segments-loading-spinner" aria-hidden="true"></span>
+          <div class="term-segments-loading-message">
+            <strong id="termSegmentsLoadingLabel">Chargement des segments…</strong>
+            <p>Recherche en cours dans le corpus. Cette opération peut prendre quelques instants.</p>
+          </div>
+          <div class="term-segments-loading-skeleton" aria-hidden="true">
+            <span></span><span></span><span></span>
+          </div>
+        </div>
         <div id="termSegmentsList" class="term-segments-list"></div>
         <footer id="termSegmentsFooter" class="dialog-footer" hidden>
           <p id="termSegmentsStatus" class="term-segments-status muted"></p>
@@ -1501,7 +1511,7 @@
     </dialog>
 
     <script src="./web-runtime.js"></script>
-    <script type="module" src="./app.js?v=20261112-specificites-mot-isole"></script>
+    <script type="module" src="./app.js?v=20261130-chd-attente"></script>
     <script type="module" src="./specifilexicalevariables.js?v=20261111-historique-reset"></script>
   </body>
 </html>
