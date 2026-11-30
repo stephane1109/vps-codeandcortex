@@ -55,6 +55,8 @@ const resetMultimodalFaceSelectionBtn = document.getElementById("resetMultimodal
 const saveMultimodalFaceSelectionBtn = document.getElementById("saveMultimodalFaceSelectionBtn");
 const chdTermContextMenu = document.getElementById("chdTermContextMenu");
 const termSegmentsDialog = document.getElementById("termSegmentsDialog");
+const termSegmentsLoading = document.getElementById("termSegmentsLoading");
+const termSegmentsLoadingLabel = document.getElementById("termSegmentsLoadingLabel");
 const termSegmentsKicker = document.getElementById("termSegmentsKicker");
 const termSegmentsTitle = document.getElementById("termSegmentsTitle");
 const termSegmentsMeta = document.getElementById("termSegmentsMeta");
@@ -520,6 +522,7 @@ let idleReleaseTimerId = null;
 let lastTicketInteractionAt = Date.now();
 let ticketReleasedLocally = false;
 let activeAnalysisJobId = "";
+let identifiantRequeteActionChd = 0;
 let analysisStopRequested = false;
 
 const IRAMUTEQ_MORPHO_CATEGORIES = [
@@ -11985,6 +11988,48 @@ function openChdTermContextMenu({ event, term, classLabel }) {
   chdTermContextMenu.style.visibility = "visible";
 }
 
+// Ouvrir la fenêtre avant le travail sur le corpus pour rendre l'attente visible.
+function afficherAttenteActionChd(action, selection) {
+  const rechercheSegments = action === "segments-class" || action === "segments-all-classes";
+  const forme = String(selection?.term || "").trim();
+  const classe = normalizeClassValue(selection?.classLabel || "");
+
+  if (termSegmentsKicker) {
+    termSegmentsKicker.textContent = rechercheSegments ? "Recherche de segments" : "Calcul CHD";
+  }
+  if (termSegmentsTitle) {
+    termSegmentsTitle.textContent = action === "segments-all-classes"
+      ? `Forme : ${forme} — toutes les classes`
+      : `Classe ${classe} — forme : ${forme}`;
+  }
+  if (termSegmentsMeta) {
+    termSegmentsMeta.textContent = "Recherche en cours…";
+  }
+
+  setTermSegmentsExportState();
+  setTermChartExportState();
+  termSegmentsList?.replaceChildren();
+
+  if (termSegmentsLoadingLabel) {
+    termSegmentsLoadingLabel.textContent = rechercheSegments
+      ? "Chargement des segments…"
+      : "Chargement des résultats…";
+  }
+  if (termSegmentsLoading) termSegmentsLoading.hidden = false;
+
+  if (termSegmentsDialog && !termSegmentsDialog.open) {
+    if (typeof termSegmentsDialog.showModal === "function") {
+      termSegmentsDialog.showModal();
+    } else if (typeof termSegmentsDialog.show === "function") {
+      termSegmentsDialog.show();
+    }
+  }
+}
+
+function masquerAttenteActionChd() {
+  if (termSegmentsLoading) termSegmentsLoading.hidden = true;
+}
+
 async function invokeChdAction(action) {
   const current = appState.chdContextMenu;
   closeChdTermContextMenu();
@@ -12000,6 +12045,9 @@ async function invokeChdAction(action) {
     return;
   }
 
+  const identifiantRequete = ++identifiantRequeteActionChd;
+  afficherAttenteActionChd(action, current);
+
   try {
     log(`[info] Action CHD : ${action} pour la forme ${current.term}.`);
     const result = await tauriInvoke("run_chd_action", {
@@ -12008,13 +12056,24 @@ async function invokeChdAction(action) {
       term: current.term,
       classLabel: current.classLabel
     });
+
+    // Ne jamais afficher une réponse devenue obsolète après fermeture ou nouveau clic.
+    if (identifiantRequete !== identifiantRequeteActionChd || !termSegmentsDialog?.open) return;
+
     if (Array.isArray(result?.logs)) {
       result.logs.forEach((line) => {
         if (line) log(`[info] ${line}`);
       });
     }
     renderChdActionResult(result);
+    masquerAttenteActionChd();
   } catch (error) {
+    if (identifiantRequete !== identifiantRequeteActionChd || !termSegmentsDialog?.open) return;
+    masquerAttenteActionChd();
+    if (termSegmentsMeta) termSegmentsMeta.textContent = "Impossible de charger les résultats.";
+    termSegmentsList?.replaceChildren(
+      createEmptyState(`Erreur de chargement : ${error?.message || String(error)}`)
+    );
     log(`[error] Action CHD impossible : ${error?.message || String(error)}`);
   }
 }
@@ -16525,6 +16584,8 @@ runDistanceLabbeBtn?.addEventListener("click", () => {
 });
 
 termSegmentsDialog?.addEventListener("close", () => {
+  ++identifiantRequeteActionChd;
+  masquerAttenteActionChd();
   setTermSegmentsExportState();
   setTermChartExportState();
 });
