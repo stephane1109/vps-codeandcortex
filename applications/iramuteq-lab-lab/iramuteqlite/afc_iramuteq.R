@@ -714,12 +714,35 @@ executer_afc_classes <- function(dfm_obj, groupes, termes_cibles = NULL, max_ter
   )
 }
 
+
+# Les classes, formes actives et formes supplémentaires doivent utiliser
+# des bornes X/Y identiques pour comparer leurs distances sur le plan AFC.
+# Cette fonction ne transforme jamais leurs coordonnées factorielles.
+calculer_limites_communes_afc <- function(afc_obj,
+                                         coordonnees_supplementaires = NULL,
+                                         axes = c(1, 2)) {
+  points_classes <- .extraire_coordonnees_trace_afc(afc_obj$rowcoord, axes)
+  points_actifs <- .extraire_coordonnees_trace_afc(afc_obj$colcoord, axes)
+  points <- list(points_classes, points_actifs)
+  if (!is.null(coordonnees_supplementaires) &&
+      NROW(coordonnees_supplementaires) > 0L) {
+    points[[length(points) + 1L]] <- .extraire_coordonnees_trace_afc(
+      coordonnees_supplementaires, axes
+    )
+  }
+  x <- unlist(lapply(points, function(partie) partie$x), use.names = FALSE)
+  y <- unlist(lapply(points, function(partie) partie$y), use.names = FALSE)
+  .calculer_limites_trace_afc(x, y, points_classes$axes$has_second)
+}
+
 # Tracé AFC des classes uniquement
 tracer_afc_classes_seules <- function(obj,
                                       axes = c(1, 2),
                                       cex_labels = 1.0,
                                       top_termes = 120L,
-                                      termes_forces = character(0)) {
+                                      termes_forces = character(0),
+                                      xlim_zoom = NULL,
+                                      ylim_zoom = NULL) {
   if (is.null(obj$ca) || is.null(obj$rowcoord)) stop("AFC classes : objet incomplet.")
   rc <- obj$rowcoord
   coords_classes <- .extraire_coordonnees_trace_afc(rc, axes = axes)
@@ -741,6 +764,12 @@ tracer_afc_classes_seules <- function(obj,
     y_lim <- c(y_lim, termes_trace$y)
   }
   lim <- .calculer_limites_trace_afc(x_lim, y_lim, axis_info$has_second)
+  if (!is.null(xlim_zoom) && length(xlim_zoom) == 2L && all(is.finite(xlim_zoom))) {
+    lim$xlim <- as.numeric(xlim_zoom)
+  }
+  if (!is.null(ylim_zoom) && length(ylim_zoom) == 2L && all(is.finite(ylim_zoom))) {
+    lim$ylim <- as.numeric(ylim_zoom)
+  }
   label_pos <- if (isTRUE(axis_info$has_second)) rep(3, length(x_c)) else ifelse(seq_along(x_c) %% 2L == 0L, 1L, 3L)
   plot(
     0, 0,

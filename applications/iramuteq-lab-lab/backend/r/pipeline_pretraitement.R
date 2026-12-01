@@ -572,6 +572,29 @@ identifier_formes_auxiliaires_cochees <- function(lexique_df, config, source_dic
   formes[!is.na(formes) & nzchar(formes)]
 }
 
+
+# VER_SUP regroupe huit lemmes du dictionnaire français IRaMuTeQ.
+# Une option explicite permet de les traiter comme formes supplémentaires,
+# sans les retirer des tokens utilisés pour l'AFC passive.
+identifier_formes_verbes_sup_cochees <- function(lexique_df, config, source_dictionnaire = "lexique_fr") {
+  lemmes <- c(
+    "croire", "devoir", "dire", "faire",
+    "falloir", "pouvoir", "savoir", "vouloir"
+  )
+  if (!identical(source_dictionnaire, "lexique_fr") ||
+      !scalar_bool(config$morpho_forcer_verbes_sup, TRUE) ||
+      is.null(lexique_df) || !is.data.frame(lexique_df) ||
+      !all(c("c_mot", "c_lemme") %in% names(lexique_df))) {
+    return(character(0))
+  }
+  lemmes_lexique <- tolower(trimws(as.character(lexique_df$c_lemme)))
+  formes <- unique(c(
+    tolower(trimws(as.character(lexique_df$c_mot[lemmes_lexique %in% lemmes]))),
+    lemmes
+  ))
+  formes[!is.na(formes) & nzchar(formes)]
+}
+
 preparer_pipeline_chd <- function(segmented_corpus, config, preparation_initiale = NULL) {
   ids_docs <- as.character(quanteda::docnames(segmented_corpus))
   textes_orig <- as.character(segmented_corpus)
@@ -802,19 +825,24 @@ preparer_pipeline_chd <- function(segmented_corpus, config, preparation_initiale
     }
   }
 
-  # Une case cochée force être / avoir (et les flexions reconnues)
-  # en formes supplémentaires AUX, même lorsque VER ou AUX sont actifs.
-  # Ne jamais retirer les tokens : ils servent à la projection AFC passive.
+  # Les options AUX et VER_SUP écartent uniquement les formes correspondantes
+  # du DFM actif. Les tokens demeurent disponibles pour les projections passives.
   formes_auxiliaires_forcees <- identifier_formes_auxiliaires_cochees(
     lexique_df, config, source_dictionnaire
   )
-  if (length(formes_auxiliaires_forcees)) {
+  formes_verbes_sup_forcees <- identifier_formes_verbes_sup_cochees(
+    lexique_df, config, source_dictionnaire
+  )
+  formes_grammaticales_forcees <- unique(c(
+    formes_auxiliaires_forcees, formes_verbes_sup_forcees
+  ))
+  if (length(formes_grammaticales_forcees)) {
     toutes_formes <- quanteda::featnames(dfm_obj)
     formes_nettoyees <- tolower(trimws(as.character(toutes_formes)))
     formes_nettoyees <- gsub(
       "^[[:punct:]]+|[[:punct:]]+$", "", formes_nettoyees, perl = TRUE
     )
-    garder_formes <- !(formes_nettoyees %in% formes_auxiliaires_forcees)
+    garder_formes <- !(formes_nettoyees %in% formes_grammaticales_forcees)
     if (any(!garder_formes)) {
       dfm_obj <- quanteda::dfm_select(
         dfm_obj, pattern = toutes_formes[garder_formes],
@@ -822,7 +850,7 @@ preparer_pipeline_chd <- function(segmented_corpus, config, preparation_initiale
       )
       log_info(
         paste0(
-          "Auxiliaires français réaffectés aux formes supplémentaires AUX : ",
+          "Formes françaises réaffectées aux catégories AUX ou VER_SUP supplémentaires : ",
           sum(!garder_formes), " formes retirées du DFM actif, tokens conservés."
         ),
         progress = 38

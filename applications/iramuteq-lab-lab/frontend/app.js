@@ -2409,6 +2409,7 @@ function buildSuiviMorphoSummaryText() {
   );
   const excludeEtre = Boolean(document.getElementById("excludeEtre")?.checked);
   const excludeAvoir = Boolean(document.getElementById("excludeAvoir")?.checked);
+  const forceVerSup = Boolean(document.getElementById("forceVerSup")?.checked);
   const keepUnknownForms = Boolean(document.getElementById("keepUnknownForms")?.checked);
   const parts = ["Actif"];
   parts.push(
@@ -2418,6 +2419,7 @@ function buildSuiviMorphoSummaryText() {
   );
   parts.push(`« être » → AUX : ${excludeEtre ? "oui" : "non"}`);
   parts.push(`« avoir » → AUX : ${excludeAvoir ? "oui" : "non"}`);
+  parts.push(`8 verbes VER_SUP : ${forceVerSup ? "oui" : "non"}`);
   parts.push(`formes hors lexique : ${keepUnknownForms ? "oui" : "non"}`);
   return parts.join(" · ");
 }
@@ -3323,6 +3325,7 @@ function buildJobConfig(analysisKind = "chd") {
     pos_lexique_supplementaires: splitCsvValues(document.getElementById("posKeepSupplementaires")?.value || ""),
     morpho_exclure_etre_verbe: document.getElementById("excludeEtre").checked,
     morpho_exclure_avoir_verbe: document.getElementById("excludeAvoir").checked,
+    morpho_forcer_verbes_sup: document.getElementById("forceVerSup").checked,
     morpho_conserver_hors_lexique: document.getElementById("keepUnknownForms").checked,
     afc_reduire_chevauchement: document.getElementById("reduceOverlap").checked,
     afc_affichage_ggrepel: document.getElementById("afcGgrepelMode").checked,
@@ -11326,6 +11329,7 @@ async function runDistanceLabbeFromDialog() {
     config.pos_lexique_supplementaires = [];
     config.morpho_exclure_etre_verbe = false;
     config.morpho_exclure_avoir_verbe = false;
+    config.morpho_forcer_verbes_sup = false;
     config.morpho_conserver_hors_lexique = true;
     config.retirer_stopwords = false;
     config.supprimer_ponctuation = true;
@@ -13196,6 +13200,7 @@ function renderDiscriminationSimpleSummary(container, payload) {
       }
       setChecked("excludeEtre", manualReplayConfig.morpho_exclure_etre_verbe);
       setChecked("excludeAvoir", manualReplayConfig.morpho_exclure_avoir_verbe ?? false);
+      setChecked("forceVerSup", manualReplayConfig.morpho_forcer_verbes_sup ?? true);
       setChecked("keepUnknownForms", manualReplayConfig.morpho_conserver_hors_lexique);
       setChecked("reduceOverlap", manualReplayConfig.afc_reduire_chevauchement);
       if (typeof manualReplayConfig.afc_affichage_ggrepel === "boolean") {
@@ -16783,6 +16788,7 @@ document.addEventListener("change", (event) => {
   "posKeepSupplementaires",
   "excludeEtre",
   "excludeAvoir",
+  "forceVerSup",
   "keepUnknownForms"
 ].forEach((id) => {
   document.getElementById(id)?.addEventListener("change", () => {

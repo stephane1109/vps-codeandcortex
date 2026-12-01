@@ -257,6 +257,9 @@ run_batch <- function() {
     if (scalar_bool(config$morpho_exclure_avoir_verbe, FALSE)) {
       log_info("Le terme avoir et ses formes reconnues seront projetés comme AUX supplémentaires.")
     }
+    if (scalar_bool(config$morpho_forcer_verbes_sup, TRUE)) {
+      log_info("VER_SUP : croire, devoir, dire, faire, falloir, pouvoir, savoir et vouloir traités comme formes supplémentaires.")
+    }
   }
 
   log_info(paste0("DFM préparé : ", quanteda::ndoc(dfm_obj), " segments / ", quanteda::nfeat(dfm_obj), " termes."), progress = 42)
@@ -959,6 +962,68 @@ run_batch <- function() {
         data.frame(classe = character(), terme = character(), x = numeric(), y = numeric(), distance_origine = numeric(), chi2 = numeric(), p_value = numeric(), stringsAsFactors = FALSE)
       }
     )
+    # Calculer d'abord les formes passives pour fixer une échelle commune
+    # aux quatre graphiques AFC : classes, actifs, extrêmes, supplémentaires.
+    chronometre$demarrer("afc_morphologie", "Projections grammaticales AFC", "afc")
+    afc_morpho <- tryCatch({
+      lexique_morpho <- lexique_fr_df
+      if (is.null(lexique_morpho) &&
+          !identical(scalar_chr(config$source_dictionnaire, "lexique_fr"), "spacy")) {
+        lexique_morpho <- charger_lexique(
+          repo_root, scalar_chr(config$source_dictionnaire, "lexique_fr")
+        )
+      }
+      preparer_vues_morphologiques_afc(
+        afc_obj = afc_obj,
+        dfm_actif = dfm_ok,
+        tok_corpus = tok,
+        groupes = groupes_docs,
+        lexique_df = lexique_morpho,
+        frequence_minimale = scalar_int(config$min_docfreq, 3L, 1L),
+        categories_supplementaires = if (identical(
+          scalar_chr(config$source_dictionnaire, "lexique_fr"), "spacy"
+        )) {
+          # Les catégories du key.cfg ne s'appliquent pas aux POS universels spaCy.
+          character(0)
+        } else if ("pos_lexique_supplementaires" %in% names(config)) {
+          unlist(config$pos_lexique_supplementaires, use.names = FALSE)
+        } else {
+          .categories_supplementaires_iramuteq3
+        },
+        categories_actives = c(
+          unlist(config$pos_lexique_a_conserver, use.names = FALSE),
+          if (scalar_bool(config$morpho_conserver_hors_lexique, TRUE)) "NR"
+        ),
+        formes_auxiliaires_forcees = identifier_formes_auxiliaires_cochees(
+          lexique_morpho, config, scalar_chr(config$source_dictionnaire, "lexique_fr")
+        ),
+        formes_verbes_sup_forcees = identifier_formes_verbes_sup_cochees(
+          lexique_morpho, config, scalar_chr(config$source_dictionnaire, "lexique_fr")
+        )
+      )
+    }, error = function(e) {
+      log_info(paste0("AFC morphologique indisponible : ", conditionMessage(e)))
+      NULL
+    })
+
+    chronometre$terminer("afc_morphologie")
+    limites_afc_communes <- calculer_limites_communes_afc(
+      afc_obj,
+      coordonnees_supplementaires = if (is.list(afc_morpho) &&
+        is.list(afc_morpho$supplementaires)) {
+        afc_morpho$supplementaires$colcoord
+      } else {
+        NULL
+      }
+    )
+    log_info(paste0(
+      "AFC : échelle commune des quatre vues : X [",
+      paste(round(limites_afc_communes$xlim, 4), collapse = ", "),
+      "] ; Y [",
+      paste(round(limites_afc_communes$ylim, 4), collapse = ", "),
+      "]."
+    ))
+
     if (coords_have_at_least_one_axis(afc_obj$rowcoord) && coords_have_at_least_one_axis(afc_obj$colcoord)) {
       activer_repel <- scalar_bool(config$afc_reduire_chevauchement, TRUE)
       affichage_ggrepel <- scalar_bool(config$afc_affichage_ggrepel, FALSE)
@@ -970,14 +1035,16 @@ run_batch <- function() {
       afc_classes_png <- file.path(afc_dir, "afc_classes.png")
       afc_termes_png <- file.path(afc_dir, "afc_termes.png")
       chronometre$demarrer("png_classes", "Graphique AFC classes", "afc")
-      grDevices::png(afc_classes_png, width = 1800, height = 1400, res = 180)
+      grDevices::png(afc_classes_png, width = 2000, height = 1600, res = 180)
       tryCatch(
         tracer_afc_classes_seules(
           afc_obj,
           axes = c(1, 2),
           cex_labels = 1.05,
           top_termes = top_termes,
-          termes_forces = termes_reperes_axes_final
+          termes_forces = termes_reperes_axes_final,
+          xlim_zoom = limites_afc_communes$xlim,
+          ylim_zoom = limites_afc_communes$ylim
         ),
         error = function(e) {
           plot.new()
@@ -998,7 +1065,9 @@ run_batch <- function() {
           taille_sel = taille_sel,
           activer_repel = activer_repel,
           affichage_ggrepel = affichage_ggrepel,
-          fichier_non_traces = file.path(afc_dir, "afc_termes_notplotted.csv")
+          fichier_non_traces = file.path(afc_dir, "afc_termes_notplotted.csv"),
+          xlim_zoom = limites_afc_communes$xlim,
+          ylim_zoom = limites_afc_communes$ylim
         ),
         error = function(e) {
           plot.new()
@@ -1010,7 +1079,7 @@ run_batch <- function() {
       chronometre$terminer("png_termes")
       chronometre$demarrer("png_extremes", "Graphique AFC termes extrêmes", "afc")
       afc_extremes_png <- file.path(afc_dir, "afc_termes_extremes.png")
-      grDevices::png(afc_extremes_png, width = 1800, height = 1400, res = 180)
+      grDevices::png(afc_extremes_png, width = 2000, height = 1600, res = 180)
       tryCatch(
         {
           # Reuse the official AFC terms renderer. Only its term list is
@@ -1028,7 +1097,9 @@ run_batch <- function() {
             termes_forces = termes_extremes,
             taille_sel = taille_sel,
             activer_repel = activer_repel,
-            affichage_ggrepel = affichage_ggrepel
+            affichage_ggrepel = affichage_ggrepel,
+            xlim_zoom = limites_afc_communes$xlim,
+            ylim_zoom = limites_afc_communes$ylim
           )
         },
         error = function(e) {
@@ -1129,54 +1200,8 @@ run_batch <- function() {
     # sont projetées passivement sur les axes factoriels des formes actives.
     # ADJ et ADV y figurent lorsqu'elles sont retirées des formes actives.
     # Aucun graphique particulier ADJ/ADV n'est créé.
-    chronometre$demarrer("afc_morphologie", "Projections grammaticales AFC", "afc")
-    afc_morpho <- tryCatch({
-      lexique_morpho <- lexique_fr_df
-      if (is.null(lexique_morpho) &&
-          !identical(scalar_chr(config$source_dictionnaire, "lexique_fr"), "spacy")) {
-        lexique_morpho <- charger_lexique(
-          repo_root, scalar_chr(config$source_dictionnaire, "lexique_fr")
-        )
-      }
-      preparer_vues_morphologiques_afc(
-        afc_obj = afc_obj,
-        dfm_actif = dfm_ok,
-        tok_corpus = tok,
-        groupes = groupes_docs,
-        lexique_df = lexique_morpho,
-        frequence_minimale = scalar_int(config$min_docfreq, 3L, 1L),
-        categories_supplementaires = if (identical(
-          scalar_chr(config$source_dictionnaire, "lexique_fr"), "spacy"
-        )) {
-          # Les catégories du key.cfg ne s'appliquent pas aux POS universels spaCy.
-          character(0)
-        } else if ("pos_lexique_supplementaires" %in% names(config)) {
-          unlist(config$pos_lexique_supplementaires, use.names = FALSE)
-        } else {
-          .categories_supplementaires_iramuteq3
-        },
-        categories_actives = c(
-          unlist(config$pos_lexique_a_conserver, use.names = FALSE),
-          if (scalar_bool(config$morpho_conserver_hors_lexique, TRUE)) "NR"
-        ),
-        formes_auxiliaires_forcees = identifier_formes_auxiliaires_cochees(
-          lexique_morpho, config, scalar_chr(config$source_dictionnaire, "lexique_fr")
-        )
-      )
-    }, error = function(e) {
-      log_info(paste0("AFC morphologique indisponible : ", conditionMessage(e)))
-      NULL
-    })
 
     if (is.list(afc_morpho)) {
-      limites_communes <- .calculer_limites_trace_afc(
-        c(as.numeric(afc_obj$colcoord[, 1L]), as.numeric(afc_obj$rowcoord[, 1L])),
-        c(
-          if (ncol(afc_obj$colcoord) >= 2L) as.numeric(afc_obj$colcoord[, 2L]) else 0,
-          if (ncol(afc_obj$rowcoord) >= 2L) as.numeric(afc_obj$rowcoord[, 2L]) else 0
-        ),
-        ncol(afc_obj$rowcoord) >= 2L
-      )
       repulsion_classique <- scalar_bool(config$afc_reduire_chevauchement, TRUE)
       utiliser_ggrepel <- scalar_bool(config$afc_affichage_ggrepel, FALSE)
       mode_taille <- scalar_chr(config$afc_taille_mots, "frequency")
@@ -1197,8 +1222,8 @@ run_batch <- function() {
             taille_sel = mode_taille,
             activer_repel = repulsion_classique,
             affichage_ggrepel = utiliser_ggrepel,
-            xlim_zoom = limites_communes$xlim,
-            ylim_zoom = limites_communes$ylim,
+            xlim_zoom = limites_afc_communes$xlim,
+            ylim_zoom = limites_afc_communes$ylim,
             fichier_non_traces = chemin_non_traces
           )
           TRUE
@@ -1231,8 +1256,6 @@ run_batch <- function() {
         "formes_supplementaires", "AFC des formes supplémentaires"
       )
     }
-    chronometre$terminer("afc_morphologie")
-
     chronometre$demarrer("afc_variables", "AFC variables étoilées", "afc")
     afc_vars_obj <- tryCatch(
       executer_afc_variables_etoilees(
