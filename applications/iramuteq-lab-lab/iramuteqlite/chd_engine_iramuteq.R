@@ -271,6 +271,43 @@ lancer_moteur_chd_iramuteq <- function(
     ))
   }
 
+  # En classification simple normale, reproduire le traitement du logiciel
+  # original : CHD puis Rchdtxt(classif_mode = 1). La reconstruction directe
+  # find.terminales ne représente pas ce chemin historique.
+  if (identical(classes_mode, "manuel") && identical(classif_mode, "simple")) {
+    fonction_simple_originale <- get0(
+      "executer_classification_simple_originale_iramuteq",
+      mode = "function",
+      inherits = TRUE
+    )
+    if (!is.function(fonction_simple_originale)) {
+      stop("Classification simple IRaMuTeQ : exécuteur historique Rchdtxt introuvable.")
+    }
+    resultat_original <- fonction_simple_originale(
+      chd_obj = chd_obj,
+      k = k,
+      mincl_mode = mincl_mode,
+      mincl = mincl
+    )
+    return(list(
+      engine = "iramuteq-original-rchdtxt",
+      chd = chd_obj,
+      classes_mode = classes_mode,
+      classes = resultat_original$classes,
+      terminales = resultat_original$terminales,
+      mincl = resultat_original$mincl,
+      fallback_mincl1 = FALSE,
+      auto_selection = NULL,
+      selected_pipeline = NULL,
+      dfm_utilise = dfm_utilise,
+      max_formes_info = chd_obj$max_formes_info,
+      historique = list(
+        n1 = resultat_original$n1_historique,
+        coord_ok = resultat_original$coord_ok
+      )
+    ))
+  }
+
   classes_obj <- reconstruire_classes_terminales_iramuteq_fn(
     chd_obj = chd_obj,
     mincl = mincl,
