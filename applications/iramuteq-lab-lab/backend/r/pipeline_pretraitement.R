@@ -796,6 +796,27 @@ preparer_pipeline_chd <- function(segmented_corpus, config, preparation_initiale
         tolower(trimws(as.character(lex$c_lemme[idx])))
       ))
       termes_autorises <- termes_autorises[nzchar(termes_autorises)]
+
+      # AUTRE_FORME correspond au code historique nr d'IRaMuTeQ.
+      # Inclure les entrées absentes du lexique, mais aussi celles dont
+      # c_morpho est vide, NR ou AUTRE_FORME. Ne jamais réintroduire
+      # une forme également identifiée sous une catégorie grammaticale connue.
+      idx_autre_forme <- is.na(lex_morpho) | !nzchar(lex_morpho) |
+        lex_morpho %in% c("NR", "AUTRE_FORME")
+      termes_autre_forme <- unique(c(
+        tolower(trimws(as.character(lex$c_mot[idx_autre_forme]))),
+        tolower(trimws(as.character(lex$c_lemme[idx_autre_forme])))
+      ))
+      termes_autre_forme <- termes_autre_forme[!is.na(termes_autre_forme) & nzchar(termes_autre_forme)]
+      idx_categories_connues <- !idx_autre_forme
+      termes_categories_connues <- unique(c(
+        tolower(trimws(as.character(lex$c_mot[idx_categories_connues]))),
+        tolower(trimws(as.character(lex$c_lemme[idx_categories_connues])))
+      ))
+      termes_categories_connues <- termes_categories_connues[
+        !is.na(termes_categories_connues) & nzchar(termes_categories_connues)
+      ]
+
       toutes_formes_lexique <- unique(c(
         tolower(trimws(as.character(lex$c_mot))),
         tolower(trimws(as.character(lex$c_lemme)))
@@ -820,7 +841,12 @@ preparer_pipeline_chd <- function(segmented_corpus, config, preparation_initiale
         keep_mask <- keep_mask | is_numeric_feature
       }
       if (isTRUE(inclure_autre_forme)) {
-        keep_mask <- keep_mask | (!in_lexique & !is_punct_feature & !is_numeric_feature)
+        in_autre_forme_lexique <- (featnames_norm %in% termes_autre_forme) |
+          (featnames_core %in% termes_autre_forme)
+        in_categorie_connue <- (featnames_norm %in% termes_categories_connues) |
+          (featnames_core %in% termes_categories_connues)
+        formes_nr <- !in_lexique | (in_autre_forme_lexique & !in_categorie_connue)
+        keep_mask <- keep_mask | (formes_nr & !is_punct_feature & !is_numeric_feature)
       }
 
       pattern_keep <- featnames_dfm[keep_mask]
