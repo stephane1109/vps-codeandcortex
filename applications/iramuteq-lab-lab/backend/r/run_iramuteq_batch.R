@@ -1122,7 +1122,8 @@ run_batch <- function() {
         corpus_aligne = filtered_corpus_ok,
         groupes = classes_ok,
         max_modalites = 400,
-        seuil_p = 0.05,
+        # Le seuil fixe n'agit que sur les modalités dessinées.
+        seuil_p = if (scalar_bool(config$filtrer_affichage_pvalue, TRUE)) 0.05 else 1,
         variables_etoilees = as_char_vec(config$afc_variables_etoilees, character(0)),
         modalites_etoilees = as_char_vec(config$afc_modalites_etoilees, character(0)),
         rv = NULL

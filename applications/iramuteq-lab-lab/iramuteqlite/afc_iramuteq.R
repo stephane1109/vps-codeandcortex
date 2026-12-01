@@ -1031,10 +1031,13 @@ executer_afc_variables_etoilees <- function(corpus_aligne, groupes, max_modalite
 
 .resoudre_seuil_significativite_modalites_trace <- function(seuil_p = NULL) {
   seuil_num <- suppressWarnings(as.numeric(seuil_p[[1]] %||% seuil_p))
-  if (!length(seuil_num) || is.na(seuil_num) || !is.finite(seuil_num) || seuil_num <= 0 || seuil_num > 0.05) {
+  if (!length(seuil_num) || is.na(seuil_num) || !is.finite(seuil_num) || seuil_num <= 0) {
     return(0.05)
   }
-  seuil_num
+  # Le choix « ne pas filtrer l'affichage » est représenté par 1.
+  # Ce réglage n'intervient jamais dans le calcul des axes factoriels.
+  if (seuil_num >= 1) return(1)
+  min(seuil_num, 0.05)
 }
 
 .filtrer_modalites_significatives_pour_trace <- function(st, seuil_p = 0.05) {
