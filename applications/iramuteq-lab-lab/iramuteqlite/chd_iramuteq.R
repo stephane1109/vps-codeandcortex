@@ -283,6 +283,26 @@ calculer_chd_iramuteq <- function(
   chd
 }
 
+# La fonction originale addallfille() matérialise les feuilles sans enfants
+# par la sentinelle 0. Or getfille() parcourt cette sentinelle comme un indice,
+# ce qui peut provoquer l'erreur R « get1index <real> » lors de Rchdtxt.
+# Remplacer uniquement les sentinelles par des entrées NULL : les véritables
+# relations mère-fille et les calculs de sélection sont conservés.
+.normaliser_descendance_rchdtxt_iramuteq <- function(liste_filles) {
+  arbre <- addallfille(liste_filles)
+  if (!is.list(arbre)) {
+    stop("Classification simple IRaMuTeQ : liste des descendants invalide.")
+  }
+  for (indice in seq_along(arbre)) {
+    enfants <- arbre[[indice]]
+    if (is.numeric(enfants) && length(enfants) == 1L &&
+        !is.na(enfants) && enfants == 0) {
+      arbre[indice] <- list(NULL)
+    }
+  }
+  arbre
+}
+
 # Classification simple de référence : exécuter la sélection Rchdtxt de
 # Pierre Ratinaud, et non une extraction directe avec find.terminales.
 # Le DFM de Lab possède une ligne par segment ; listeUCE1 est donc une
@@ -334,6 +354,10 @@ executer_classification_simple_originale_iramuteq <- function(
   contexte_historique <- new.env(parent = environment(fonction_historique))
   indices <- seq_len(nb_segments) - 1L
   contexte_historique$listuce1 <- cbind(uce = indices, ligne_chd = indices)
+
+  # Corriger la représentation des feuilles héritée des scripts historiques
+  # sans modifier chdtxt.R, Rchdtxt ni leurs calculs de contingence et de χ².
+  contexte_historique$addallfille <- .normaliser_descendance_rchdtxt_iramuteq
   environment(fonction_historique) <- contexte_historique
 
   fichier_uce <- tempfile("iramuteq_simple_uce_", fileext = ".csv")
