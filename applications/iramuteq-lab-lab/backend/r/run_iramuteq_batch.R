@@ -206,7 +206,7 @@ run_batch <- function() {
   corpus_stats <- pipeline$corpus_stats
   log_info(paste0("DFM préparé : ", quanteda::ndoc(dfm_obj), " segments / ", quanteda::nfeat(dfm_obj), " termes."), progress = 42)
   log_info(
-    "IRaMuTeQ-lite : paramètres de prétraitement / DFM (min_docfreq, stopwords, ponctuation, dictionnaire) appliqués dans backend/r/run_iramuteq_batch.R",
+    "IRaMuTeQ-lab : paramètres de prétraitement / DFM (min_docfreq, stopwords, ponctuation, dictionnaire) appliqués dans backend/r/run_iramuteq_batch.R",
     progress = 43
   )
   log_info(
@@ -230,7 +230,7 @@ run_batch <- function() {
     }
     log_info(
       paste0(
-        "Paramètres IRaMuTeQ-lite : k=",
+        "Paramètres IRaMuTeQ-lab : k=",
         scalar_int(config$k_iramuteq, 10L, 2L),
         " | nombre_classes_mode=",
         classes_mode_label,
