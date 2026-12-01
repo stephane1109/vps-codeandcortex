@@ -950,7 +950,7 @@ run_batch <- function() {
       selectionner_termes_extremes_afc(
         afc_obj = afc_obj,
         stats_df = res_stats_df,
-        top_n = 5L,
+        top_n = 3L,
         p_seuil = 0.05
       ),
       error = function(e_extremes) {

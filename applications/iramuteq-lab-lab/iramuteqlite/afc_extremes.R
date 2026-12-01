@@ -1,4 +1,4 @@
-# AFC secondaire : cinq termes significatifs les plus éloignés de l'origine
+# AFC secondaire : trois termes significatifs les plus éloignés de l'origine
 # pour chaque classe. Ce rendu ne modifie ni la CHD ni l'AFC principale.
 
 .extraire_xy_afc_extremes <- function(coords, axes = c(1, 2)) {
@@ -13,7 +13,7 @@
   )
 }
 
-selectionner_termes_extremes_afc <- function(afc_obj, stats_df, top_n = 5L, p_seuil = 0.05) {
+selectionner_termes_extremes_afc <- function(afc_obj, stats_df, top_n = 3L, p_seuil = 0.05) {
   coords <- .extraire_xy_afc_extremes(afc_obj$colcoord)
   empty <- data.frame(classe = character(), terme = character(), x = numeric(), y = numeric(), distance_origine = numeric(), chi2 = numeric(), p_value = numeric(), stringsAsFactors = FALSE)
   if (is.null(coords) || !nrow(coords) || is.null(stats_df) || !is.data.frame(stats_df) || !nrow(stats_df)) return(empty)
@@ -49,9 +49,15 @@ selectionner_termes_extremes_afc <- function(afc_obj, stats_df, top_n = 5L, p_se
   if (!nrow(rows)) return(empty)
   rows$distance_origine <- sqrt(rows$x^2 + rows$y^2)
   rows$classe <- ifelse(grepl("^classe", tolower(rows$classe)), rows$classe, paste("Classe", rows$classe))
-  top_n <- max(1L, as.integer(top_n))
+  # Toujours au maximum trois formes significatives par classe :
+  # elles sont classées par distance décroissante à l'origine (0, 0)
+  # sur le plan AFC, puis par chi² en cas d'égalité.
+  top_n <- suppressWarnings(as.integer(top_n[[1L]]))
+  if (!is.finite(top_n) || is.na(top_n)) top_n <- 3L
+  top_n <- min(3L, max(1L, top_n))
   selected <- lapply(split(rows, rows$classe), function(group) {
     group <- group[order(-group$distance_origine, -group$chi2, group$terme), , drop = FALSE]
+    group <- group[!duplicated(tolower(group$terme)), , drop = FALSE]
     head(group, top_n)
   })
   result <- do.call(rbind, selected)
@@ -70,7 +76,7 @@ tracer_afc_termes_extremes <- function(afc_obj, termes_df, axes = c(1, 2)) {
   palette <- c("#5b8c85", "#6f86b5", "#d77a57", "#9a78a8", "#c49a4a", "#4c8caa", "#bd6470", "#6b9b63")
   classes$classe <- classes$label
   color_by_class <- setNames(rep(palette, length.out = nrow(classes)), classes$classe)
-  plot(classes$x, classes$y, type = "n", xlim = lim$xlim, ylim = lim$ylim, xlab = "Axe 1", ylab = "Axe 2", main = "AFC : cinq termes significatifs les plus extrêmes par classe")
+  plot(classes$x, classes$y, type = "n", xlim = lim$xlim, ylim = lim$ylim, xlab = "Axe 1", ylab = "Axe 2", main = "AFC : trois termes significatifs les plus extrêmes par classe")
   abline(h = 0, v = 0, col = "#c9cdd1", lty = 1)
   points(classes$x, classes$y, pch = 21, bg = "#ffffff", col = "#1f2a33", lwd = 1.5, cex = 1.4)
   text(classes$x, classes$y, labels = classes$label, pos = 3, cex = 0.9, font = 2, col = "#1f2a33")
