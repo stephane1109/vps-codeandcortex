@@ -16,7 +16,7 @@ Deux configurations principales dans l'interface sont possibles :
 
 Option complémentaire :
 
-- **Autre forme (AUTRE_FORME, catégorie nr d'IRaMuTeQ)** : conserve comme formes actives de la CHD les termes absents du lexique ainsi que les entrées dont la catégorie morphosyntaxique est vide, NR ou AUTRE_FORME. Les formes reconnues sous une catégorie supplémentaire restent exclues de la matrice active, sauf sélection explicite de cette catégorie. Cette option peut notamment conserver des noms propres non catégorisés.
+- **NR (forme non reconnue)** : conserve comme formes actives de la CHD les termes absents du lexique ainsi que les entrées dont la catégorie morphosyntaxique est vide ou codée NR. Les formes reconnues sous une catégorie supplémentaire restent exclues de la matrice active, sauf sélection explicite de cette catégorie. Cette option peut notamment conserver des noms propres non catégorisés. Le code historique AUTRE_FORME reste accepté dans les configurations enregistrées.
 
 Noms des catégories de Lexique_fr
 
@@ -72,4 +72,4 @@ Lorsque la langue sélectionnée utilise spaCy, le filtrage morphosyntaxique rep
 - `SYM` : symbole, exporté comme `AUTRE_FORME`.
 - `X` : catégorie indéterminée, exportée comme `AUTRE_FORME`.
 
-`AUTRE_FORME` ne signifie pas nécessairement que spaCy n’a pas reconnu le mot. Cette valeur indique aussi qu’aucune correspondance IRaMuTeQ Lab spécifique n’est actuellement définie pour la catégorie POS spaCy concernée.
+Pour spaCy uniquement, l'ancien code `AUTRE_FORME` peut désigner des POS sans correspondance spécifique. Il est distinct de `NR` (forme non reconnue par le lexique IRaMuTeQ) : `AUTRE_FORME` ne signifie donc pas nécessairement que spaCy n’a pas reconnu le mot. Cette valeur indique aussi qu’aucune correspondance IRaMuTeQ Lab spécifique n’est actuellement définie pour la catégorie POS spaCy concernée.
