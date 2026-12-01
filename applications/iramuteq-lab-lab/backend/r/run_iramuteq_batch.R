@@ -412,26 +412,25 @@ run_batch <- function() {
       )
     }
     classes <- as.integer(res_ira$classes)
-    if (identical(res_ira$engine, "iramuteq-original-rchdtxt") &&
+    if (identical(res_ira$engine, "iramuteq-original-simple") &&
         is.list(res_ira$historique)) {
       log_info(
         paste0(
-          "Classification simple : sélection historique Rchdtxt appliquée ",
+          "Classification simple IRaMuTeQ 3.0 : find.terminales puis make.classes ",
           "(mincl=", res_ira$mincl,
           ", classes conservées=", length(unique(classes[!is.na(classes) & classes > 0L])),
           ")."
         ),
         progress = 58
       )
-      # Conserver les partitions et les coordonnées originales pour permettre
-      # une comparaison UCE par UCE avec les exports du logiciel IRaMuTeQ.
+      # Exporter les divisions CHD et la sélection finale par UCE.
       tryCatch({
-        n1_historique <- as.matrix(res_ira$historique$n1)
-        if (nrow(n1_historique) != quanteda::ndoc(dfm_obj) ||
-            ncol(n1_historique) < 1L) {
-          stop("Dimensions des partitions historiques incompatibles avec les segments.")
+        partitions <- as.matrix(res_ira$chd$n1)
+        if (nrow(partitions) != quanteda::ndoc(dfm_obj) ||
+            ncol(partitions) < 1L) {
+          stop("Dimensions des partitions CHD incompatibles avec les segments.")
         }
-        partitions_df <- as.data.frame(n1_historique, stringsAsFactors = FALSE)
+        partitions_df <- as.data.frame(partitions, stringsAsFactors = FALSE)
         names(partitions_df) <- paste0("phase_", seq_len(ncol(partitions_df)))
         partitions_df <- cbind(
           data.frame(
@@ -441,26 +440,24 @@ run_batch <- function() {
           ),
           partitions_df
         )
-        fichier_partitions <- file.path(output_dir, "chd_partitions_rchdtxt.csv")
+        fichier_partitions <- file.path(output_dir, "chd_partitions_simple_original.csv")
         utils::write.csv2(partitions_df, fichier_partitions, row.names = FALSE)
-        artifacts$chd_partitions_rchdtxt <- relative_to_output(fichier_partitions)
+        artifacts$chd_partitions_simple_original <- relative_to_output(fichier_partitions)
 
-        coord_historique <- as.matrix(res_ira$historique$coord_ok)
-        if (nrow(coord_historique) > 0L && ncol(coord_historique) == 2L) {
-          fichier_coord <- file.path(output_dir, "chd_coordonnees_rchdtxt.csv")
-          utils::write.csv2(
-            data.frame(
-              classe = seq_len(nrow(coord_historique)),
-              noeud_chd_1 = as.integer(coord_historique[, 1L]),
-              noeud_chd_2 = as.integer(coord_historique[, 2L])
-            ),
-            fichier_coord,
-            row.names = FALSE
-          )
-          artifacts$chd_coordonnees_rchdtxt <- relative_to_output(fichier_coord)
-        }
+        fichier_terminales <- file.path(output_dir, "chd_terminales_simple_original.csv")
+        utils::write.csv2(
+          data.frame(
+            classe = seq_along(res_ira$terminales),
+            noeud_chd = as.integer(res_ira$terminales),
+            mincl = rep.int(as.integer(res_ira$mincl), length(res_ira$terminales)),
+            stringsAsFactors = FALSE
+          ),
+          fichier_terminales,
+          row.names = FALSE
+        )
+        artifacts$chd_terminales_simple_original <- relative_to_output(fichier_terminales)
       }, error = function(e) {
-        log_info(paste0("Exports de diagnostic Rchdtxt indisponibles : ", conditionMessage(e)))
+        log_info(paste0("Exports de diagnostic CHD simple indisponibles : ", conditionMessage(e)))
       })
     }
     if (all(is.na(classes)) || length(unique(classes[classes > 0])) < 2) {

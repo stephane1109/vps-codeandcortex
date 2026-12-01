@@ -283,30 +283,10 @@ calculer_chd_iramuteq <- function(
   chd
 }
 
-# La fonction originale addallfille() matérialise les feuilles sans enfants
-# par la sentinelle 0. Or getfille() parcourt cette sentinelle comme un indice,
-# ce qui peut provoquer l'erreur R « get1index <real> » lors de Rchdtxt.
-# Remplacer uniquement les sentinelles par des entrées NULL : les véritables
-# relations mère-fille et les calculs de sélection sont conservés.
-.normaliser_descendance_rchdtxt_iramuteq <- function(liste_filles) {
-  arbre <- addallfille(liste_filles)
-  if (!is.list(arbre)) {
-    stop("Classification simple IRaMuTeQ : liste des descendants invalide.")
-  }
-  for (indice in seq_along(arbre)) {
-    enfants <- arbre[[indice]]
-    if (is.numeric(enfants) && length(enfants) == 1L &&
-        !is.na(enfants) && enfants == 0) {
-      arbre[indice] <- list(NULL)
-    }
-  }
-  arbre
-}
-
-# Classification simple de référence : exécuter la sélection Rchdtxt de
-# Pierre Ratinaud, et non une extraction directe avec find.terminales.
-# Le DFM de Lab possède une ligne par segment ; listeUCE1 est donc une
-# correspondance identité (indices de lignes CHD commençant à zéro).
+# La classification simple du logiciel IRaMuTeQ 3.0 exécute :
+# make_tree_tot(chd1), find.terminales(...), puis make.classes(...).
+# La fonction Rchdtxt est réservée au traitement historique double.
+# Les fonctions de référence sont exécutées sans adaptation de leurs calculs.
 executer_classification_simple_originale_iramuteq <- function(
     chd_obj,
     k = 10L,
@@ -314,140 +294,69 @@ executer_classification_simple_originale_iramuteq <- function(
     mincl = 0L
 ) {
   mincl_mode <- match.arg(mincl_mode)
-  n1_chd <- .normaliser_n1_chd(chd_obj$n1)
-  if (is.null(n1_chd)) {
-    stop("Classification simple IRaMuTeQ : partitions CHD introuvables.")
+  n1 <- .normaliser_n1_chd(chd_obj$n1)
+  if (is.null(n1) || is.null(chd_obj$list_mere) || is.null(chd_obj$list_fille)) {
+    stop("Classification simple IRaMuTeQ 3.0 : objet CHD incomplet.")
   }
-
   k <- suppressWarnings(as.integer(k))
   if (length(k) != 1L || is.na(k) || k < 2L) {
-    stop("Classification simple IRaMuTeQ : nombre de classes de phase 1 invalide.")
+    stop("Classification simple IRaMuTeQ 3.0 : k invalide.")
   }
-  nbt <- k - 1L
-  if (ncol(n1_chd) != nbt) {
-    stop(
-      "Classification simple IRaMuTeQ : la CHD a produit ",
-      ncol(n1_chd), " divisions sur ", nbt,
-      " demandées. Rchdtxt ne peut pas être exécuté avec un nombre ",
-      "de phases différent sans altérer la procédure originale."
-    )
-  }
-
-  nb_segments <- nrow(n1_chd)
   mincl_applique <- if (identical(mincl_mode, "auto")) {
-    calculer_mincl_auto_iramuteq(nb_segments, k, "simple")
+    calculer_mincl_auto_iramuteq(nrow(n1), k, "simple")
   } else {
     valeur <- suppressWarnings(as.integer(mincl))
     if (length(valeur) != 1L || is.na(valeur) || valeur < 1L) {
-      stop("Classification simple IRaMuTeQ : mincl manuel invalide.")
+      stop("Classification simple IRaMuTeQ 3.0 : mincl manuel invalide.")
     }
     valeur
   }
-  # Dans le script historique, mincl = 0 déclenche son calcul automatique.
-  mincl_historique <- if (identical(mincl_mode, "auto")) 0L else mincl_applique
-
-  fonction_historique <- get0("Rchdtxt", mode = "function", inherits = TRUE)
-  if (!is.function(fonction_historique)) {
-    stop("Classification simple IRaMuTeQ : fonction historique Rchdtxt introuvable.")
+  if (!requireNamespace("ape", quietly = TRUE)) {
+    stop("Classification simple IRaMuTeQ 3.0 : package R ape requis.")
   }
-
-  contexte_historique <- new.env(parent = environment(fonction_historique))
-  indices <- seq_len(nb_segments) - 1L
-  contexte_historique$listuce1 <- cbind(uce = indices, ligne_chd = indices)
-
-  # Corriger la représentation des feuilles héritée des scripts historiques
-  # sans modifier chdtxt.R, Rchdtxt ni leurs calculs de contingence et de χ².
-  contexte_historique$addallfille <- .normaliser_descendance_rchdtxt_iramuteq
-  environment(fonction_historique) <- contexte_historique
-
-  fichier_uce <- tempfile("iramuteq_simple_uce_", fileext = ".csv")
-  fichier_journal <- tempfile("iramuteq_simple_rchdtxt_", fileext = ".log")
-  on.exit(unlink(c(fichier_uce, fichier_journal), force = TRUE), add = TRUE)
-
-  # Rchdtxt écrit de nombreuses traces de débogage : conserver le journal
-  # temporaire sans inonder la sortie standard du moteur batch.
-  executer_avec_journal <- function() {
-    connexion <- file(fichier_journal, open = "wt")
-    sorties_avant <- sink.number(type = "output")
-    sink(connexion, type = "output")
-    on.exit({
-      while (sink.number(type = "output") > sorties_avant) sink(type = "output")
-      try(close(connexion), silent = TRUE)
-    }, add = TRUE)
-    fonction_historique(
-      uceout = fichier_uce,
-      chd1 = chd_obj,
-      chd2 = chd_obj,
-      mincl = mincl_historique,
-      classif_mode = 1L,
-      nbt = nbt
-    )
-  }
-  # Récupérer la pile d'appels au moment de l'échec, avant son
-  # dépilement par tryCatch, pour localiser une éventuelle autre anomalie.
-  appels_erreur <- character(0)
-  resultat <- tryCatch(
-    withCallingHandlers(
-      executer_avec_journal(),
-      error = function(e) {
-        appels_erreur <<- utils::tail(
-          vapply(sys.calls(), function(appel) {
-            paste(deparse(appel, width.cutoff = 100L), collapse = " ")
-          }, character(1)),
-          12L
-        )
-      }
-    ),
-    error = function(e) {
-      traces <- if (file.exists(fichier_journal)) {
-        utils::tail(readLines(fichier_journal, warn = FALSE), 8L)
-      } else {
-        character(0)
-      }
-      stop(
-        "Classification simple IRaMuTeQ : échec de Rchdtxt (",
-        conditionMessage(e), "). ",
-        if (length(traces)) paste(traces, collapse = " | ") else "",
-        if (length(appels_erreur)) {
-          paste0(" | Pile d'appels : ", paste(appels_erreur, collapse = " -> "))
-        } else {
-          ""
-        },
-        call. = FALSE
-      )
-    }
+  chemin_source <- file.path(
+    dirname(.trouver_rscripts_iramuteq()[[1L]]),
+    "chd_simple_original_iramuteq3.R"
   )
-
-  n1_historique <- as.matrix(resultat$n1)
-  if (!is.matrix(n1_historique) || nrow(n1_historique) != nb_segments ||
-      ncol(n1_historique) < 1L) {
-    stop("Classification simple IRaMuTeQ : sortie n1 de Rchdtxt invalide.")
+  if (!file.exists(chemin_source)) {
+    stop("Classification simple IRaMuTeQ 3.0 : source originale introuvable.")
   }
-  classes <- suppressWarnings(as.integer(n1_historique[, ncol(n1_historique)]))
+  # Isoler la définition des fonctions historiques pour ne pas modifier
+  # les autres modes de classification présents dans l'application.
+  environnement_original <- new.env(parent = .GlobalEnv)
+  sys.source(chemin_source, envir = environnement_original)
+
+  arbre_total <- environnement_original$make_tree_tot(chd_obj)
+  terminales <- environnement_original$find.terminales(
+    n1,
+    chd_obj$list_mere,
+    chd_obj$list_fille,
+    mincl_applique
+  )
+  if (identical(terminales, "no clusters") || !length(terminales)) {
+    stop("Classification simple IRaMuTeQ 3.0 : aucune classe terminale retenue.")
+  }
+  arbre_decoupe <- environnement_original$make.classes(
+    terminales,
+    n1,
+    arbre_total$tree.cl,
+    chd_obj$list_fille
+  )
+  classes_originales <- as.matrix(arbre_decoupe$n1)
+  if (nrow(classes_originales) != nrow(n1) || ncol(classes_originales) < 1L) {
+    stop("Classification simple IRaMuTeQ 3.0 : sortie make.classes invalide.")
+  }
+  classes <- suppressWarnings(as.integer(classes_originales[, ncol(classes_originales)]))
   if (anyNA(classes) || any(classes < 0L)) {
-    stop("Classification simple IRaMuTeQ : identifiants de classes invalides.")
+    stop("Classification simple IRaMuTeQ 3.0 : étiquettes de classes invalides.")
   }
-
-  coord_ok <- as.matrix(resultat$coord_ok)
-  if (is.null(resultat$coord_ok) || ncol(coord_ok) != 2L) {
-    stop("Classification simple IRaMuTeQ : coordonnées des classes manquantes.")
-  }
-  classes_presentes <- sort(unique(classes[classes > 0L]))
-  if (length(classes_presentes) < 2L ||
-      any(classes_presentes > nrow(coord_ok))) {
-    stop("Classification simple IRaMuTeQ : moins de deux classes exploitables.")
-  }
-  terminales <- suppressWarnings(as.integer(coord_ok[classes_presentes, 1L]))
-  if (anyNA(terminales) || any(terminales < 2L)) {
-    stop("Classification simple IRaMuTeQ : nœuds terminaux historiques invalides.")
-  }
-
   list(
     classes = classes,
-    terminales = terminales,
+    terminales = suppressWarnings(as.integer(terminales)),
     mincl = mincl_applique,
-    n1_historique = n1_historique,
-    coord_ok = coord_ok
+    n1_historique = classes_originales,
+    arbre_total = arbre_decoupe$dendro_tot_cl,
+    arbre_classes = arbre_decoupe$tree.cl
   )
 }
 

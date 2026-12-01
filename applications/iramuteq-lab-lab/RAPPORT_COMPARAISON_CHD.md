@@ -1,6 +1,6 @@
 > **Statut au 1er décembre 2026 : rapport historique, non probant pour la conformité au logiciel IRaMuTeQ original.**
 >
-> Les résultats ci-dessous comparent deux versions de l'ancienne implémentation et ne constituent pas une validation contre IRaMuTeQ de Pierre Ratinaud. Depuis le 1er décembre 2026, le chemin *Normal + classification simple* d'IRaMuTeQ-lab appelle `CHD()` puis la fonction source `Rchdtxt(..., classif_mode = 1)` plutôt que `find.terminales()` directement. Les autres modes restent inchangés. Des tests de branchement ont été ajoutés, mais la conformité des résultats sur le corpus de référence (4 classes dans IRaMuTeQ contre 3 classes auparavant dans Lab, 8 952/8 953 segments, 12 846/12 838 formes) doit encore être mesurée après exécution avec les mêmes paramètres et fichiers d'entrée. Ce rapport ancien ne doit pas être cité comme preuve d'équivalence des calculs.
+> Le chemin de la classification simple normale a été rétabli conformément à l'archive source IRaMuTeQ 3.0 : `make_tree_tot()`, `find.terminales()` puis `make.classes()`. L'intégration antérieure de `Rchdtxt()` en mode simple a été annulée : cette fonction est utilisée dans le chemin de classification double du logiciel original. Les fonctions originales sont conservées sans adaptation dans `iramuteqlite/chd_simple_original_iramuteq3.R`. Les tests intégrés valident le branchement, mais une comparaison sur corpus identique reste indispensable pour confirmer l'équivalence numérique avec IRaMuTeQ 3.0.
 
 # Rapport de comparaison CHD
 
