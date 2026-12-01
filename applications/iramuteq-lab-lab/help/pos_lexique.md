@@ -14,6 +14,15 @@ Deux configurations principales dans l'interface sont possibles :
 1. Si vous **ne cochez pas** le filtrage morphosyntaxique, **tout le corpus** est pris en compte.
 2. Si vous **filtrez** sur des catégories morphosyntaxiques (voir la liste ci-dessous), l’analyse porte sur le **corpus filtré** par les catégories sélectionnées.
 
+Dans le mode de segmentation « IRaMuTeQ 3.0 » avec le lexique français et le
+filtrage morphosyntaxique activé, le statut d'un lemme est établi à partir de
+sa première forme rencontrée dans le corpus, comme dans `corpus.py::make_lems()`.
+Une flexion nominale ne rend pas automatiquement actif un lemme dont la
+première forme est supplémentaire. Par exemple, `force` peut être classé
+`ADJ_IND` tandis que `forces` relève de `NOM`.
+L'export `chd_statuts_lemmes_iramuteq3.csv` indique le statut effectivement
+utilisé par la matrice CHD.
+
 Option complémentaire :
 
 - **NR (forme non reconnue)** : conserve comme formes actives de la CHD les termes absents du lexique ainsi que les entrées dont la catégorie morphosyntaxique est vide ou codée NR. Les formes reconnues sous une catégorie supplémentaire restent exclues de la matrice active, sauf sélection explicite de cette catégorie. Cette option peut notamment conserver des noms propres non catégorisés. Le code historique AUTRE_FORME reste accepté dans les configurations enregistrées.
