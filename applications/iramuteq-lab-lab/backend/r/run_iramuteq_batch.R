@@ -1124,9 +1124,10 @@ run_batch <- function() {
     )
 
 
-    # Deux vues morphologiques dans le même espace factoriel :
-    # ADJ/ADV actifs et formes supplémentaires projetées passivement.
-    # Les graphiques AFC et ggrepel déjà présents restent inchangés.
+    # Les catégories grammaticales sélectionnées comme supplémentaires
+    # sont projetées passivement sur les axes factoriels des formes actives.
+    # ADJ et ADV y figurent lorsqu'elles sont retirées des formes actives.
+    # Aucun graphique particulier ADJ/ADV n'est créé.
     chronometre$demarrer("afc_morphologie", "Projections grammaticales AFC", "afc")
     afc_morpho <- tryCatch({
       lexique_morpho <- lexique_fr_df
@@ -1221,13 +1222,9 @@ run_batch <- function() {
         )
       }
 
-      artifacts$afc$adjectifs_adverbes <- exporter_vue_morphologique(
-        afc_morpho$adjectifs_adverbes,
-        "adjectifs_adverbes", "AFC adjectifs et adverbes actifs"
-      )
       artifacts$afc$formes_supplementaires <- exporter_vue_morphologique(
         afc_morpho$supplementaires,
-        "formes_supplementaires", "AFC formes grammaticales supplémentaires"
+        "formes_supplementaires", "AFC des formes supplémentaires"
       )
     }
     chronometre$terminer("afc_morphologie")

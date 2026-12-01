@@ -38,6 +38,15 @@ test("Les catégories supplémentaires rejoignent le calcul passif sans affecter
   assert.match(pre, /!in_lexique & !is_punct_feature & !is_numeric_feature/);
 });
 
+test("Une catégorie retirée des actives passe dans les supplémentaires", () => {
+  assert.match(app, /une catégorie retirée des formes actives/);
+  assert.match(app, /const entreeSupplementaire = scope\.querySelector/);
+  assert.match(app, /entreeSupplementaire\.value = \[\.\.\.valeurs, category\]/);
+  assert.doesNotMatch(html, /Vue complémentaire : adjectifs et adverbes actifs/);
+  assert.match(html, /<h3>AFC des formes supplémentaires<\/h3>/);
+  assert.doesNotMatch(batch, /artifacts\$afc\$adjectifs_adverbes/);
+});
+
 test("La gestion du sélecteur et les modes existants sont conservés", () => {
   assert.match(app, /dataset\.morphoPickerRole/);
   assert.match(app, /renderMorphoPickers\(scope\)/);

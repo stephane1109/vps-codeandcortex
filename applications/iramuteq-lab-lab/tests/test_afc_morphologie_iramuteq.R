@@ -1,4 +1,4 @@
-# Deux vues AFC morphologiques sans nouvelle AFC ni changement de classes.
+# Projection passive AFC, sans nouveau calcul factoriel ni changement de classes.
 # À exécuter depuis la racine du projet :
 # Rscript tests/test_afc_morphologie_iramuteq.R
 
@@ -59,9 +59,6 @@ vues <- preparer_vues_morphologiques_afc(
   groupes = groupes,
   lexique_df = lexique
 )
-stopifnot(is.list(vues$adjectifs_adverbes))
-stopifnot(all(rownames(vues$adjectifs_adverbes$colcoord) %in%
-              c("rapide", "souvent", "grand", "rarement")))
 stopifnot(is.list(vues$supplementaires))
 stopifnot(all(c("mais", "jamais", "2027") %in%
               rownames(vues$supplementaires$colcoord)))
@@ -78,4 +75,36 @@ stopifnot(isTRUE(all.equal(
   unname(as.numeric(afc$colcoord["rapide", ])),
   tolerance = 1e-7
 )))
-cat("AFC morphologique : axes inchangés, deux projections conformes.\n")
+
+# Après retrait de ADJ et ADV des formes actives, les deux catégories
+# doivent passer en projection supplémentaire sur les axes inchangés.
+dfm_sans_adj_adv <- quanteda::dfm_select(
+  dfm_tous,
+  pattern = c("police", "justice", "manifester"),
+  selection = "keep"
+)
+afc_sans_adj_adv <- executer_afc_classes(
+  dfm_sans_adj_adv, groupes, max_termes = quanteda::nfeat(dfm_sans_adj_adv)
+)
+classes_avant <- afc_sans_adj_adv$rowcoord
+formes_avant <- afc_sans_adj_adv$colcoord
+vues_sans_adj_adv <- preparer_vues_morphologiques_afc(
+  afc_obj = afc_sans_adj_adv,
+  dfm_actif = dfm_sans_adj_adv,
+  tok_corpus = tok,
+  groupes = groupes,
+  lexique_df = lexique,
+  categories_actives = c("NOM", "VER"),
+  categories_supplementaires = c(
+    "ADJ", "ADV", "CON", "ADV_SUP", "NUM"
+  )
+)
+stopifnot(is.list(vues_sans_adj_adv$supplementaires))
+stopifnot(all(c("rapide", "souvent", "grand", "rarement") %in%
+              rownames(vues_sans_adj_adv$supplementaires$colcoord)))
+stopifnot(!any(c("rapide", "souvent", "grand", "rarement") %in%
+               rownames(afc_sans_adj_adv$colcoord)))
+stopifnot(identical(afc_sans_adj_adv$rowcoord, classes_avant))
+stopifnot(identical(afc_sans_adj_adv$colcoord, formes_avant))
+stopifnot(identical(vues_sans_adj_adv$supplementaires$rowcoord, classes_avant))
+cat("AFC morphologique : ADJ et ADV supplémentaires, axes inchangés.\n")

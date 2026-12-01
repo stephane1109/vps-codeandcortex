@@ -1,7 +1,7 @@
-# Deux vues lexicales de l'AFC IRaMuTeQ 3.0.
-# Les adjectifs et adverbes actifs réutilisent leurs coordonnées AFC.
-# Les formes supplémentaires sont projetées comme éléments passifs sur
-# les axes déjà calculés ; elles ne contribuent jamais à ces axes.
+# Projection des formes supplémentaires selon IRaMuTeQ 3.0.
+# Les catégories retirées de la sélection active (par exemple ADJ et ADV)
+# peuvent être ajoutées aux catégories supplémentaires : leur projection
+# réutilise les axes calculés à partir des seules formes actives.
 
 .categories_supplementaires_iramuteq3 <- c(
   "ART_DEF", "PRE", "ADJ_DEM", "ONO", "PRO_PER", "VER_SUP",
@@ -73,7 +73,7 @@
   coord
 }
 
-# Construire deux objets pour les fonctions graphiques AFC existantes.
+# Construire la projection passive des catégories supplémentaires.
 # Aucune modification du moteur ggrepel ou de la classification CHD.
 preparer_vues_morphologiques_afc <- function(
     afc_obj, dfm_actif, tok_corpus, groupes, lexique_df,
@@ -88,28 +88,7 @@ preparer_vues_morphologiques_afc <- function(
   categories_actives <- unique(toupper(trimws(as.character(categories_actives))))
   categories_supplementaires <- unique(toupper(trimws(as.character(categories_supplementaires))))
   categories_supplementaires <- setdiff(categories_supplementaires, categories_actives)
-  formes_actives <- rownames(afc_obj$colcoord)
-  types_actifs <- .typer_formes_morphologiques_afc(
-    formes_actives, lexique_df, categories_actives = categories_actives
-  )
-  names(types_actifs) <- formes_actives
-  formes_adj_adv <- formes_actives[types_actifs %in% c("ADJ", "ADV")]
-  resultat <- list(adjectifs_adverbes = NULL, supplementaires = NULL)
-
-  if (length(formes_adj_adv)) {
-    vue_actifs <- afc_obj
-    vue_actifs$colcoord <- afc_obj$colcoord[
-      formes_adj_adv, , drop = FALSE
-    ]
-    vue_actifs$termes_stats <- afc_obj$termes_stats[
-      as.character(afc_obj$termes_stats$Terme) %in% formes_adj_adv,
-      , drop = FALSE
-    ]
-    vue_actifs$termes_stats$Categorie <- unname(types_actifs[
-      as.character(vue_actifs$termes_stats$Terme)
-    ])
-    resultat$adjectifs_adverbes <- vue_actifs
-  }
+  resultat <- list(supplementaires = NULL)
 
   if (is.null(tok_corpus) || !inherits(tok_corpus, "tokens")) {
     return(resultat)

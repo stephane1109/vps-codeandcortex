@@ -136,7 +136,7 @@ const afcInteractiveZoomOutBtn = document.getElementById("afcInteractiveZoomOutB
 const afcInteractiveResetBtn = document.getElementById("afcInteractiveResetBtn");
 const afcInteractiveStatus = document.getElementById("afcInteractiveStatus");
 const afcInteractivePlot = document.getElementById("afcInteractivePlot");
-const AFC_PLOT_CONTAINER_IDS = new Set(["afcClassesPlot", "afcTermsPlot", "afcAdjAdvPlot", "afcSupplementaryPlot", "afcIllustrativePlot", "afcExtremesPlot", "afcVarsPlot"]);
+const AFC_PLOT_CONTAINER_IDS = new Set(["afcClassesPlot", "afcTermsPlot", "afcSupplementaryPlot", "afcIllustrativePlot", "afcExtremesPlot", "afcVarsPlot"]);
 const simiZoomInBtn = document.getElementById("simiZoomInBtn");
 const simiZoomOutBtn = document.getElementById("simiZoomOutBtn");
 const simiZoomResetBtn = document.getElementById("simiZoomResetBtn");
@@ -348,7 +348,6 @@ const resultContainers = {
   chdWordclouds: document.getElementById("chdWordclouds"),
   afcClassesPlot: document.getElementById("afcClassesPlot"),
   afcTermsPlot: document.getElementById("afcTermsPlot"),
-  afcAdjAdvPlot: document.getElementById("afcAdjAdvPlot"),
   afcSupplementaryPlot: document.getElementById("afcSupplementaryPlot"),
   afcIllustrativePlot: document.getElementById("afcIllustrativePlot"),
   afcExtremesPlot: document.getElementById("afcExtremesPlot"),
@@ -2819,8 +2818,25 @@ function renderMorphoPicker(card) {
     removeButton.setAttribute("aria-label", `Retirer ${category}`);
     removeButton.textContent = "×";
     removeButton.addEventListener("click", () => {
+      const scope = card.closest("#chdConfigDialogContent") || document;
       hiddenInput.value = uniqueSelected.filter((item) => item !== category).join(", ");
-      renderMorphoPickers(card.closest("#chdConfigDialogContent") || document);
+
+      // Comme dans IRaMuTeQ : une catégorie retirée des formes actives
+      // passe parmi les formes supplémentaires, sans disparaître de l'AFC.
+      // L'utilisateur peut ensuite l'exclure explicitement du second champ.
+      if (!isSupplementary && !isSpacy && category !== "AUTRE_FORME") {
+        const entreeSupplementaire = scope.querySelector(
+          '[data-morpho-selected-input="supplementaire"]'
+        );
+        if (entreeSupplementaire) {
+          const valeurs = splitCsvValues(entreeSupplementaire.value)
+            .map((valeur) => valeur.toUpperCase());
+          if (!valeurs.includes(category)) {
+            entreeSupplementaire.value = [...valeurs, category].join(", ");
+          }
+        }
+      }
+      renderMorphoPickers(scope);
     });
 
     chip.appendChild(label);
@@ -15800,15 +15816,9 @@ async function renderExports(entries, index) {
     );
 
     renderImage(
-      resultContainers.afcAdjAdvPlot,
-      findFile(index, [(path) => path.endsWith("afc/afc_adjectifs_adverbes.png")]),
-      "AFC des adjectifs et adverbes actifs"
-    );
-
-    renderImage(
       resultContainers.afcSupplementaryPlot,
       findFile(index, [(path) => path.endsWith("afc/afc_formes_supplementaires.png")]),
-      "AFC des formes grammaticales supplémentaires"
+      "AFC des formes supplémentaires"
     );
 
     renderImage(
@@ -16007,8 +16017,7 @@ function resetResultPanes() {
     chdWordclouds: "Chargez un dossier d'exports pour afficher les nuages de mots.",
     afcClassesPlot: "Chargez un dossier d'exports pour afficher l'AFC des classes.",
     afcTermsPlot: "Chargez un dossier d'exports pour afficher l'AFC des termes.",
-    afcAdjAdvPlot: "Chargez un dossier d'exports pour afficher les adjectifs et adverbes actifs.",
-    afcSupplementaryPlot: "Chargez un dossier d'exports pour afficher les formes grammaticales supplémentaires.",
+    afcSupplementaryPlot: "Chargez un dossier d'exports pour afficher les formes supplémentaires.",
     afcIllustrativePlot: "Chargez un dossier d'exports pour afficher les modalités illustratives sur les axes lexicaux.",
     afcTermsTable: "Chargez un dossier d'exports pour afficher la table AFC des termes.",
     afcVarsPlot: "Chargez un dossier d'exports pour afficher les variables etoilees.",
