@@ -748,7 +748,7 @@ run_batch <- function() {
       chemin_sortie = html_file,
       segments_by_class = segments_by_class,
       res_stats_df = res_stats_df,
-      max_p = if (scalar_bool(config$filtrer_affichage_pvalue, TRUE)) scalar_num(config$max_p, 0.05) else 1,
+      max_p = if (scalar_bool(config$filtrer_affichage_pvalue, TRUE)) 0.05 else 1,
       filtrer_pvalue = scalar_bool(config$filtrer_affichage_pvalue, TRUE),
       textes_indexation = textes_index_ok,
       rv = list(lexique_fr_df = lexique_fr_df)
@@ -829,7 +829,7 @@ run_batch <- function() {
       wordcloud_dir = wordcloud_dir,
       top_n = scalar_int(config$top_n, 20L, 5L),
       filtrer_pvalue = scalar_bool(config$filtrer_affichage_pvalue, TRUE),
-      max_p = scalar_num(config$max_p, 0.05)
+      max_p = 0.05
     )
     artifacts$wordclouds <- unname(vapply(list.files(wordcloud_dir, pattern = "\\.png$", full.names = TRUE), relative_to_output, character(1)))
     log_info("Mode IRaMuTeQ-lite : nuages de mots générés via wordcloud_iramuteq.R.", progress = 67)
@@ -857,34 +857,23 @@ run_batch <- function() {
     chronometre$demarrer("afc_total", "Ensemble des traitements AFC", "total")
     afc_dir <- file.path(output_dir, "afc")
     dir.create(afc_dir, recursive = TRUE, showWarnings = FALSE)
-    termes_signif <- NULL
-    if (scalar_bool(config$filtrer_affichage_pvalue, TRUE) && !is.null(res_stats_df)) {
-      termes_signif <- unique(subset(res_stats_df, p <= scalar_num(config$max_p, 0.05))$Terme)
-      termes_signif <- termes_signif[!is.na(termes_signif) & nzchar(termes_signif)]
-      if (length(termes_signif) < 2) termes_signif <- NULL
-    }
-    if (identical(classes_mode, "discrimination_simple") && !is.null(termes_signif)) {
-      log_info(
-        paste0(
-          "Auto discriminante : AFC finale construite avec les ",
-          length(termes_signif),
-          " termes significatifs (p.value <= ",
-          scalar_num(config$max_p, 0.05),
-          "), comme en mode Normal."
-        ),
-        progress = 75
-      )
-    }
-
+    # Comme dans IRaMuTeQ 3.0, les formes actives retenues construisent
+    # l'AFC sans filtrage préalable par p-value ni sélection des 400 premières
+    # formes. Le filtre de significativité n'agit que sur les rendus optionnels.
     groupes_docs <- quanteda::docvars(filtered_corpus_ok)$Classes
+    nb_formes_afc <- quanteda::nfeat(dfm_ok)
+    log_info(paste0(
+      "AFC : calcul factoriel sur les ", nb_formes_afc,
+      " formes actives retenues, sans sélection préalable par p-value."
+    ), progress = 75)
 
     chronometre$demarrer("afc_calcul", "Calcul AFC classes-termes", "afc")
     afc_obj <- executer_afc_classes(
       dfm_obj = dfm_ok,
       groupes = groupes_docs,
-      termes_cibles = termes_signif,
-      max_termes = 400,
-      seuil_p = if (scalar_bool(config$filtrer_affichage_pvalue, TRUE)) scalar_num(config$max_p, 0.05) else 1,
+      termes_cibles = NULL,
+      max_termes = nb_formes_afc,
+      seuil_p = 0.05,
       rv = NULL
     )
 
@@ -937,7 +926,7 @@ run_batch <- function() {
           afc_obj = afc_obj,
           res_stats_df = res_stats_df,
           top_n = 5L,
-          p_seuil = scalar_num(config$max_p, 0.05)
+          p_seuil = 0.05
         ),
         error = function(e_reperes) {
           log_info(paste0("Auto discriminante : mots reperes AFC indisponibles (", e_reperes$message, ")."))
@@ -1133,7 +1122,7 @@ run_batch <- function() {
         corpus_aligne = filtered_corpus_ok,
         groupes = classes_ok,
         max_modalites = 400,
-        seuil_p = if (scalar_bool(config$filtrer_affichage_pvalue, TRUE)) scalar_num(config$max_p, 0.05) else 1,
+        seuil_p = 0.05,
         variables_etoilees = as_char_vec(config$afc_variables_etoilees, character(0)),
         modalites_etoilees = as_char_vec(config$afc_modalites_etoilees, character(0)),
         rv = NULL

@@ -187,19 +187,22 @@ ajouter_coordonnees_afc_aux_termes_iramuteq <- function(termes_df,
   st <- st[!is.na(st$Terme) & nzchar(st$Terme), , drop = FALSE]
   st <- st[normaliser_termes(st$Terme) %in% noms_coords_norm, , drop = FALSE]
 
-  # L'affichage AFC des termes est toujours limité aux formes significatives.
-  # Le calcul AFC et les fichiers de statistiques restent inchangés ; ce filtre
-  # concerne uniquement les étiquettes dessinées sur le graphique.
-  p_col <- if ("p_value" %in% names(st)) "p_value" else if ("p" %in% names(st)) "p" else NULL
-  if (!is.null(p_col)) {
-    p_values <- suppressWarnings(as.numeric(st[[p_col]]))
-    st <- st[is.finite(p_values) & !is.na(p_values) & p_values <= 0.05, , drop = FALSE]
+  # Dans IRaMuTeQ, la sélection des mots pour le graphique repose sur
+  # le χ² et non sur la p-value. Aucun filtrage de significativité n'est
+  # appliqué ici, et les coordonnées déjà calculées ne sont jamais modifiées.
+  if (!nrow(st)) return(NULL)
+  if ("chi2" %in% names(st)) {
+    score <- suppressWarnings(as.numeric(st$chi2))
+    score[!is.finite(score)] <- -Inf
+  } else {
+    score <- suppressWarnings(as.numeric(st$frequency))
+    score[!is.finite(score)] <- -Inf
   }
-
-  if (!nrow(st)) return(NULL)
-  st <- st[order(-st$frequency), , drop = FALSE]
+  st <- st[order(-score, na.last = TRUE), , drop = FALSE]
   if (!nrow(st)) return(NULL)
 
+  # Conserver un nombre global d'étiquettes compatible avec les graphiques
+  # de Lab ; l'ordre de priorité dépend désormais du χ².
   termes_selectionnes <- st
   if (!is.null(top_termes) && is.finite(top_termes) && nrow(st) > top_termes) {
     termes_selectionnes <- st[seq_len(top_termes), , drop = FALSE]
@@ -655,7 +658,7 @@ tracer_afc_classes_termes <- function(
   )
   if (is.null(termes_trace)) {
     plot.new()
-    text(0.5, 0.5, "AFC : aucun terme avec p.value ≤ 0,05 à tracer.", cex = 1.1)
+    text(0.5, 0.5, "AFC : aucun terme disponible pour le graphique.", cex = 1.1)
     return(invisible(NULL))
   }
 

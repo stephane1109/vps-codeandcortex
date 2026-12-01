@@ -3241,7 +3241,7 @@ function buildJobConfig(analysisKind = "chd") {
     mode_segmentation: modeSegmentation,
     segmenter_sur_ponctuation_forte: modeSegmentation !== "taille_fixe",
     min_docfreq: Number(document.getElementById("minFreq").value) || 1,
-    max_p: Number(document.getElementById("maxP").value) || 0.05,
+    // Le seuil statistique n'est pas un paramètre de construction de la CHD/AFC.
     filtrer_affichage_pvalue: document.getElementById("filterPvalue").checked,
     iramuteq_classes_mode: classesMode,
     iramuteq_discrimination_simple_profile: discriminationSimpleProfile,
@@ -13171,7 +13171,6 @@ function renderDiscriminationSimpleSummary(container, payload) {
       );
       setValue("segmentMode", modeRepris);
       setValue("minFreq", manualReplayConfig.min_docfreq ?? selected.min_docfreq);
-      setValue("maxP", manualReplayConfig.max_p);
       setChecked("filterPvalue", manualReplayConfig.filtrer_affichage_pvalue);
       setValue("iramuteqMaxFormes", manualReplayConfig.iramuteq_max_formes);
       setValue("minclMode", manualReplayConfig.iramuteq_mincl_mode ?? selected.mincl_mode);
@@ -14409,7 +14408,6 @@ function renderChdStatsByClass(container, parsed, options = {}) {
   }));
 
   descriptors.forEach((descriptor, index) => {
-    const maxPValue = parseTableNumber(document.getElementById("maxP")?.value);
     const button = document.createElement("button");
     button.type = "button";
     button.className = `local-tab-button${index === 0 ? " is-active" : ""}`;
@@ -14420,7 +14418,7 @@ function renderChdStatsByClass(container, parsed, options = {}) {
     panel.hidden = index !== 0;
 
     const cloneParsed = extractChdStatsCloneParsed(parsed, descriptor.label, {
-      significanceThreshold: Number.isFinite(maxPValue) ? maxPValue : 0.05
+      significanceThreshold: 0.05
     });
 
     renderTable(

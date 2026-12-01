@@ -662,21 +662,17 @@
           </div>
 
           <div class="field" data-hide-in-distance-mode>
-            <label for="maxP">max_p (p-value)</label>
-            <input id="maxP" type="number" min="0" max="1" step="0.01" value="0.05" />
-          </div>
-
-          <div class="field" data-hide-in-distance-mode>
             <label class="check-option" for="filterPvalue">
               <input id="filterPvalue" type="checkbox" checked />
-              <span>Filtrer l'affichage des résultats par p-value (p ≤ max_p)</span>
+              <span>Afficher uniquement les résultats significatifs (p ≤ 0,05) dans le concordancier et les nuages de mots</span>
             </label>
             <p class="field-help field-help--pvalue-note">
-              Le graphique AFC des termes affiche toujours uniquement les formes
-              significatives à `p ≤ 0.05`. Ce filtre complémentaire agit sur l'AFC
-              des variables étoilées, le concordancier et les nuages de mots ; dans
-              les stats, les formes significatives apparaissent en bleu et les
-              formes au-delà du seuil d'affichage restent affichées en rouge.
+              Ce filtre ne modifie ni la CHD ni les axes de l'AFC.
+              L'AFC des termes est construite avec toutes les formes actives et
+              les mots du graphique sont choisis selon le χ², comme dans IRaMuTeQ.
+              Les p-values restent calculées et disponibles dans les statistiques.
+              Le seuil fixe de 0,05 s'applique uniquement au concordancier,
+              aux nuages de mots et à l'affichage des modalités étoilées.
             </p>
           </div>
         </div>
