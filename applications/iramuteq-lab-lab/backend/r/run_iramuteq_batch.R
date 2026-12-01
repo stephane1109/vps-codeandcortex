@@ -224,7 +224,7 @@ run_batch <- function() {
 
   if (run_chd) {
     log_info("Calcul CHD.", progress = 52)
-    log_info("Mode : classification IRaMuTeQ-lite.", progress = 52)
+    log_info("Mode : classification IRaMuTeQ-lab.", progress = 52)
     if (isTRUE(legacy_classes_mode)) {
       log_info("Un ancien mode de selection des classes n'est plus disponible ; execution en mode Normal.", progress = 52)
     }
@@ -412,8 +412,59 @@ run_batch <- function() {
       )
     }
     classes <- as.integer(res_ira$classes)
+    if (identical(res_ira$engine, "iramuteq-original-rchdtxt") &&
+        is.list(res_ira$historique)) {
+      log_info(
+        paste0(
+          "Classification simple : sélection historique Rchdtxt appliquée ",
+          "(mincl=", res_ira$mincl,
+          ", classes conservées=", length(unique(classes[!is.na(classes) & classes > 0L])),
+          ")."
+        ),
+        progress = 58
+      )
+      # Conserver les partitions et les coordonnées originales pour permettre
+      # une comparaison UCE par UCE avec les exports du logiciel IRaMuTeQ.
+      tryCatch({
+        n1_historique <- as.matrix(res_ira$historique$n1)
+        if (nrow(n1_historique) != quanteda::ndoc(dfm_obj) ||
+            ncol(n1_historique) < 1L) {
+          stop("Dimensions des partitions historiques incompatibles avec les segments.")
+        }
+        partitions_df <- as.data.frame(n1_historique, stringsAsFactors = FALSE)
+        names(partitions_df) <- paste0("phase_", seq_len(ncol(partitions_df)))
+        partitions_df <- cbind(
+          data.frame(
+            segment_id = as.character(quanteda::docnames(dfm_obj)),
+            classe_finale = classes,
+            stringsAsFactors = FALSE
+          ),
+          partitions_df
+        )
+        fichier_partitions <- file.path(output_dir, "chd_partitions_rchdtxt.csv")
+        utils::write.csv2(partitions_df, fichier_partitions, row.names = FALSE)
+        artifacts$chd_partitions_rchdtxt <- relative_to_output(fichier_partitions)
+
+        coord_historique <- as.matrix(res_ira$historique$coord_ok)
+        if (nrow(coord_historique) > 0L && ncol(coord_historique) == 2L) {
+          fichier_coord <- file.path(output_dir, "chd_coordonnees_rchdtxt.csv")
+          utils::write.csv2(
+            data.frame(
+              classe = seq_len(nrow(coord_historique)),
+              noeud_chd_1 = as.integer(coord_historique[, 1L]),
+              noeud_chd_2 = as.integer(coord_historique[, 2L])
+            ),
+            fichier_coord,
+            row.names = FALSE
+          )
+          artifacts$chd_coordonnees_rchdtxt <- relative_to_output(fichier_coord)
+        }
+      }, error = function(e) {
+        log_info(paste0("Exports de diagnostic Rchdtxt indisponibles : ", conditionMessage(e)))
+      })
+    }
     if (all(is.na(classes)) || length(unique(classes[classes > 0])) < 2) {
-      stop("IRaMuTeQ-lite n'a pas pu produire au moins 2 classes exploitables.")
+      stop("IRaMuTeQ-lab n'a pas pu produire au moins 2 classes exploitables.")
     }
     classes_info <- list(
       terminales = res_ira$terminales,
