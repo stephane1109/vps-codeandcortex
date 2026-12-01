@@ -1328,7 +1328,9 @@ run_batch <- function() {
   summary <- list(
     corpus = basename(input_path),
     n_texts = quanteda::ndoc(corpus_importe),
-    n_segments = quanteda::ndoc(filtered_corpus),
+    # Indiquer le nombre de segments issus du découpage, avant les filtres
+    # lexicaux, comme dans la synthèse du corpus d'IRaMuTeQ.
+    n_segments = quanteda::ndoc(segmented_corpus),
     n_tokens = corpus_stats$n_tokens %||% 0,
     n_hapax = corpus_stats$n_hapax %||% 0,
     n_formes = corpus_stats$n_formes %||% 0,

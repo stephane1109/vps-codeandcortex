@@ -12952,64 +12952,15 @@ function renderAnalysisSummary(summary) {
     return;
   }
 
-  // Les informations générales restent visibles au-dessus des trois étapes lexicales.
+  // Synthèse de corpus conforme aux quatre indicateurs visibles dans IRaMuTeQ.
+  // Les effectifs intermédiaires restent disponibles dans les exports et le
+  // résultat de l'analyse, mais ne surchargent plus le tableau de bord.
   analysisSummary.appendChild(creerGrilleIndicateurs([
-    ["Corpus", summary.corpus],
-    ["Nombre de textes", summary.n_texts],
-    ["Nombre de segments", summary.n_segments]
+    ["Nombre de segments de texte", summary.n_segments],
+    ["Nombre d'occurrences", summary.n_tokens],
+    ["Nombre de formes", summary.n_formes],
+    ["Nombre d'hapax", summary.n_hapax]
   ]));
-
-  const indicateursActifsDisponibles = summary.n_tokens_actifs !== undefined;
-  const groupes = [
-    {
-      titre: "Vocabulaire initial",
-      description: "Occurrences, formes et hapax comptés après tokenisation, avant lemmatisation et filtrages lexicaux.",
-      indicateurs: [
-        ["Nombre d'occurrences (corpus)", summary.n_tokens],
-        ["Nombre de formes (corpus)", summary.n_formes],
-        ["Nombre d'hapax", summary.n_hapax]
-      ]
-    },
-    {
-      titre: "Vocabulaire actif",
-      description: "Formes conservées après les traitements lexicaux activés, avant le filtrage par fréquence.",
-      indicateurs: indicateursActifsDisponibles ? [
-        ["Occurrences actives (avant filtrage par fréquence)", summary.n_tokens_actifs],
-        ["Formes actives (avant filtrage par fréquence)", summary.n_formes_actives]
-      ] : []
-    },
-    {
-      titre: "Vocabulaire CHD",
-      description: "Formes conservées après le seuil de fréquence totale pour le calcul de la CHD.",
-      indicateurs: [
-        ...(indicateursActifsDisponibles ? [
-          ["Occurrences retenues pour la CHD", summary.n_tokens_chd],
-          ["Formes retenues pour la CHD", summary.n_formes_chd]
-        ] : []),
-        ["Nombre de classes", summary.n_classes]
-      ]
-    }
-  ];
-
-  groupes.forEach(({ titre, description, indicateurs }) => {
-    if (!indicateurs.length) return;
-
-    const section = document.createElement("section");
-    section.className = "summary-group";
-
-    const entete = document.createElement("h4");
-    entete.className = "summary-group-title";
-    entete.textContent = titre;
-
-    const explication = document.createElement("p");
-    explication.className = "summary-group-description";
-    explication.textContent = description;
-
-    section.appendChild(entete);
-    section.appendChild(explication);
-    section.appendChild(creerGrilleIndicateurs(indicateurs));
-    analysisSummary.appendChild(section);
-  });
 }
 
 function appendDiscriminationConfigurationDetails(container, configSource) {
