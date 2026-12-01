@@ -16,8 +16,7 @@ Deux configurations principales dans l'interface sont possibles :
 
 Option complémentaire :
 
-- **Autre forme** : permet de repérer les termes qui n'ont pas de catégorie morphosyntaxique renseignée (cellule `c_morpho` vide).
-  Cette option est utile pour compléter l’analyse avec des éléments non catégorisés, par exemple des **noms propres**.
+- **Autre forme (AUTRE_FORME, catégorie nr d'IRaMuTeQ)** : conserve comme formes actives de la CHD les termes absents du lexique ainsi que les entrées dont la catégorie morphosyntaxique est vide, NR ou AUTRE_FORME. Les formes reconnues sous une catégorie supplémentaire restent exclues de la matrice active, sauf sélection explicite de cette catégorie. Cette option peut notamment conserver des noms propres non catégorisés.
 
 Noms des catégories de Lexique_fr
 
