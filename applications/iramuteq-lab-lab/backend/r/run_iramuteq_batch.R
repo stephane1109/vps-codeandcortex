@@ -526,6 +526,22 @@ run_batch <- function() {
         for (nom_export in names(chemins_entrees)) {
           artifacts[[nom_export]] <- relative_to_output(chemins_entrees[[nom_export]])
         }
+
+        # Exporter les critères des bipartitions calculées par le moteur
+        # historique : cela permet de comparer les divisions dès la première.
+        diagnostic_coupures <- res_ira$chd$diagnostics_divisions
+        if (is.data.frame(diagnostic_coupures) && nrow(diagnostic_coupures) > 0L) {
+          fichier_coupures <- file.path(output_dir, "chd_diagnostic_calcul_divisions.csv")
+          utils::write.csv2(
+            diagnostic_coupures, fichier_coupures, row.names = FALSE
+          )
+          artifacts$chd_diagnostic_calcul_divisions <- relative_to_output(fichier_coupures)
+          log_info(paste0(
+            "Audit CHD historique : ", nrow(diagnostic_coupures),
+            " bipartitions détaillées exportées (effectifs, SVD, χ² et coupure)."
+          ))
+        }
+
         log_info(paste0(
           "Diagnostics avant CHD : ",
           nrow(partitions), " segments et ",
