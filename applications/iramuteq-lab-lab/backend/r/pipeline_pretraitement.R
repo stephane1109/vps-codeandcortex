@@ -151,6 +151,33 @@ preparer_documents_spacy <- function(textes, ids_docs, config) {
   resultat
 }
 
+# Dans le lexique_fr.txt original d'IRaMuTeQ, toutes les flexions
+# partageant un lemme possèdent la même catégorie c_morpho.
+# Le CSV simplifié peut comporter des catégories contradictoires pour
+# certaines flexions. La première entrée du lemme (ordre du lexique)
+# fait autorité pour toute sa famille ; aucun mot n'est traité à part.
+harmoniser_categories_lexique_iramuteq3 <- function(lexique) {
+  if (is.null(lexique) || !is.data.frame(lexique) ||
+      !all(c("c_mot", "c_lemme", "c_morpho") %in% names(lexique))) {
+    stop("Harmonisation morphologique IRaMuTeQ : lexique incomplet.")
+  }
+  cles <- as.character(lexique$c_lemme)
+  categories <- as.character(lexique$c_morpho)
+  premieres <- match(cles, cles)
+  categories_reference <- categories[premieres]
+  categories_reference[is.na(categories_reference)] <- ""
+  anciennes <- categories
+  anciennes[is.na(anciennes)] <- ""
+  nb_lignes <- sum(anciennes != categories_reference)
+  nb_lemmes <- length(unique(cles[anciennes != categories_reference]))
+  lexique$c_morpho <- categories_reference
+  attr(lexique, "harmonisation_morpho_iramuteq3") <- list(
+    lemmes = as.integer(nb_lemmes),
+    formes = as.integer(nb_lignes)
+  )
+  lexique
+}
+
 charger_lexique <- function(repo_root, source_dictionnaire = "lexique_fr") {
   source_dictionnaire <- normaliser_source_dictionnaire(source_dictionnaire)
   infos <- infos_dictionnaire(source_dictionnaire)
@@ -195,6 +222,9 @@ charger_lexique <- function(repo_root, source_dictionnaire = "lexique_fr") {
   lexique$c_morpho <- trimws(as.character(lexique$c_morpho))
   lexique <- lexique[nzchar(lexique$c_mot) & nzchar(lexique$c_lemme), c("c_mot", "c_lemme", "c_morpho"), drop = FALSE]
   lexique <- lexique[!duplicated(lexique$c_mot), , drop = FALSE]
+  if (identical(source_dictionnaire, "lexique_fr")) {
+    lexique <- harmoniser_categories_lexique_iramuteq3(lexique)
+  }
   assign(cache_key, lexique, envir = .iramuteq_runtime_cache)
   lexique
 }
@@ -764,6 +794,16 @@ preparer_pipeline_chd <- function(segmented_corpus, config, preparation_initiale
       paste0("Lexique ", infos_langue$libelle, " chargé : ", nrow(lexique_df), " entrées."),
       progress = 34
     )
+    correction_grammaticale <- attr(lexique_df, "harmonisation_morpho_iramuteq3")
+    if (is.list(correction_grammaticale) &&
+        is.finite(correction_grammaticale$lemmes) &&
+        correction_grammaticale$lemmes > 0L) {
+      log_info(paste0(
+        "Conformité du dictionnaire IRaMuTeQ 3.0 : ",
+        correction_grammaticale$lemmes, " lemmes harmonisés (",
+        correction_grammaticale$formes, " entrées grammaticales corrigées)."
+      ), progress = 34)
+    }
   }
 
   # Capturer l'ordre d'apparition des formes AVANT le remplacement par leurs
