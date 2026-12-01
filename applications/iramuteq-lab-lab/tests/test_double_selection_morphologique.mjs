@@ -39,7 +39,7 @@ test("Les catégories supplémentaires rejoignent le calcul passif sans affecter
 });
 
 test("La gestion du sélecteur et les modes existants sont conservés", () => {
-  assert.match(app, /data-morpho-picker-role/);
+  assert.match(app, /dataset\.morphoPickerRole/);
   assert.match(app, /renderMorphoPickers\(scope\)/);
   assert.match(app, /IRAMUTEQ_SUPPLEMENTARY_DEFAULTS/);
   assert.match(html, /id="afcGgrepelMode"/);

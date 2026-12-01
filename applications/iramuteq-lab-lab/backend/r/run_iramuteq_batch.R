@@ -1303,6 +1303,45 @@ run_batch <- function() {
       artifacts$afc$stats_modalites_csv <- relative_to_output(file.path(afc_dir, "stats_modalites.csv"))
       artifacts$afc$valeurs_propres_vars_csv <- relative_to_output(file.path(afc_dir, "valeurs_propres_vars.csv"))
     }
+    # Quatrième représentation d'IRaMuTeQ : variables illustratives
+    # passives sur les axes de l'AFC lexicale, distincte de l'AFC autonome
+    # des variables étoilées, conservée pour compatibilité.
+    chronometre$demarrer("afc_illustratives", "Projection illustrative sur AFC lexicale", "afc")
+    tryCatch({
+      illustr <- preparer_vue_variables_illustratives_afc(
+        afc_obj = afc_obj,
+        corpus_aligne = filtered_corpus_ok,
+        groupes = classes_ok,
+        variables_etoilees = as_char_vec(config$afc_variables_etoilees, character(0)),
+        modalites_etoilees = as_char_vec(config$afc_modalites_etoilees, character(0)),
+        seuil_p = if (scalar_bool(config$filtrer_affichage_pvalue, TRUE)) 0.05 else 1
+      )
+      chemin_png_illustr <- file.path(afc_dir, "afc_variables_illustratives.png")
+      grDevices::png(chemin_png_illustr, width = 2000, height = 1600, res = 180)
+      tryCatch(
+        tracer_afc_variables_etoilees(
+          illustr,
+          axes = c(1, 2),
+          top_modalites = 120L,
+          activer_repel = scalar_bool(config$afc_reduire_chevauchement, TRUE),
+          affichage_ggrepel = scalar_bool(config$afc_affichage_ggrepel, FALSE)
+        ),
+        finally = grDevices::dev.off()
+      )
+      chemin_coord_illustr <- file.path(afc_dir, "coords_variables_illustratives.csv")
+      chemin_stats_illustr <- file.path(afc_dir, "stats_variables_illustratives.csv")
+      ecrire_csv_6_decimales(illustr$colcoord, chemin_coord_illustr, row.names = TRUE)
+      ecrire_csv_6_decimales(illustr$modalites_stats, chemin_stats_illustr, row.names = FALSE)
+      artifacts$afc$variables_illustratives <- list(
+        png = relative_to_output(chemin_png_illustr),
+        coords_csv = relative_to_output(chemin_coord_illustr),
+        stats_csv = relative_to_output(chemin_stats_illustr)
+      )
+      log_info("Variables étoilées projetées comme éléments illustratifs sur l'AFC lexicale.")
+    }, error = function(e) {
+      log_info(paste0("Projection AFC des variables illustratives indisponible : ", conditionMessage(e)))
+    })
+    chronometre$terminer("afc_illustratives")
     chronometre$terminer("afc_total")
   }
 

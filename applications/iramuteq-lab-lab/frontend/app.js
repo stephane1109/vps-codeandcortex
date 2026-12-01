@@ -136,7 +136,7 @@ const afcInteractiveZoomOutBtn = document.getElementById("afcInteractiveZoomOutB
 const afcInteractiveResetBtn = document.getElementById("afcInteractiveResetBtn");
 const afcInteractiveStatus = document.getElementById("afcInteractiveStatus");
 const afcInteractivePlot = document.getElementById("afcInteractivePlot");
-const AFC_PLOT_CONTAINER_IDS = new Set(["afcClassesPlot", "afcTermsPlot", "afcAdjAdvPlot", "afcSupplementaryPlot", "afcExtremesPlot", "afcVarsPlot"]);
+const AFC_PLOT_CONTAINER_IDS = new Set(["afcClassesPlot", "afcTermsPlot", "afcAdjAdvPlot", "afcSupplementaryPlot", "afcIllustrativePlot", "afcExtremesPlot", "afcVarsPlot"]);
 const simiZoomInBtn = document.getElementById("simiZoomInBtn");
 const simiZoomOutBtn = document.getElementById("simiZoomOutBtn");
 const simiZoomResetBtn = document.getElementById("simiZoomResetBtn");
@@ -350,6 +350,7 @@ const resultContainers = {
   afcTermsPlot: document.getElementById("afcTermsPlot"),
   afcAdjAdvPlot: document.getElementById("afcAdjAdvPlot"),
   afcSupplementaryPlot: document.getElementById("afcSupplementaryPlot"),
+  afcIllustrativePlot: document.getElementById("afcIllustrativePlot"),
   afcExtremesPlot: document.getElementById("afcExtremesPlot"),
   afcTermsTable: document.getElementById("afcTermsTable"),
   afcVarsPlot: document.getElementById("afcVarsPlot"),
@@ -15811,6 +15812,12 @@ async function renderExports(entries, index) {
     );
 
     renderImage(
+      resultContainers.afcIllustrativePlot,
+      findFile(index, [(path) => path.endsWith("afc/afc_variables_illustratives.png")]),
+      "AFC des variables illustratives"
+    );
+
+    renderImage(
       resultContainers.afcExtremesPlot,
       findFile(index, [(path) => path.endsWith("afc/afc_termes_extremes.png")]),
       "AFC des termes significatifs les plus extrêmes"
@@ -16002,6 +16009,7 @@ function resetResultPanes() {
     afcTermsPlot: "Chargez un dossier d'exports pour afficher l'AFC des termes.",
     afcAdjAdvPlot: "Chargez un dossier d'exports pour afficher les adjectifs et adverbes actifs.",
     afcSupplementaryPlot: "Chargez un dossier d'exports pour afficher les formes grammaticales supplémentaires.",
+    afcIllustrativePlot: "Chargez un dossier d'exports pour afficher les modalités illustratives sur les axes lexicaux.",
     afcTermsTable: "Chargez un dossier d'exports pour afficher la table AFC des termes.",
     afcVarsPlot: "Chargez un dossier d'exports pour afficher les variables etoilees.",
     afcVarsTable: "Chargez un dossier d'exports pour afficher les modalites projetees.",

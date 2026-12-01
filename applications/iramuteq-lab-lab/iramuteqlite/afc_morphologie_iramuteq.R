@@ -183,3 +183,36 @@ preparer_vues_morphologiques_afc <- function(
   resultat$supplementaires <- vue_sup
   resultat
 }
+
+# Projection passive des modalités illustratives sur les axes lexicaux.
+# La CA originale sert à calculer les coordonnées des classes et des mots ;
+# aucune nouvelle analyse factorielle n'est effectuée pour les modalités.
+preparer_vue_variables_illustratives_afc <- function(
+    afc_obj, corpus_aligne, groupes,
+    variables_etoilees = NULL, modalites_etoilees = NULL,
+    max_modalites = 20000L, seuil_p = 0.05
+) {
+  tab <- calculer_table_classes_modalites(
+    corpus_aligne = corpus_aligne, groupes = groupes,
+    max_modalites = max_modalites,
+    variables_etoilees = variables_etoilees,
+    modalites_etoilees = modalites_etoilees
+  )
+  classes_actives <- rownames(afc_obj$table)
+  if (!setequal(rownames(tab), classes_actives)) {
+    stop("AFC illustrative : les classes ne correspondent pas aux axes lexicaux.")
+  }
+  tab <- tab[classes_actives, , drop = FALSE]
+  coords <- .projeter_formes_supplementaires_afc(tab, afc_obj)
+  stats <- .calculer_stats_colonnes(tab, seuil_p = seuil_p)
+  names(stats)[names(stats) == "feature"] <- "Modalite"
+  list(
+    table = tab,
+    ca = afc_obj$ca,
+    rowcoord = afc_obj$rowcoord,
+    colcoord = coords,
+    modalites_stats = stats,
+    variables_etoilees_selected = .normaliser_selection_variables_etoilees(variables_etoilees),
+    seuil_p = seuil_p
+  )
+}
