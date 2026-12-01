@@ -1,78 +1,54 @@
-# Vérifier l'harmonisation globale des catégories du lexique IRaMuTeQ.
-# Une seule catégorie est associée à un lemme, quelle que soit sa flexion.
-# Le test n'utilise aucune liste d'exclusion propre à un mot.
-
-if (!requireNamespace("quanteda", quietly = TRUE)) stop("quanteda requis.")
-if (!requireNamespace("Matrix", quietly = TRUE)) stop("Matrix requis.")
+# Vérifier l'usage du dictionnaire TXT original d'IRaMuTeQ.
+# Ce test remplace l'ancien contrôle de l'harmonisation du CSV :
+# aucune catégorie du dictionnaire historique ne doit être réattribuée.
 
 source(file.path("backend", "r", "pipeline_utilitaires.R"))
 source(file.path("iramuteqlite", "nettoyage_iramuteq.R"))
 source(file.path("backend", "r", "pipeline_corpus.R"))
 source(file.path("backend", "r", "pipeline_pretraitement.R"))
 
-log_info <- function(...) invisible(NULL)
-repo_root <- getwd()
+repertoire_racine <- getwd()
+chemin_lexique <- file.path(repertoire_racine, "dictionnaires", "lexique_fr.txt")
 
-lexique_brut <- data.frame(
-  c_mot = c("force", "forces", "bravo", "bravos", "con", "connes",
-            "dommage", "dommages", "police", "policiers", "agir"),
-  c_lemme = c("force", "force", "bravo", "bravo", "con", "con",
-              "dommage", "dommage", "police", "police", "agir"),
-  c_morpho = c("adj_ind", "nom", "ono", "nom", "pro_per", "nom",
-               "ono", "nom", "nom", "nom", "ver"),
-  stringsAsFactors = FALSE
-)
+stopifnot(file.exists(chemin_lexique))
+stopifnot(identical(infos_dictionnaire("lexique_fr")$fichier, "lexique_fr.txt"))
+stopifnot(identical(infos_dictionnaire("lexique_fr")$format, "tsv_iramuteq3"))
 
-lexique_corrige <- harmoniser_categories_lexique_iramuteq3(lexique_brut)
-groupes <- split(lexique_corrige$c_morpho, lexique_corrige$c_lemme)
-stopifnot(all(vapply(groupes, function(x) length(unique(x)) == 1L, logical(1))))
-stopifnot(identical(lexique_corrige$c_morpho[lexique_corrige$c_mot == "forces"], "adj_ind"))
-stopifnot(identical(lexique_corrige$c_morpho[lexique_corrige$c_mot == "bravos"], "ono"))
-stopifnot(identical(lexique_corrige$c_morpho[lexique_corrige$c_mot == "connes"], "pro_per"))
-stopifnot(identical(lexique_corrige$c_morpho[lexique_corrige$c_mot == "dommages"], "ono"))
-stopifnot(identical(lexique_corrige$c_morpho[lexique_corrige$c_mot == "policiers"], "nom"))
+# Le fichier original possède dix champs tabulés ; seules les trois
+# premières colonnes sont utilisées dans la matrice lexicale.
+premiere_ligne <- readLines(chemin_lexique, n = 1L, encoding = "UTF-8")
+stopifnot(length(strsplit(premiere_ligne, "\t", fixed = TRUE)[[1L]]) == 10L)
 
-correction <- attr(lexique_corrige, "harmonisation_morpho_iramuteq3")
-stopifnot(correction$lemmes == 4L)
-stopifnot(correction$formes == 4L)
+lexique_brut <- lire_lexique_fr_original_iramuteq3(chemin_lexique)
+lexique <- charger_lexique(repertoire_racine, "lexique_fr")
+stopifnot(nrow(lexique_brut) == 124719L)
+stopifnot(nrow(lexique) == nrow(lexique_brut))
+stopifnot(identical(names(lexique), c("c_mot", "c_lemme", "c_morpho")))
+stopifnot(!anyDuplicated(lexique$c_mot))
+stopifnot(!anyNA(lexique$c_mot))
+stopifnot(!anyNA(lexique$c_lemme))
+stopifnot(!anyNA(lexique$c_morpho))
+stopifnot(all(lexique$c_mot == lexique_brut$c_mot))
+stopifnot(all(lexique$c_lemme == lexique_brut$c_lemme))
+stopifnot(all(lexique$c_morpho == lexique_brut$c_morpho))
 
-# Le chargement normal corrige également la matrice active et trie les
-# colonnes par fréquence décroissante, comme make_actives_nb de corpus.py.
-charger_lexique <- function(repo_root, source_dictionnaire = "lexique_fr") {
-  lexique_corrige
+# Les catégories qui divergeaient dans l'ancien CSV sont inchangées.
+categorie_d_une_forme <- function(forme) {
+  indice <- match(forme, lexique$c_mot)
+  stopifnot(!is.na(indice))
+  unname(lexique$c_morpho[[indice]])
 }
-corpus <- quanteda::corpus(data.frame(
-  doc_id = c("segment_1", "segment_2"),
-  text = c(
-    "forces bravos connes dommages police police police agir",
-    "force bravo con dommage police agir"
-  ),
-  stringsAsFactors = FALSE
-))
-config <- list(
-  source_dictionnaire = "lexique_fr",
-  mode_segmentation = "iramuteq_3",
-  expression_utiliser_dictionnaire = FALSE,
-  nettoyage_caracteres = FALSE,
-  supprimer_chiffres = FALSE,
-  supprimer_apostrophes = FALSE,
-  remplacer_tirets_espaces = FALSE,
-  lexique_utiliser_lemmes = TRUE,
-  filtrage_morpho = TRUE,
-  pos_lexique_a_conserver = c("NOM", "VER", "ADJ", "ADV"),
-  morpho_conserver_hors_lexique = FALSE,
-  retirer_stopwords = FALSE,
-  min_docfreq = 1L
-)
-pipeline <- preparer_pipeline_chd(corpus, config)
-stopifnot(identical(quanteda::featnames(pipeline$dfm_obj), c("police", "agir")))
-stopifnot(!any(c("force", "bravo", "con", "dommage") %in%
-              quanteda::featnames(pipeline$dfm_obj)))
+stopifnot(identical(categorie_d_une_forme("force"), "adj_ind"))
+stopifnot(identical(categorie_d_une_forme("forces"), "adj_ind"))
+stopifnot(identical(categorie_d_une_forme("bravo"), "ono"))
+stopifnot(identical(categorie_d_une_forme("bravos"), "ono"))
+stopifnot(identical(categorie_d_une_forme("connes"), "pro_per"))
+stopifnot(identical(categorie_d_une_forme("dommages"), "ono"))
+stopifnot(identical(categorie_d_une_forme("alertes"), "ono"))
 
-# L'utilisateur garde le droit de sélectionner explicitement une catégorie
-# normalement supplémentaire : le choix dans l'interface reste prioritaire.
-config$pos_lexique_a_conserver <- c("NOM", "VER", "ADJ_IND")
-pipeline_actives_exp <- preparer_pipeline_chd(corpus, config)
-stopifnot("force" %in% quanteda::featnames(pipeline_actives_exp$dfm_obj))
+# Les autres langues conservent leurs formats précédents.
+stopifnot(identical(infos_dictionnaire("lexique_en")$fichier, "lexique_en.txt"))
+stopifnot(identical(infos_dictionnaire("lexique_sp")$fichier, "lexique_sp.txt"))
+stopifnot(identical(infos_dictionnaire("lexique_it")$fichier, "lexique_it.txt"))
 
-cat("Harmonisation du lexique et ordre historique des colonnes : OK\n")
+cat("Dictionnaire TXT IRaMuTeQ : chargement original et catégories préservées.\n")
