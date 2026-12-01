@@ -383,8 +383,21 @@ executer_classification_simple_originale_iramuteq <- function(
       nbt = nbt
     )
   }
+  # Récupérer la pile d'appels au moment de l'échec, avant son
+  # dépilement par tryCatch, pour localiser une éventuelle autre anomalie.
+  appels_erreur <- character(0)
   resultat <- tryCatch(
-    executer_avec_journal(),
+    withCallingHandlers(
+      executer_avec_journal(),
+      error = function(e) {
+        appels_erreur <<- utils::tail(
+          vapply(sys.calls(), function(appel) {
+            paste(deparse(appel, width.cutoff = 100L), collapse = " ")
+          }, character(1)),
+          12L
+        )
+      }
+    ),
     error = function(e) {
       traces <- if (file.exists(fichier_journal)) {
         utils::tail(readLines(fichier_journal, warn = FALSE), 8L)
@@ -395,6 +408,11 @@ executer_classification_simple_originale_iramuteq <- function(
         "Classification simple IRaMuTeQ : échec de Rchdtxt (",
         conditionMessage(e), "). ",
         if (length(traces)) paste(traces, collapse = " | ") else "",
+        if (length(appels_erreur)) {
+          paste0(" | Pile d'appels : ", paste(appels_erreur, collapse = " -> "))
+        } else {
+          ""
+        },
         call. = FALSE
       )
     }
