@@ -1143,7 +1143,12 @@ run_batch <- function() {
         groupes = groupes_docs,
         lexique_df = lexique_morpho,
         frequence_minimale = scalar_int(config$min_docfreq, 3L, 1L),
-        categories_supplementaires = if ("pos_lexique_supplementaires" %in% names(config)) {
+        categories_supplementaires = if (identical(
+          scalar_chr(config$source_dictionnaire, "lexique_fr"), "spacy"
+        )) {
+          # Les catégories du key.cfg ne s'appliquent pas aux POS universels spaCy.
+          character(0)
+        } else if ("pos_lexique_supplementaires" %in% names(config)) {
           unlist(config$pos_lexique_supplementaires, use.names = FALSE)
         } else {
           .categories_supplementaires_iramuteq3
