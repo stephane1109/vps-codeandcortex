@@ -118,4 +118,16 @@ stopifnot(identical(resultat_moteur$mincl, 58L))
 stopifnot(identical(resultat_moteur$engine, "iramuteq-original-rchdtxt"))
 stopifnot(length(unique(resultat_moteur$classes)) == 2L)
 
+# Le mode double existant conserve son chemin de reconstruction précédent.
+resultat_moteur_double <- lancer_moteur_chd_iramuteq(
+  dfm_obj = matrix(1L, nrow = 2L, ncol = 2L),
+  k = 10L,
+  classes_mode = "manuel",
+  mincl_mode = "auto",
+  classif_mode = "double",
+  svd_method = "svdR"
+)
+stopifnot(identical(resultat_moteur_double$mincl, 29L))
+stopifnot(identical(resultat_moteur_double$engine, "iramuteq-lite"))
+
 cat("Test mincl automatique CHD : 576 / 10 = 58, classe 0 exclue.\n")
