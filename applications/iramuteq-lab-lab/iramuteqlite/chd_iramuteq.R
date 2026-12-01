@@ -732,14 +732,18 @@ tracer_dendrogramme_chd_iramuteq <- function(chd_obj,
   list_fille <- chd_obj$list_fille
   has_chd_tree <- !is.null(n1) && is.list(list_fille) && length(list_fille) > 0
   
-  # Option 1: rendu hclust/factoextra (si disponible et demandé).
-  if (.tracer_dendrogramme_hclust(
-    res_stats_df = res_stats_df,
-    classes = classes,
-    top_n_terms = top_n_terms,
-    orientation = orientation,
-    style_affichage = style_affichage
-  )) {
+  # Le rendu IRaMuTeQ doit montrer l'arbre de la CHD réellement calculée.
+  # Le regroupement Ward.D2 des profils lexicaux est une classification
+  # supplémentaire : ne jamais l'utiliser comme dendrogramme CHD standard.
+  # Conserver ce regroupement uniquement pour le mode factoextra explicite.
+  if (identical(style_affichage, "factoextra") &&
+      .tracer_dendrogramme_hclust(
+        res_stats_df = res_stats_df,
+        classes = classes,
+        top_n_terms = top_n_terms,
+        orientation = orientation,
+        style_affichage = style_affichage
+      )) {
     return(invisible(NULL))
   }
   
@@ -779,6 +783,40 @@ tracer_dendrogramme_chd_iramuteq <- function(chd_obj,
   }
   
   edges_df <- unique(as.data.frame(edges_df))
+
+  # Les classes finales peuvent correspondre à des noeuds internes de la CHD.
+  # Pour le dendrogramme des classes, conserver ces noeuds comme feuilles,
+  # avec leurs ancêtres, sans recalculer une classification ascendante.
+  # Les autres branches restent présentes dans l'historique brut de la CHD.
+  if (length(terminales)) {
+    noeuds_connus <- unique(c(edges_df$parent, edges_df$child))
+    terminales_valides <- terminales[terminales %in% noeuds_connus]
+    if (length(terminales_valides)) {
+      parent_par_noeud <- stats::setNames(
+        as.integer(edges_df$parent), as.character(edges_df$child)
+      )
+      noeuds_a_conserver <- unique(as.integer(terminales_valides))
+      for (terminale in terminales_valides) {
+        courant <- as.character(terminale)
+        noeuds_visites <- character(0)
+        while (courant %in% names(parent_par_noeud) &&
+               !(courant %in% noeuds_visites)) {
+          noeuds_visites <- c(noeuds_visites, courant)
+          mere <- suppressWarnings(as.integer(parent_par_noeud[[courant]]))
+          if (!length(mere) || !is.finite(mere)) break
+          noeuds_a_conserver <- c(noeuds_a_conserver, mere)
+          courant <- as.character(mere)
+        }
+      }
+      edges_df <- edges_df[
+        edges_df$parent %in% noeuds_a_conserver &
+          edges_df$child %in% noeuds_a_conserver &
+          !(edges_df$parent %in% terminales_valides),
+        , drop = FALSE
+      ]
+    }
+  }
+
   all_nodes <- sort(unique(c(edges_df$parent, edges_df$child)))
   parent_nodes <- sort(unique(edges_df$parent))
   detected_tips <- setdiff(all_nodes, parent_nodes)
@@ -789,8 +827,8 @@ tracer_dendrogramme_chd_iramuteq <- function(chd_obj,
     return(invisible(NULL))
   }
   
-  # Conserver toutes les feuilles détectées pour le placement du tree,
-  # sinon certaines branches peuvent disparaître si `terminales` est incomplet.
+  # Les feuilles correspondent maintenant aux classes terminales retenues.
+  # Si le moteur ne fournit pas de terminales, conserver le repli historique.
   tip_nodes <- detected_tips
   
   # Les classes affichées restent strictement celles des terminales CHD.
