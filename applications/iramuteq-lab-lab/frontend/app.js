@@ -136,7 +136,7 @@ const afcInteractiveZoomOutBtn = document.getElementById("afcInteractiveZoomOutB
 const afcInteractiveResetBtn = document.getElementById("afcInteractiveResetBtn");
 const afcInteractiveStatus = document.getElementById("afcInteractiveStatus");
 const afcInteractivePlot = document.getElementById("afcInteractivePlot");
-const AFC_PLOT_CONTAINER_IDS = new Set(["afcClassesPlot", "afcTermsPlot", "afcExtremesPlot", "afcVarsPlot"]);
+const AFC_PLOT_CONTAINER_IDS = new Set(["afcClassesPlot", "afcTermsPlot", "afcAdjAdvPlot", "afcSupplementaryPlot", "afcExtremesPlot", "afcVarsPlot"]);
 const simiZoomInBtn = document.getElementById("simiZoomInBtn");
 const simiZoomOutBtn = document.getElementById("simiZoomOutBtn");
 const simiZoomResetBtn = document.getElementById("simiZoomResetBtn");
@@ -348,6 +348,8 @@ const resultContainers = {
   chdWordclouds: document.getElementById("chdWordclouds"),
   afcClassesPlot: document.getElementById("afcClassesPlot"),
   afcTermsPlot: document.getElementById("afcTermsPlot"),
+  afcAdjAdvPlot: document.getElementById("afcAdjAdvPlot"),
+  afcSupplementaryPlot: document.getElementById("afcSupplementaryPlot"),
   afcExtremesPlot: document.getElementById("afcExtremesPlot"),
   afcTermsTable: document.getElementById("afcTermsTable"),
   afcVarsPlot: document.getElementById("afcVarsPlot"),
@@ -15770,6 +15772,18 @@ async function renderExports(entries, index) {
     );
 
     renderImage(
+      resultContainers.afcAdjAdvPlot,
+      findFile(index, [(path) => path.endsWith("afc/afc_adjectifs_adverbes.png")]),
+      "AFC des adjectifs et adverbes actifs"
+    );
+
+    renderImage(
+      resultContainers.afcSupplementaryPlot,
+      findFile(index, [(path) => path.endsWith("afc/afc_formes_supplementaires.png")]),
+      "AFC des formes grammaticales supplémentaires"
+    );
+
+    renderImage(
       resultContainers.afcExtremesPlot,
       findFile(index, [(path) => path.endsWith("afc/afc_termes_extremes.png")]),
       "AFC des termes significatifs les plus extrêmes"
@@ -15959,6 +15973,8 @@ function resetResultPanes() {
     chdWordclouds: "Chargez un dossier d'exports pour afficher les nuages de mots.",
     afcClassesPlot: "Chargez un dossier d'exports pour afficher l'AFC des classes.",
     afcTermsPlot: "Chargez un dossier d'exports pour afficher l'AFC des termes.",
+    afcAdjAdvPlot: "Chargez un dossier d'exports pour afficher les adjectifs et adverbes actifs.",
+    afcSupplementaryPlot: "Chargez un dossier d'exports pour afficher les formes grammaticales supplémentaires.",
     afcTermsTable: "Chargez un dossier d'exports pour afficher la table AFC des termes.",
     afcVarsPlot: "Chargez un dossier d'exports pour afficher les variables etoilees.",
     afcVarsTable: "Chargez un dossier d'exports pour afficher les modalites projetees.",

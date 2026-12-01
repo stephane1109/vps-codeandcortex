@@ -41,6 +41,7 @@ source(file.path(repo_root, "iramuteqlite", "dendrogramme_iramuteq.R"), local = 
 source(file.path(repo_root, "iramuteqlite", "afc_helpers_iramuteq.R"), local = TRUE)
 source(file.path(repo_root, "iramuteqlite", "variables_etoilees.R"), local = TRUE)
 source(file.path(repo_root, "iramuteqlite", "afc_iramuteq.R"), local = TRUE)
+source(file.path(repo_root, "iramuteqlite", "afc_morphologie_iramuteq.R"), local = TRUE)
 source(file.path(repo_root, "iramuteqlite", "afc_extremes.R"), local = TRUE)
 source(file.path(repo_root, "iramuteqlite", "graph_interactif.R"), local = TRUE)
 source(file.path(repo_root, "iramuteqlite", "wordcloud_iramuteq.R"), local = TRUE)
@@ -1121,6 +1122,101 @@ run_batch <- function() {
       stats_termes_csv = relative_to_output(file.path(afc_dir, "stats_termes.csv")),
       valeurs_propres_csv = relative_to_output(file.path(afc_dir, "valeurs_propres.csv"))
     )
+
+
+    # Deux vues morphologiques dans le même espace factoriel :
+    # ADJ/ADV actifs et formes supplémentaires projetées passivement.
+    # Les graphiques AFC et ggrepel déjà présents restent inchangés.
+    chronometre$demarrer("afc_morphologie", "Projections grammaticales AFC", "afc")
+    afc_morpho <- tryCatch({
+      lexique_morpho <- lexique_fr_df
+      if (is.null(lexique_morpho) &&
+          !identical(scalar_chr(config$source_dictionnaire, "lexique_fr"), "spacy")) {
+        lexique_morpho <- charger_lexique(
+          repo_root, scalar_chr(config$source_dictionnaire, "lexique_fr")
+        )
+      }
+      preparer_vues_morphologiques_afc(
+        afc_obj = afc_obj,
+        dfm_actif = dfm_ok,
+        tok_corpus = tok,
+        groupes = groupes_docs,
+        lexique_df = lexique_morpho,
+        frequence_minimale = scalar_int(config$min_docfreq, 3L, 1L)
+      )
+    }, error = function(e) {
+      log_info(paste0("AFC morphologique indisponible : ", conditionMessage(e)))
+      NULL
+    })
+
+    if (is.list(afc_morpho)) {
+      limites_communes <- .calculer_limites_trace_afc(
+        c(as.numeric(afc_obj$colcoord[, 1L]), as.numeric(afc_obj$rowcoord[, 1L])),
+        c(
+          if (ncol(afc_obj$colcoord) >= 2L) as.numeric(afc_obj$colcoord[, 2L]) else 0,
+          if (ncol(afc_obj$rowcoord) >= 2L) as.numeric(afc_obj$rowcoord[, 2L]) else 0
+        ),
+        ncol(afc_obj$rowcoord) >= 2L
+      )
+      repulsion_classique <- scalar_bool(config$afc_reduire_chevauchement, TRUE)
+      utiliser_ggrepel <- scalar_bool(config$afc_affichage_ggrepel, FALSE)
+      mode_taille <- scalar_chr(config$afc_taille_mots, "frequency")
+      if (!mode_taille %in% c("frequency", "chi2")) mode_taille <- "frequency"
+
+      exporter_vue_morphologique <- function(obj, nom, description) {
+        if (is.null(obj) || is.null(obj$colcoord) ||
+            nrow(obj$colcoord) < 2L || nrow(obj$termes_stats) < 2L) {
+          log_info(paste0(description, " : nombre de termes insuffisant."))
+          return(NULL)
+        }
+        chemin_png <- file.path(afc_dir, paste0("afc_", nom, ".png"))
+        chemin_non_traces <- file.path(afc_dir, paste0("afc_", nom, "_notplotted.csv"))
+        grDevices::png(chemin_png, width = 2000, height = 1600, res = 180)
+        ok_graphique <- tryCatch({
+          tracer_afc_classes_termes(
+            obj, axes = c(1, 2), top_termes = 120L,
+            taille_sel = mode_taille,
+            activer_repel = repulsion_classique,
+            affichage_ggrepel = utiliser_ggrepel,
+            xlim_zoom = limites_communes$xlim,
+            ylim_zoom = limites_communes$ylim,
+            fichier_non_traces = chemin_non_traces
+          )
+          TRUE
+        }, error = function(e) {
+          log_info(paste0(description, " : ", conditionMessage(e)))
+          FALSE
+        })
+        grDevices::dev.off()
+        if (!ok_graphique) {
+          unlink(chemin_png)
+          return(NULL)
+        }
+        chemin_coords <- file.path(afc_dir, paste0("coords_", nom, ".csv"))
+        chemin_stats <- file.path(afc_dir, paste0("stats_", nom, ".csv"))
+        ecrire_csv_6_decimales(obj$colcoord, chemin_coords, row.names = TRUE)
+        ecrire_csv_6_decimales(obj$termes_stats, chemin_stats, row.names = FALSE)
+        log_info(paste0(description, " : ", nrow(obj$colcoord), " formes disponibles."))
+        list(
+          png = relative_to_output(chemin_png),
+          coords_csv = relative_to_output(chemin_coords),
+          stats_csv = relative_to_output(chemin_stats),
+          notplotted_csv = if (file.exists(chemin_non_traces)) {
+            relative_to_output(chemin_non_traces)
+          } else NULL
+        )
+      }
+
+      artifacts$afc$adjectifs_adverbes <- exporter_vue_morphologique(
+        afc_morpho$adjectifs_adverbes,
+        "adjectifs_adverbes", "AFC adjectifs et adverbes actifs"
+      )
+      artifacts$afc$formes_supplementaires <- exporter_vue_morphologique(
+        afc_morpho$supplementaires,
+        "formes_supplementaires", "AFC formes grammaticales supplémentaires"
+      )
+    }
+    chronometre$terminer("afc_morphologie")
 
     chronometre$demarrer("afc_variables", "AFC variables étoilées", "afc")
     afc_vars_obj <- tryCatch(
