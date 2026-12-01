@@ -431,6 +431,137 @@ placer_labels_sans_chevauchement_spirale <- function(x, y, labels, cex_vec, max_
   list(x = x2, y = y2)
 }
 
+
+# Reproduit la stratégie de stopoverlap() d'IRaMuTeQ 3.0
+# (Rscripts/Rgraph.R) pour l'affichage classique des mots de l'AFC.
+# Les étiquettes les plus grandes sont placées en premier. À partir de
+# leur coordonnée factorielle, une spirale est explorée jusqu'à ce
+# qu'aucune collision ne soit détectée. Un mot impossible à placer avant
+# le rayon de sortie historique sqrt(0.5) n'est pas dessiné.
+# Les coordonnées de l'AFC ne sont jamais modifiées.
+.placer_mots_stopoverlap_iramuteq <- function(
+    x, y, labels, cex_vec, angles_initiaux = NULL
+) {
+  x <- as.numeric(x)
+  y <- as.numeric(y)
+  labels <- as.character(labels)
+  nombre <- length(labels)
+  if (length(x) != nombre || length(y) != nombre) {
+    stop("AFC stopoverlap : coordonnées et étiquettes de longueurs différentes.")
+  }
+  if (length(cex_vec) == 1L) cex_vec <- rep(cex_vec, nombre)
+  cex_vec <- as.numeric(cex_vec)
+  if (length(cex_vec) != nombre) {
+    stop("AFC stopoverlap : nombre de tailles d'étiquettes incompatible.")
+  }
+  if (!is.null(angles_initiaux) && length(angles_initiaux) != nombre) {
+    stop("AFC stopoverlap : nombre d'angles initiaux incompatible.")
+  }
+  if (!nombre) {
+    return(list(
+      x = x, y = y, garder = logical(0), ordre = integer(0),
+      non_traces = data.frame(
+        Terme = character(0), x_afc = numeric(0), y_afc = numeric(0),
+        taille = numeric(0), indice = integer(0), stringsAsFactors = FALSE
+      )
+    ))
+  }
+  cex_vec[!is.finite(cex_vec) | cex_vec <= 0] <- 0.9
+
+  # IRaMuTeQ : tri préalable par cex décroissant, sans modifier l'ordre
+  # des termes conservé dans les tableaux de résultats.
+  ordre <- order(-cex_vec, seq_len(nombre))
+  x_affiche <- rep(NA_real_, nombre)
+  y_affiche <- rep(NA_real_, nombre)
+  garder <- rep(FALSE, nombre)
+  rectangles <- vector("list", nombre)
+  nombre_places <- 0L
+
+  # Paramètres historiques de stopoverlap() : thetaStep=.1, rStep=.5.
+  pas_angulaire <- 0.1
+  pas_rayon <- 0.5 * pas_angulaire / (2 * pi)
+  rayon_limite <- sqrt(0.5)
+
+  for (i in ordre) {
+    if (!is.finite(x[[i]]) || !is.finite(y[[i]]) ||
+        is.na(labels[[i]]) || !nzchar(labels[[i]])) next
+
+    largeur <- strwidth(labels[[i]], cex = cex_vec[[i]], units = "user")
+    hauteur <- strheight(labels[[i]], cex = cex_vec[[i]], units = "user")
+    if (!is.finite(largeur) || !is.finite(hauteur) ||
+        largeur <= 0 || hauteur <= 0) next
+
+    angle <- if (is.null(angles_initiaux)) {
+      stats::runif(1L, min = 0, max = 2 * pi)
+    } else {
+      as.numeric(angles_initiaux[[i]])
+    }
+    if (!is.finite(angle)) angle <- 0
+    rayon <- 0
+    x_essai <- x[[i]]
+    y_essai <- y[[i]]
+
+    repeat {
+      rect <- c(
+        xmin = x_essai - largeur / 2,
+        xmax = x_essai + largeur / 2,
+        ymin = y_essai - hauteur / 2,
+        ymax = y_essai + hauteur / 2
+      )
+
+      # Le contact entre deux rectangles n'est pas une collision : comme
+      # le test natif d'IRaMuTeQ, les inégalités sont strictes.
+      collision <- FALSE
+      if (nombre_places > 0L) {
+        for (j in seq_len(nombre_places)) {
+          autre <- rectangles[[j]]
+          if (rect[["xmin"]] < autre[["xmax"]] &&
+              rect[["xmax"]] > autre[["xmin"]] &&
+              rect[["ymin"]] < autre[["ymax"]] &&
+              rect[["ymax"]] > autre[["ymin"]]) {
+            collision <- TRUE
+            break
+          }
+        }
+      }
+
+      if (!collision) {
+        nombre_places <- nombre_places + 1L
+        rectangles[[nombre_places]] <- rect
+        x_affiche[[i]] <- x_essai
+        y_affiche[[i]] <- y_essai
+        garder[[i]] <- TRUE
+        break
+      }
+
+      # Le programme original arrête la recherche lorsque r > sqrt(0.5).
+      # Le mot est omis et n'occupe aucun rectangle sur le graphique.
+      if (rayon > rayon_limite) break
+
+      angle <- angle + pas_angulaire
+      rayon <- rayon + pas_rayon
+      x_essai <- x[[i]] + rayon * cos(angle)
+      y_essai <- y[[i]] + rayon * sin(angle)
+    }
+  }
+
+  exclus <- which(!garder)
+  list(
+    x = x_affiche,
+    y = y_affiche,
+    garder = garder,
+    ordre = ordre,
+    non_traces = data.frame(
+      Terme = labels[exclus],
+      x_afc = x[exclus],
+      y_afc = y[exclus],
+      taille = cex_vec[exclus],
+      indice = exclus,
+      stringsAsFactors = FALSE
+    )
+  )
+}
+
 # Calcul des résidus standardisés par colonne (terme/modalité) et par classe
 .calculer_residus_standardises <- function(tab) {
   tab <- as.matrix(tab)
@@ -640,7 +771,8 @@ tracer_afc_classes_termes <- function(
   cex_max = 2.0,
   repel_max_iter = 220,
   xlim_zoom = NULL,
-  ylim_zoom = NULL
+  ylim_zoom = NULL,
+  fichier_non_traces = NULL
 ) {
   if (is.null(obj$ca) || is.null(obj$rowcoord) || is.null(obj$colcoord) || is.null(obj$termes_stats)) {
     stop("AFC : objet incomplet (coordonnées / stats manquantes).")
@@ -747,18 +879,45 @@ tracer_afc_classes_termes <- function(
 
   x_lab <- x_m
   y_lab <- y_m
+  garder_mots <- rep(TRUE, length(mots))
+  ordre_mots <- seq_along(mots)
+
   if (isTRUE(activer_repel)) {
-    coords <- placer_labels_sans_chevauchement_spirale(
-      x = x_m, y = y_m, labels = mots, cex_vec = cex_vec,
-      max_iter = repel_max_iter
+    # Placement classique IRaMuTeQ 3.0 : grand texte prioritaire,
+    # spirale à rayon borné et omission des mots impossibles à placer.
+    resultat_placement <- .placer_mots_stopoverlap_iramuteq(
+      x = x_m, y = y_m, labels = mots, cex_vec = cex_vec
     )
-    x_lab <- coords$x
-    y_lab <- coords$y
-    # La méthode classique n'ajoute aucune ligne de liaison aux étiquettes.
+    x_lab <- resultat_placement$x
+    y_lab <- resultat_placement$y
+    garder_mots <- resultat_placement$garder
+    ordre_mots <- resultat_placement$ordre
+
+    if (!is.null(fichier_non_traces) && nzchar(fichier_non_traces) &&
+        nrow(resultat_placement$non_traces) > 0L) {
+      utils::write.csv2(
+        resultat_placement$non_traces, fichier_non_traces,
+        row.names = FALSE
+      )
+    }
+    # Contrairement au mode ggrepel, cette méthode classique ne trace
+    # pas de lignes de liaison, comme dans le logiciel original.
   }
 
-  points(x_lab, y_lab, pch = 16, cex = 0.5, col = col_m)
-  text(x_lab, y_lab, labels = mots, cex = cex_vec, col = col_m)
+  indices_visibles <- ordre_mots[garder_mots[ordre_mots]]
+  if (!length(indices_visibles)) return(invisible(NULL))
+
+  # Les points restent aux coordonnées factorielles originales ;
+  # seules les étiquettes sont déplacées pour éviter les collisions.
+  points(
+    x_m[indices_visibles], y_m[indices_visibles],
+    pch = 16, cex = 0.5, col = col_m[indices_visibles]
+  )
+  text(
+    x_lab[indices_visibles], y_lab[indices_visibles],
+    labels = mots[indices_visibles],
+    cex = cex_vec[indices_visibles], col = col_m[indices_visibles]
+  )
 }
 
 # Fallback : extraction de modalités depuis une ligne IRaMuTeQ (si docvars vides)

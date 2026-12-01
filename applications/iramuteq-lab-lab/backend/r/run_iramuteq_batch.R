@@ -995,7 +995,8 @@ run_batch <- function() {
           termes_forces = termes_reperes_axes_final,
           taille_sel = taille_sel,
           activer_repel = activer_repel,
-          affichage_ggrepel = affichage_ggrepel
+          affichage_ggrepel = affichage_ggrepel,
+          fichier_non_traces = file.path(afc_dir, "afc_termes_notplotted.csv")
         ),
         error = function(e) {
           plot.new()
@@ -1112,6 +1113,11 @@ run_batch <- function() {
       graph_interactif_json = if (!is.null(graph_interactif_file)) relative_to_output(graph_interactif_file) else NULL,
       graph_interactif_leaflet_html = if (!is.null(graph_interactif_leaflet_file)) relative_to_output(graph_interactif_leaflet_file) else NULL,
       coords_termes_csv = relative_to_output(file.path(afc_dir, "coords_termes.csv")),
+      termes_non_traces_csv = if (file.exists(file.path(afc_dir, "afc_termes_notplotted.csv"))) {
+        relative_to_output(file.path(afc_dir, "afc_termes_notplotted.csv"))
+      } else {
+        NULL
+      },
       stats_termes_csv = relative_to_output(file.path(afc_dir, "stats_termes.csv")),
       valeurs_propres_csv = relative_to_output(file.path(afc_dir, "valeurs_propres.csv"))
     )
