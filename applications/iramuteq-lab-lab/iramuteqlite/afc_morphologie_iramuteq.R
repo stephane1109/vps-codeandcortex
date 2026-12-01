@@ -79,7 +79,8 @@ preparer_vues_morphologiques_afc <- function(
     afc_obj, dfm_actif, tok_corpus, groupes, lexique_df,
     frequence_minimale = 3L,
     categories_supplementaires = .categories_supplementaires_iramuteq3,
-    categories_actives = .categories_actives_iramuteq3
+    categories_actives = .categories_actives_iramuteq3,
+    formes_auxiliaires_forcees = character(0)
 ) {
   if (is.null(afc_obj$rowcoord) || is.null(afc_obj$colcoord) ||
       is.null(afc_obj$termes_stats)) {
@@ -106,13 +107,17 @@ preparer_vues_morphologiques_afc <- function(
   types <- .typer_formes_morphologiques_afc(
     formes, lexique_df, categories_actives = categories_actives
   )
+  # Le choix explicite prime sur la catégorisation VER ou AUX du lexique.
+  formes_auxiliaires_forcees <- unique(tolower(trimws(as.character(formes_auxiliaires_forcees))))
+  types[formes %in% formes_auxiliaires_forcees] <- "AUX"
   frequences <- as.numeric(Matrix::colSums(dfm_complet))
   seuil <- suppressWarnings(as.integer(frequence_minimale))
   if (!length(seuil) || is.na(seuil) || seuil < 1L) seuil <- 3L
 
   # Une forme utilisée pour construire les axes ne peut pas être
   # projetée une seconde fois comme forme supplémentaire.
-  retenir <- types %in% categories_supplementaires &
+  retenir <- (types %in% categories_supplementaires |
+                formes %in% formes_auxiliaires_forcees) &
     !(formes %in% quanteda::featnames(dfm_actif)) &
     frequences >= seuil
   retenir[is.na(retenir)] <- FALSE

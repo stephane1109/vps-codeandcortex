@@ -546,6 +546,32 @@ calculer_statistiques_generales_corpus <- function(tok) {
   )
 }
 
+
+# Identifier les flexions des auxiliaires sélectionnés dans le lexique français.
+# Ces formes quittent la matrice CHD active mais restent dans les tokens
+# pour leur projection comme variables supplémentaires AUX.
+identifier_formes_auxiliaires_cochees <- function(lexique_df, config, source_dictionnaire = "lexique_fr") {
+  if (!identical(source_dictionnaire, "lexique_fr") ||
+      is.null(lexique_df) || !is.data.frame(lexique_df) ||
+      !all(c("c_mot", "c_lemme") %in% names(lexique_df))) {
+    return(character(0))
+  }
+  lemmes <- character(0)
+  if (scalar_bool(config$morpho_exclure_etre_verbe, FALSE)) {
+    lemmes <- c(lemmes, "être", "etre")
+  }
+  if (scalar_bool(config$morpho_exclure_avoir_verbe, FALSE)) {
+    lemmes <- c(lemmes, "avoir")
+  }
+  if (!length(lemmes)) return(character(0))
+  lemmes_lexique <- tolower(trimws(as.character(lexique_df$c_lemme)))
+  formes <- unique(c(
+    tolower(trimws(as.character(lexique_df$c_mot[lemmes_lexique %in% lemmes]))),
+    lemmes
+  ))
+  formes[!is.na(formes) & nzchar(formes)]
+}
+
 preparer_pipeline_chd <- function(segmented_corpus, config, preparation_initiale = NULL) {
   ids_docs <- as.character(quanteda::docnames(segmented_corpus))
   textes_orig <- as.character(segmented_corpus)
@@ -729,19 +755,12 @@ preparer_pipeline_chd <- function(segmented_corpus, config, preparation_initiale
     if (length(morpho_selection_lexique) > 0 || isTRUE(inclure_autre_forme)) {
       lex <- lexique_df
       lex_morpho <- toupper(trimws(as.character(lex$c_morpho)))
-      exclure_etre_verbe <- scalar_bool(config$morpho_exclure_etre_verbe, FALSE)
-      categorie_verbe_selectionnee <- any(morpho_selection_lexique %in% c("VER", "VERB", "AUX", "VER_SUP"))
-
       idx <- nzchar(lex_morpho) & lex_morpho %in% morpho_selection_lexique
       termes_autorises <- unique(c(
         tolower(trimws(as.character(lex$c_mot[idx]))),
         tolower(trimws(as.character(lex$c_lemme[idx])))
       ))
       termes_autorises <- termes_autorises[nzchar(termes_autorises)]
-      if (isTRUE(exclure_etre_verbe) && isTRUE(categorie_verbe_selectionnee)) {
-        termes_autorises <- setdiff(termes_autorises, infos_langue$auxiliaires)
-      }
-
       toutes_formes_lexique <- unique(c(
         tolower(trimws(as.character(lex$c_mot))),
         tolower(trimws(as.character(lex$c_lemme)))
@@ -780,6 +799,34 @@ preparer_pipeline_chd <- function(segmented_corpus, config, preparation_initiale
       log_info("Filtrage morphosyntaxique appliqué.", progress = 38)
     } else {
       log_info("Filtrage morphosyntaxique activé sans catégorie c_morpho sélectionnée : étape ignorée.", progress = 38)
+    }
+  }
+
+  # Une case cochée force être / avoir (et les flexions reconnues)
+  # en formes supplémentaires AUX, même lorsque VER ou AUX sont actifs.
+  # Ne jamais retirer les tokens : ils servent à la projection AFC passive.
+  formes_auxiliaires_forcees <- identifier_formes_auxiliaires_cochees(
+    lexique_df, config, source_dictionnaire
+  )
+  if (length(formes_auxiliaires_forcees)) {
+    toutes_formes <- quanteda::featnames(dfm_obj)
+    formes_nettoyees <- tolower(trimws(as.character(toutes_formes)))
+    formes_nettoyees <- gsub(
+      "^[[:punct:]]+|[[:punct:]]+$", "", formes_nettoyees, perl = TRUE
+    )
+    garder_formes <- !(formes_nettoyees %in% formes_auxiliaires_forcees)
+    if (any(!garder_formes)) {
+      dfm_obj <- quanteda::dfm_select(
+        dfm_obj, pattern = toutes_formes[garder_formes],
+        selection = "keep", valuetype = "fixed", case_insensitive = FALSE
+      )
+      log_info(
+        paste0(
+          "Auxiliaires français réaffectés aux formes supplémentaires AUX : ",
+          sum(!garder_formes), " formes retirées du DFM actif, tokens conservés."
+        ),
+        progress = 38
+      )
     }
   }
 

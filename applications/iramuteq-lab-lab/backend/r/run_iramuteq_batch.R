@@ -252,9 +252,10 @@ run_batch <- function() {
       )
     }
     if (scalar_bool(config$morpho_exclure_etre_verbe, FALSE)) {
-      log_info(
-        "Écart IRaMuTeQ 3.0 : exclusion spécifique du verbe être activée."
-      )
+      log_info("Le terme être et ses formes reconnues seront projetés comme AUX supplémentaires.")
+    }
+    if (scalar_bool(config$morpho_exclure_avoir_verbe, FALSE)) {
+      log_info("Le terme avoir et ses formes reconnues seront projetés comme AUX supplémentaires.")
     }
   }
 
@@ -1157,6 +1158,9 @@ run_batch <- function() {
         categories_actives = c(
           unlist(config$pos_lexique_a_conserver, use.names = FALSE),
           if (scalar_bool(config$morpho_conserver_hors_lexique, TRUE)) "NR"
+        ),
+        formes_auxiliaires_forcees = identifier_formes_auxiliaires_cochees(
+          lexique_morpho, config, scalar_chr(config$source_dictionnaire, "lexique_fr")
         )
       )
     }, error = function(e) {
