@@ -23,17 +23,17 @@ if (!exists(".normaliser_cle_terme_concordancier", mode = "function")) {
   }
 }
 
-if (!exists("expandir_termes_avec_lexique", mode = "function")) {
-  expandir_termes_avec_lexique <- function(termes, lexique_fr_df = NULL) {
-    termes <- expandir_variantes_termes(termes)
-    if (!length(termes)) return(character(0))
-
-    if (is.null(lexique_fr_df) || !is.data.frame(lexique_fr_df) || nrow(lexique_fr_df) == 0) {
-      return(termes)
+# Construire une seule fois les deux index du lexique pour le concordancier.
+# Les clés, l'ordre de split() et les formes renvoyées restent inchangés.
+if (!exists(".construire_index_lexique_concordancier", mode = "function")) {
+  .construire_index_lexique_concordancier <- function(lexique_fr_df) {
+    if (is.null(lexique_fr_df) || !is.data.frame(lexique_fr_df) ||
+        nrow(lexique_fr_df) == 0L) {
+      return(NULL)
     }
     colonnes_requises <- c("c_mot", "c_lemme")
     if (!all(colonnes_requises %in% names(lexique_fr_df))) {
-      return(termes)
+      return(NULL)
     }
 
     lex <- lexique_fr_df[, colonnes_requises, drop = FALSE]
@@ -41,19 +41,35 @@ if (!exists("expandir_termes_avec_lexique", mode = "function")) {
     lex$c_lemme <- trimws(as.character(lex$c_lemme))
     idx_ok <- nzchar(lex$c_mot) & nzchar(lex$c_lemme)
     lex <- lex[idx_ok, , drop = FALSE]
-    if (!nrow(lex)) return(termes)
+    if (!nrow(lex)) return(NULL)
 
     key_lemme <- .normaliser_cle_terme_concordancier(lex$c_lemme)
     key_mot <- .normaliser_cle_terme_concordancier(lex$c_mot)
 
-    map_lemme_to_mot <- split(lex$c_mot[nzchar(key_lemme)], key_lemme[nzchar(key_lemme)])
-    map_mot_to_lemme <- split(lex$c_lemme[nzchar(key_mot)], key_mot[nzchar(key_mot)])
+    list(
+      map_lemme_to_mot = split(lex$c_mot[nzchar(key_lemme)], key_lemme[nzchar(key_lemme)]),
+      map_mot_to_lemme = split(lex$c_lemme[nzchar(key_mot)], key_mot[nzchar(key_mot)])
+    )
+  }
+}
+
+if (!exists("expandir_termes_avec_lexique", mode = "function")) {
+  expandir_termes_avec_lexique <- function(
+      termes, lexique_fr_df = NULL, index_lexique = NULL
+  ) {
+    termes <- expandir_variantes_termes(termes)
+    if (!length(termes)) return(character(0))
+
+    if (is.null(index_lexique)) {
+      index_lexique <- .construire_index_lexique_concordancier(lexique_fr_df)
+    }
+    if (is.null(index_lexique)) return(termes)
 
     keys <- unique(.normaliser_cle_terme_concordancier(termes))
     keys <- keys[nzchar(keys)]
 
-    formes <- unlist(map_lemme_to_mot[keys], use.names = FALSE)
-    lemmes <- unlist(map_mot_to_lemme[keys], use.names = FALSE)
+    formes <- unlist(index_lexique$map_lemme_to_mot[keys], use.names = FALSE)
+    lemmes <- unlist(index_lexique$map_mot_to_lemme[keys], use.names = FALSE)
 
     expandir_variantes_termes(unique(c(termes, formes, lemmes)))
   }
@@ -109,15 +125,28 @@ if (!exists("surligner_vecteur_html_unicode", mode = "function")) {
 
     out <- textes
     for (pat in motifs) {
-      out <- vapply(out, function(txt) {
-        tryCatch(
-          gsub(pat, paste0(prefix, "\\1", suffix), txt, perl = TRUE),
-          error = function(e) {
-            if (!is.null(on_error)) on_error(e, pat)
-            txt
-          }
-        )
-      }, character(1))
+      # Le gsub() natif accepte un vecteur de segments : un seul appel par
+      # motif évite des milliers d'appels R individuels, sans changer l'ordre
+      # des substitutions ni le rendu HTML.
+      noms <- names(out)
+      remplacement <- paste0(prefix, "\\1", suffix)
+      out <- tryCatch(
+        gsub(pat, remplacement, out, perl = TRUE),
+        error = function(e) {
+          # Conserver le traitement de secours historique segment par segment
+          # pour les textes ou motifs dont l'encodage pose problème.
+          vapply(out, function(txt) {
+            tryCatch(
+              gsub(pat, remplacement, txt, perl = TRUE),
+              error = function(e2) {
+                if (!is.null(on_error)) on_error(e2, pat)
+                txt
+              }
+            )
+          }, character(1))
+        }
+      )
+      if (!is.null(noms)) names(out) <- noms
     }
     out
   }
@@ -291,6 +320,11 @@ generer_concordancier_iramuteq_html <- function(
   n_classes <- length(noms_classes)
   if (n_classes == 0) n_classes <- 1
 
+  # Une analyse peut comporter plusieurs classes, mais le lexique ne change
+  # pas entre elles. Le calcul des deux index se fait une seule fois.
+  lexique_concordancier <- if (!is.null(rv)) rv$lexique_fr_df else NULL
+  index_lexique <- .construire_index_lexique_concordancier(lexique_concordancier)
+
   for (i in seq_along(noms_classes)) {
     cl <- noms_classes[[i]]
     if (!is.null(avancer)) avancer(0.75 + (i / n_classes) * 0.08, paste0("HTML IRaMuTeQ : classe ", cl))
@@ -328,7 +362,11 @@ generer_concordancier_iramuteq_html <- function(
       }
     }
 
-    termes_cl <- expandir_termes_avec_lexique(termes_cl, if (!is.null(rv)) rv$lexique_fr_df else NULL)
+    termes_cl <- expandir_termes_avec_lexique(
+      termes_cl,
+      lexique_fr_df = lexique_concordancier,
+      index_lexique = index_lexique
+    )
     keep <- detecter_segments_contenant_termes_unicode(textes_filtrage, termes_cl)
     keep[is.na(keep)] <- FALSE
 
@@ -398,9 +436,12 @@ generer_concordancier_iramuteq_html <- function(
     }
 
     segments_hl <- normaliser_espacement_ponctuation_fr(segments_hl)
-    for (seg in echapper_segments_en_preservant_surlignage(segments_hl, "<span class='highlight'>", "</span>")) {
-      writeLines(paste0("<p class='segment'>", seg, "</p>"), con)
-    }
+    # Écrire les segments en une opération vectorisée plutôt qu'une ligne
+    # à la fois, sans modifier l'ordre ni le contenu HTML.
+    segments_html <- echapper_segments_en_preservant_surlignage(
+      segments_hl, "<span class='highlight'>", "</span>"
+    )
+    writeLines(paste0("<p class='segment'>", segments_html, "</p>"), con)
     writeLines("</div>", con)
   }
 
