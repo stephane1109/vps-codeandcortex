@@ -98,7 +98,7 @@ preparer_documents_spacy <- function(textes, ids_docs, config) {
   )
 
   morpho_selection <- unique(toupper(trimws(as.character(unlist(config$pos_lexique_a_conserver, use.names = FALSE)))))
-  pos_conserves <- morpho_selection[nzchar(morpho_selection) & morpho_selection != "AUTRE_FORME"]
+  pos_conserves <- morpho_selection[nzchar(morpho_selection) & !(morpho_selection %in% c("NR", "AUTRE_FORME"))]
   cache_key <- paste(
     "spacy",
     modele,
@@ -130,7 +130,7 @@ preparer_documents_spacy <- function(textes, ids_docs, config) {
   if (scalar_bool(config$supprimer_chiffres, FALSE)) args <- c(args, "--remove-numbers")
   if (scalar_bool(config$filtrage_morpho, FALSE)) {
     args <- c(args, "--filter-morpho", "--keep-pos", paste(pos_conserves, collapse = ","))
-    if (scalar_bool(config$morpho_conserver_hors_lexique, TRUE) || "AUTRE_FORME" %in% morpho_selection) {
+    if (scalar_bool(config$morpho_conserver_hors_lexique, TRUE) || any(c("NR", "AUTRE_FORME") %in% morpho_selection)) {
       args <- c(args, "--keep-unknown")
     }
   }
@@ -658,10 +658,10 @@ preparer_pipeline_chd <- function(segmented_corpus, config, preparation_initiale
       infos_langue$langue,
       " | filtrage_morpho=",
       ifelse(scalar_bool(config$filtrage_morpho, FALSE), "1", "0"),
-      " | inclure_autre_forme=",
+      " | inclure_nr=",
       ifelse(
         scalar_bool(config$morpho_conserver_hors_lexique, TRUE) ||
-          ("AUTRE_FORME" %in% toupper(trimws(as.character(unlist(config$pos_lexique_a_conserver, use.names = FALSE))))),
+          any(c("NR", "AUTRE_FORME") %in% toupper(trimws(as.character(unlist(config$pos_lexique_a_conserver, use.names = FALSE))))),
         "1",
         "0"
       ),
@@ -769,11 +769,14 @@ preparer_pipeline_chd <- function(segmented_corpus, config, preparation_initiale
   source_dict_chd <- source_dictionnaire
   if (!isTRUE(utiliser_spacy) && scalar_bool(config$filtrage_morpho, FALSE)) {
     morpho_selection <- unique(toupper(trimws(as.character(unlist(config$pos_lexique_a_conserver, use.names = FALSE)))))
-    inclure_autre_forme <- scalar_bool(config$morpho_conserver_hors_lexique, TRUE) || ("AUTRE_FORME" %in% morpho_selection)
-    if (isTRUE(inclure_autre_forme) && !("AUTRE_FORME" %in% morpho_selection)) {
-      morpho_selection <- c(morpho_selection, "AUTRE_FORME")
+    # Compatibilité : les anciennes configurations enregistrées sous AUTRE_FORME
+    # utilisent désormais le code historique NR du lexique IRaMuTeQ.
+    morpho_selection[morpho_selection == "AUTRE_FORME"] <- "NR"
+    inclure_autre_forme <- scalar_bool(config$morpho_conserver_hors_lexique, TRUE) || ("NR" %in% morpho_selection)
+    if (isTRUE(inclure_autre_forme) && !("NR" %in% morpho_selection)) {
+      morpho_selection <- c(morpho_selection, "NR")
     }
-    morpho_selection_lexique <- setdiff(morpho_selection, "AUTRE_FORME")
+    morpho_selection_lexique <- setdiff(morpho_selection, "NR")
 
     if (length(morpho_selection_lexique) > 0 || isTRUE(inclure_autre_forme)) {
       lex <- lexique_df
@@ -797,7 +800,7 @@ preparer_pipeline_chd <- function(segmented_corpus, config, preparation_initiale
       ))
       termes_autorises <- termes_autorises[nzchar(termes_autorises)]
 
-      # AUTRE_FORME correspond au code historique nr d'IRaMuTeQ.
+      # NR est le code historique des formes non reconnues dans IRaMuTeQ.
       # Inclure les entrées absentes du lexique, mais aussi celles dont
       # c_morpho est vide, NR ou AUTRE_FORME. Ne jamais réintroduire
       # une forme également identifiée sous une catégorie grammaticale connue.
