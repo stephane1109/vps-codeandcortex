@@ -32,7 +32,7 @@ test("Le sélecteur supplémentaire respecte les catégories de key.cfg", () => 
 test("Les catégories supplémentaires rejoignent le calcul passif sans affecter la CHD", () => {
   assert.match(app, /pos_lexique_supplementaires: splitCsvValues/);
   assert.match(app, /setValue\("posKeepSupplementaires"/);
-  assert.match(batch, /categories_supplementaires = if \("pos_lexique_supplementaires" %in% names\(config\)\)/);
+  assert.match(batch, /else if \("pos_lexique_supplementaires" %in% names\(config\)\)/);
   assert.match(morpho, /retenir <- types %in% categories_supplementaires/);
   assert.match(morpho, /\.projeter_formes_supplementaires_afc\(/);
   assert.match(pre, /!in_lexique & !is_punct_feature & !is_numeric_feature/);
