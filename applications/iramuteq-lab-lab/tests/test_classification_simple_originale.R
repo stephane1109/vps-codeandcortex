@@ -2,6 +2,27 @@
 # Cette simulation ne remplace pas un test de concordance avec IRaMuTeQ.
 
 source(file.path("iramuteqlite", "chd_iramuteq.R"))
+source(file.path("iramuteqlite", "chdtxt.R"))
+
+# Reproduire le défaut sur un arbre contenant des feuilles 0 (sentinelles).
+# addallfille() du script historique introduit ces marqueurs et getfille()
+# tente ensuite de les traiter comme des indices dans la liste.
+arbre_sentinnelles <- list(c(2L, 3L), c(4L, 5L))
+liste_brute <- addallfille(arbre_sentinnelles)
+stopifnot(identical(liste_brute[[4L]], 0))
+erreur_origine <- tryCatch(
+  getfille(liste_brute, 1L, NULL),
+  error = function(e) conditionMessage(e)
+)
+stopifnot(is.character(erreur_origine))
+stopifnot(grepl("less than one element", erreur_origine, fixed = TRUE))
+
+liste_normalisee <- .normaliser_descendance_rchdtxt_iramuteq(arbre_sentinnelles)
+stopifnot(length(liste_normalisee) == length(liste_brute))
+stopifnot(is.null(liste_normalisee[[4L]]))
+stopifnot(is.null(liste_normalisee[[5L]]))
+stopifnot(setequal(getfille(liste_normalisee, 1L, NULL), c(2L, 3L, 4L, 5L)))
+
 
 arbre_test <- list(
   n1 = matrix(rep(c(2L, 3L), 8L * 9L / 2L), nrow = 8L, ncol = 9L),
@@ -17,6 +38,10 @@ Rchdtxt <- function(uceout, chd1, chd2, mincl, classif_mode, nbt) {
   stopifnot(nrow(listuce1) == nrow(chd1$n1))
   stopifnot(identical(as.integer(listuce1[, 2L]), 0:7))
   stopifnot(is.character(uceout), length(uceout) == 1L)
+  # L'exécuteur doit corriger les sentinelles dans le contexte historique.
+  arbre_enfant <- addallfille(arbre_sentinnelles)
+  stopifnot(is.null(arbre_enfant[[4L]]))
+  stopifnot(setequal(getfille(arbre_enfant, 1L, NULL), c(2L, 3L, 4L, 5L)))
 
   appel_observe <<- list(mincl = mincl, nbt = nbt, mode = classif_mode)
   classes <- rep(1:4, each = 2L)
