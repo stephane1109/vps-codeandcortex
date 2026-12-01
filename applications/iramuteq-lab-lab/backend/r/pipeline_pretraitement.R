@@ -1078,6 +1078,26 @@ preparer_pipeline_chd <- function(segmented_corpus, config, preparation_initiale
   # et non le nombre de segments contenant cette forme.
   frequence_minimale <- scalar_int(config$min_docfreq, 3L, 1L)
   dfm_obj <- filtrer_formes_par_occurrences(dfm_obj, frequence_minimale)
+
+  # corpus.py::make_actives_nb() trie les lemmes actifs par fréquence
+  # décroissante, puis par ordre lexical décroissant à fréquence égale.
+  # L'ordre des colonnes transmis à CHD() doit reproduire ce classement.
+  # Ne pas modifier le comportement des autres modes historiques de l'application.
+  if (isTRUE(est_segmentation_officielle) &&
+      identical(source_dictionnaire, "lexique_fr") &&
+      quanteda::nfeat(dfm_obj) > 1L) {
+    frequences_formes <- as.numeric(Matrix::colSums(dfm_obj))
+    noms_formes <- quanteda::featnames(dfm_obj)
+    ordre_historique <- order(
+      frequences_formes, noms_formes,
+      decreasing = TRUE, method = "radix"
+    )
+    dfm_obj <- dfm_obj[, ordre_historique, drop = FALSE]
+    log_info(
+      "IRaMuTeQ 3.0 : colonnes actives ordonnées par fréquence décroissante.",
+      progress = 40
+    )
+  }
   log_info(
     paste0(
       "Fréquence minimale des formes (occurrences totales) = ",
