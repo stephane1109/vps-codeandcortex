@@ -159,6 +159,87 @@ normaliser_mode_segmentation <- function(mode_segmentation = NULL,
   if (isTRUE(force_split_on_strong_punct)) "ponctuation_prioritaire" else "taille_fixe"
 }
 
+# Découpe une chaîne volumineuse en mots sans appliquer une expression
+# régulière à l'intégralité du document en une seule opération.
+# Le séparateur reste strictement celui utilisé avant l'optimisation :
+# [[:space:]]+ avec perl=TRUE. La partie inachevée d'un mot reste dans le
+# reliquat jusqu'à la prochaine séparation, y compris si un mot dépasse
+# la taille d'un bloc.
+.tokeniser_espaces_iramuteq3 <- function(texte, taille_bloc = 65536L) {
+  texte <- as.character(texte)[[1L]]
+  if (is.na(texte) || !nzchar(texte)) return(character(0))
+  taille_bloc <- as.integer(taille_bloc)
+  if (is.na(taille_bloc) || taille_bloc < 2L) {
+    stop("Tokenisation IRaMuTeQ 3.0 : taille de bloc invalide.")
+  }
+
+  longueur <- nchar(texte, type = "chars")
+  if (longueur <= taille_bloc) {
+    mots <- strsplit(trimws(texte), "[[:space:]]+", perl = TRUE)[[1L]]
+    return(mots[nzchar(mots)])
+  }
+
+  blocs <- vector("list", ceiling(longueur / taille_bloc) + 1L)
+  nombre_blocs <- 0L
+  reliquat <- ""
+  debut <- 1L
+
+  while (debut <= longueur) {
+    fin <- min(debut + taille_bloc - 1L, longueur)
+    portion <- paste0(reliquat, substr(texte, debut, fin))
+    reliquat <- ""
+
+    if (fin < longueur) {
+      longueur_portion <- nchar(portion, type = "chars")
+      longueur_fin <- min(4096L, longueur_portion)
+      extrait_fin <- substr(
+        portion,
+        longueur_portion - longueur_fin + 1L,
+        longueur_portion
+      )
+      separateurs <- gregexpr("[[:space:]]+", extrait_fin, perl = TRUE)[[1L]]
+      if (separateurs[[1L]] != -1L) {
+        coupure <- longueur_portion - longueur_fin + tail(separateurs, 1L)
+      } else {
+        # Cas rare : aucun espace près de la frontière, notamment
+        # lorsqu'un mot est exceptionnellement long.
+        separateurs <- gregexpr("[[:space:]]+", portion, perl = TRUE)[[1L]]
+        coupure <- if (separateurs[[1L]] == -1L) 0L else tail(separateurs, 1L)
+      }
+
+      if (coupure == 0L) {
+        reliquat <- portion
+        debut <- fin + 1L
+        next
+      }
+      reliquat <- substr(portion, coupure, longueur_portion)
+      portion <- if (coupure > 1L) substr(portion, 1L, coupure - 1L) else ""
+    }
+
+    if (nzchar(portion)) {
+      mots <- strsplit(portion, "[[:space:]]+", perl = TRUE)[[1L]]
+      mots <- mots[nzchar(mots)]
+      if (length(mots)) {
+        nombre_blocs <- nombre_blocs + 1L
+        blocs[[nombre_blocs]] <- mots
+      }
+    }
+    debut <- fin + 1L
+  }
+
+  if (nzchar(reliquat)) {
+    mots <- strsplit(reliquat, "[[:space:]]+", perl = TRUE)[[1L]]
+    mots <- mots[nzchar(mots)]
+    if (length(mots)) {
+      nombre_blocs <- nombre_blocs + 1L
+      blocs[[nombre_blocs]] <- mots
+    }
+  }
+
+  if (!nombre_blocs) return(character(0))
+  unlist(blocs[seq_len(nombre_blocs)], use.names = FALSE)
+}
+
 # Frontières compatibles avec corpus.py::decouperlist() d'IRaMuTeQ 3.0.
 # La fenêtre contient les positions 0 à (taille + 15), incluses.
 # Le poids du séparateur est divisé par sa distance à la position cible.
@@ -245,8 +326,7 @@ split_segments <- function(corpus,
       if (ponctuation_ponderee) {
         # prep_txtlist() de corpus.py sépare les unités sur les espaces.
         tokens_lot <- lapply(textes_lot, function(texte) {
-          morceaux <- strsplit(trimws(texte), "[[:space:]]+", perl = TRUE)[[1L]]
-          morceaux <- morceaux[nzchar(morceaux)]
+          morceaux <- .tokeniser_espaces_iramuteq3(texte)
           if (isTRUE(remove_numbers)) {
             morceaux <- morceaux[!grepl("^[0-9]+$", morceaux)]
           }
