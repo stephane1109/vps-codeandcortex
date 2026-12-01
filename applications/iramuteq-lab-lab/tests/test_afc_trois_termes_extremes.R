@@ -31,9 +31,10 @@ statistiques <- data.frame(
 )
 selection <- selectionner_termes_extremes_afc(afc, statistiques)
 stopifnot(nrow(selection) == 6L)
-stopifnot(identical(table(selection$classe),
-                    structure(c(3L, 3L), dim = 2L,
-                              dimnames = list(c("Classe 1", "Classe 2")))))
+stopifnot(identical(
+  unname(as.integer(table(selection$classe))),
+  c(3L, 3L)
+))
 stopifnot(identical(
   selection$terme[selection$classe == "Classe 1"],
   c("classe", "manifestation", "police")
