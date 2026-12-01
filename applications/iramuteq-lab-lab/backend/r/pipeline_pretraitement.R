@@ -948,6 +948,11 @@ preparer_pipeline_chd <- function(segmented_corpus, config, preparation_initiale
         if ("NUM" %in% morpho_selection_lexique) {
           keep_mask_historique <- keep_mask_historique | is_numeric_feature
         }
+        # corpus.py::parse_active() classe les lemmes _..._ en supplémentaires,
+        # indépendamment de leur catégorie dictionnaire.
+        expressions_supplementaires <- grepl("^_.+_$", featnames_norm)
+        keep_mask_historique[expressions_supplementaires] <- FALSE
+
         nb_ecarts <- sum(keep_mask != keep_mask_historique, na.rm = TRUE)
         if (nb_ecarts > 0L) {
           log_info(paste0(
