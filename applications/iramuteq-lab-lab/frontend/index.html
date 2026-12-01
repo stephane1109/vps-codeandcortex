@@ -945,7 +945,7 @@
               <input id="cleanChars" type="checkbox" checked />
               <span>Nettoyage caractères (regex)</span>
             </label>
-            <p class="field-help mono-help">[^a-zA-Z0-9àÀâÂäÄáÁåÅãéÉèÈêÊëËìÌîÎïÏíÍóÓòÒôÔöÖõÕøØùÙûÛüÜúÚçÇßœŒ’ñÑ_\\.:,;!\\?']</p>
+            <p class="field-help mono-help">[^a-zA-Z0-9àÀâÂäÄáÁåÅãéÉèÈêÊëËìÌîÎïÏíÍóÓòÒôÔöÖõÕøØùÙûÛüÜúÚçÇßœŒ’ñÑ_\\.:,;!\\?'-]</p>
             <p class="field-help">
               Les caractères présents dans la liste entre crochets sont conservés
               (dont _ pour les expressions normalisées) ; tous les autres sont
@@ -955,13 +955,14 @@
 
           <div class="field">
             <label class="check-option" for="removePunctuation">
-              <input id="removePunctuation" type="checkbox" checked />
+              <input id="removePunctuation" type="checkbox" />
               <span>Supprimer la ponctuation</span>
             </label>
             <p class="field-help">
-              Par défaut en mode IRaMuTeQ 3.0, écarte les séparateurs
-              . , ; : ! ? et £$£ après le choix des frontières. Dans les modes
-              historiques, utilise la suppression quanteda (remove_punct).
+              Décoché par défaut : conserve la ponctuation autorisée par le
+              nettoyage des caractères. Si cette option est cochée, elle
+              supprime les séparateurs après le découpage en mode IRaMuTeQ 3.0
+              et utilise remove_punct de quanteda dans les autres modes.
             </p>
           </div>
 

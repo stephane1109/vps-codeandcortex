@@ -206,7 +206,8 @@ run_batch <- function() {
   lexique_fr_df <- pipeline$lexique_fr_df
   corpus_stats <- pipeline$corpus_stats
   # La configuration originale française (configuration/key.cfg) donne
-  # actives : nom, ver, adj, adv, nr. Les tirets et la ponctuation sont nettoyés.
+  # actives : nom, ver, adj, adv, nr. Le nettoyage des caractères autorisés
+  # est distinct de la suppression supplémentaire de la ponctuation.
   # Ne jamais écraser une option explicitement choisie par l'utilisateur.
   if (identical(mode_segmentation_applique, "iramuteq_3") &&
       identical(classif_mode, "simple") &&
@@ -216,9 +217,9 @@ run_batch <- function() {
         "Écart IRaMuTeQ 3.0 : l'option « Remplacer les tirets par des espaces » est désactivée (original : activée)."
       )
     }
-    if (!scalar_bool(config$supprimer_ponctuation, TRUE)) {
+    if (scalar_bool(config$supprimer_ponctuation, FALSE)) {
       log_info(
-        "Écart IRaMuTeQ 3.0 : l'option « Supprimer la ponctuation » est désactivée (original : activée)."
+        "Traitement supplémentaire actif : suppression de la ponctuation après le découpage (distinct du nettoyage par caractères autorisés)."
       )
     }
     if (!scalar_bool(config$filtrage_morpho, TRUE)) {
