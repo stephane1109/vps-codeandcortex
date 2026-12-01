@@ -1089,6 +1089,7 @@ preparer_pipeline_chd <- function(segmented_corpus, config, preparation_initiale
     source_dictionnaire = source_dictionnaire,
     langue = infos_langue$langue,
     expressions_actives_df = expressions_actives_df,
+    statuts_lemmes_historiques = statuts_lemmes_historiques,
     corpus_stats = list(
       n_tokens = stats_corpus$n_tokens,
       n_formes = stats_corpus$n_formes,
