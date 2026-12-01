@@ -34,19 +34,24 @@ tracer_dendrogramme_iramuteq_bars <- function(edges_df,
   tip_cols <- if (length(cols_map)) unname(cols_map[as.character(classes_tip)]) else rep("#7aa6ff", length(classes_tip))
   tip_cols[is.na(tip_cols) | !nzchar(tip_cols)] <- "#7aa6ff"
 
-  # On allonge fortement les barres pour mieux discriminer les classes.
-  # Valeur = 3x le réglage d'origine (5.4).
+  # Les barres doivent partager une origine et une échelle identiques.
+  # La profondeur des feuilles CHD n'est pas nécessairement identique :
+  # prolonger simplement chaque branche jusqu'à l'origine commune des barres.
+  # Les longueurs restent proportionnelles aux pourcentages calculés.
   bar_max <- 16.2
-  label_gap <- 0.32
+  label_gap <- 0.48
   tip_end_pos <- vapply(tip_keys, function(k) {
     xy <- node_xy[[k]]
     if (is.null(xy)) return(NA_real_)
     as.numeric(xy[["y"]])
   }, numeric(1))
-  tip_end_pos[!is.finite(tip_end_pos)] <- max_depth + 0.35
+  tip_end_pos[!is.finite(tip_end_pos)] <- max_depth
 
-  tree_xmax <- max(c(max_depth + 0.35, tip_end_pos), na.rm = TRUE)
-  x_right <- tree_xmax + bar_max + 6.2
+  tree_xmax <- max(c(max_depth, tip_end_pos), na.rm = TRUE)
+  origine_barres <- tree_xmax + 0.65
+  largeurs_barres <- bar_max * (pct_tip / 100)
+  position_etiquettes <- origine_barres + max(largeurs_barres, 0, na.rm = TRUE) + label_gap
+  x_right <- position_etiquettes + 7.2
 
   plot(0, 0,
        type = "n",
@@ -81,13 +86,24 @@ tracer_dendrogramme_iramuteq_bars <- function(edges_df,
     cl <- classes_tip[[i]]
     pct <- pct_tip[[i]]
     col_bar <- tip_cols[[i]]
-    branch_tip_x <- tip_end_pos[[i]]
+    fin_branche <- tip_end_pos[[i]]
 
-    width <- bar_max * (pct / 100)
+    # Relier chaque véritable terminal CHD à la même colonne de barres.
+    # Ce segment horizontal est purement graphique : il ne modifie pas
+    # les parentés ni les effectifs du dendrogramme historique.
+    if (is.finite(fin_branche) && fin_branche < origine_barres) {
+      segments(
+        x0 = fin_branche, y0 = xy[["x"]],
+        x1 = origine_barres, y1 = xy[["x"]],
+        col = "#707070", lwd = 2.4, xpd = TRUE
+      )
+    }
+
+    largeur <- largeurs_barres[[i]]
     rect(
-      xleft = branch_tip_x,
+      xleft = origine_barres,
       ybottom = xy[["x"]] - 0.42,
-      xright = branch_tip_x + width,
+      xright = origine_barres + largeur,
       ytop = xy[["x"]] + 0.42,
       col = grDevices::adjustcolor(col_bar, alpha.f = 0.95),
       border = "#6f6f6f",
@@ -97,9 +113,11 @@ tracer_dendrogramme_iramuteq_bars <- function(edges_df,
 
     pct_lab <- paste0(format(round(pct, 1), nsmall = 1), " %")
     classe_txt <- paste0("Classe ", cl, " - ", pct_lab)
-    label_x <- branch_tip_x + width + label_gap
-    text(label_x, xy[["x"]], labels = classe_txt, cex = 1.02, adj = c(0, 0.5), xpd = TRUE,
-         col = "#1f1f1f", font = 3)
+    text(
+      position_etiquettes, xy[["x"]], labels = classe_txt,
+      cex = 1.02, adj = c(0, 0.5), xpd = TRUE,
+      col = "#1f1f1f", font = 3
+    )
   }
 
   invisible(NULL)
