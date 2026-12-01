@@ -527,6 +527,33 @@ run_batch <- function() {
           artifacts[[nom_export]] <- relative_to_output(chemins_entrees[[nom_export]])
         }
 
+        # Exporter le statut de chaque lemme selon la première forme observée
+        # avant lemmatisation. Cet audit rend explicite la distinction
+        # active / supplémentaire de la version historique d'IRaMuTeQ.
+        statuts_historiques <- pipeline$statuts_lemmes_historiques
+        if (!is.null(statuts_historiques) && length(statuts_historiques)) {
+          lemmes_historiques <- names(statuts_historiques)
+          codes_historiques <- unname(as.character(statuts_historiques))
+          formes_utilisees <- quanteda::featnames(res_ira$dfm_utilise %||% dfm_obj)
+          fichier_statuts <- file.path(output_dir, "chd_statuts_lemmes_iramuteq3.csv")
+          utils::write.csv2(
+            data.frame(
+              lemme = lemmes_historiques,
+              categorie_premiere_forme = codes_historiques,
+              dans_matrice_chd = lemmes_historiques %in% formes_utilisees,
+              stringsAsFactors = FALSE
+            ),
+            fichier_statuts, row.names = FALSE
+          )
+          artifacts$chd_statuts_lemmes_iramuteq3 <- relative_to_output(fichier_statuts)
+          log_info(paste0(
+            "Audit morphologique historique : ", length(lemmes_historiques),
+            " lemmes typés selon leur première forme ; ",
+            sum(lemmes_historiques %in% formes_utilisees),
+            " présents dans la matrice CHD."
+          ))
+        }
+
         # Exporter les critères des bipartitions calculées par le moteur
         # historique : cela permet de comparer les divisions dès la première.
         diagnostic_coupures <- res_ira$chd$diagnostics_divisions
