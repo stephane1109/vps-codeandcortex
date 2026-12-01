@@ -1030,7 +1030,8 @@ executer_afc_variables_etoilees <- function(corpus_aligne, groupes, max_modalite
 }
 
 .resoudre_seuil_significativite_modalites_trace <- function(seuil_p = NULL) {
-  seuil_num <- suppressWarnings(as.numeric(seuil_p[[1]] %||% seuil_p))
+  if (is.null(seuil_p) || !length(seuil_p)) return(0.05)
+  seuil_num <- suppressWarnings(as.numeric(seuil_p[[1L]]))
   if (!length(seuil_num) || is.na(seuil_num) || !is.finite(seuil_num) || seuil_num <= 0) {
     return(0.05)
   }
