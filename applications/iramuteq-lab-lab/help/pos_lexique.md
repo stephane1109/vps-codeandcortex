@@ -14,14 +14,22 @@ Deux configurations principales dans l'interface sont possibles :
 1. Si vous **ne cochez pas** le filtrage morphosyntaxique, **tout le corpus** est pris en compte.
 2. Si vous **filtrez** sur des catégories morphosyntaxiques (voir la liste ci-dessous), l’analyse porte sur le **corpus filtré** par les catégories sélectionnées.
 
-Dans le mode de segmentation « IRaMuTeQ 3.0 » avec le lexique français et le
-filtrage morphosyntaxique activé, le statut d'un lemme est établi à partir de
-sa première forme rencontrée dans le corpus, comme dans `corpus.py::make_lems()`.
-Une flexion nominale ne rend pas automatiquement actif un lemme dont la
-première forme est supplémentaire. Par exemple, `force` peut être classé
-`ADJ_IND` tandis que `forces` relève de `NOM`.
-L'export `chd_statuts_lemmes_iramuteq3.csv` indique le statut effectivement
-utilisé par la matrice CHD.
+Pour reproduire le lexique français d'IRaMuTeQ 3.0, l'application
+harmonise automatiquement les catégories grammaticales du fichier
+`lexique_fr.csv` : toutes les flexions d'un même lemme reçoivent la
+catégorie de la première entrée correspondante dans le dictionnaire.
+Cette règle porte sur l'ensemble du lexique, sans exception par mot.
+Elle corrige les incohérences de la version CSV simplifiée, par exemple
+l'association erronée d'une forme plurielle à `NOM` alors que son lemme
+est classé `ADJ_IND` ou `ONO` dans le dictionnaire historique.
+Comme dans `corpus.py::make_lems()`, le statut grammatical d'un lemme
+est ensuite déterminé à partir de sa première forme rencontrée dans le
+corpus ; après harmonisation, les flexions d'un même lemme portent
+toutes cette même catégorie.
+L'export `chd_statuts_lemmes_iramuteq3.csv` permet de contrôler le statut
+effectivement utilisé. Dans ce mode, les colonnes actives sont également
+ordonnées par fréquence décroissante, conformément à
+`corpus.py::make_actives_nb()`.
 
 Option complémentaire :
 
