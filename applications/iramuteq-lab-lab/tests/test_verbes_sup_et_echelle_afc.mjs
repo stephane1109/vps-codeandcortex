@@ -24,6 +24,7 @@ test("Les huit verbes VER_SUP disposent d'une option cochée par défaut", () =>
 test("VER_SUP exclut les formes du DFM actif et les projette passivement", () => {
   assert.match(prep, /formes_verbes_sup_forcees <- identifier_formes_verbes_sup_cochees/);
   assert.match(prep, /formes_grammaticales_forcees <- unique/);
+  assert.match(prep, /lex_morpho\[lemmes_du_lexique %in% verbes_sup_lemmas\] <- "VER"/);
   assert.match(morpho, /types\[formes %in% formes_verbes_sup_forcees\] <- "VER_SUP"/);
   assert.match(morpho, /formes %in% formes_verbes_sup_forcees/);
   assert.match(batch, /formes_verbes_sup_forcees = identifier_formes_verbes_sup_cochees/);

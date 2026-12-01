@@ -778,6 +778,18 @@ preparer_pipeline_chd <- function(segmented_corpus, config, preparation_initiale
     if (length(morpho_selection_lexique) > 0 || isTRUE(inclure_autre_forme)) {
       lex <- lexique_df
       lex_morpho <- toupper(trimws(as.character(lex$c_morpho)))
+      # Lorsque l'option VER_SUP est décochée, les huit lemmes du groupe
+      # sont traités comme VER et peuvent participer à la CHD / AFC active.
+      # L'option cochée (défaut) conserve leur statut supplémentaire.
+      if (identical(source_dictionnaire, "lexique_fr") &&
+          !scalar_bool(config$morpho_forcer_verbes_sup, TRUE)) {
+        verbes_sup_lemmas <- c(
+          "croire", "devoir", "dire", "faire",
+          "falloir", "pouvoir", "savoir", "vouloir"
+        )
+        lemmes_du_lexique <- tolower(trimws(as.character(lex$c_lemme)))
+        lex_morpho[lemmes_du_lexique %in% verbes_sup_lemmas] <- "VER"
+      }
       idx <- nzchar(lex_morpho) & lex_morpho %in% morpho_selection_lexique
       termes_autorises <- unique(c(
         tolower(trimws(as.character(lex$c_mot[idx]))),
