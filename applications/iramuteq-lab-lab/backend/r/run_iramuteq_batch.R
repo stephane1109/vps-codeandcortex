@@ -240,7 +240,7 @@ run_batch <- function() {
         ))
       }
       if (!scalar_bool(config$morpho_conserver_hors_lexique, TRUE) &&
-          !("AUTRE_FORME" %in% categories)) {
+          !any(c("NR", "AUTRE_FORME") %in% categories)) {
         log_info(
           "Écart IRaMuTeQ 3.0 : les formes inconnues (catégorie historique nr) sont exclues."
         )
@@ -990,10 +990,10 @@ run_batch <- function() {
         } else {
           .categories_supplementaires_iramuteq3
         },
-        categories_actives = c(
-          unlist(config$pos_lexique_a_conserver, use.names = FALSE),
+        categories_actives = unique(c(
+          sub("^AUTRE_FORME$", "NR", toupper(unlist(config$pos_lexique_a_conserver, use.names = FALSE))),
           if (scalar_bool(config$morpho_conserver_hors_lexique, TRUE)) "NR"
-        ),
+        )),
         formes_auxiliaires_forcees = identifier_formes_auxiliaires_cochees(
           lexique_morpho, config, scalar_chr(config$source_dictionnaire, "lexique_fr")
         ),
