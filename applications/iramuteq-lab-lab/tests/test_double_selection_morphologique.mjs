@@ -1,0 +1,47 @@
+// Vérification statique des deux sélecteurs morphologiques du formulaire CHD.
+// Exécuter avec : node --test tests/test_double_selection_morphologique.mjs
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import test from "node:test";
+
+const html = readFileSync("frontend/index.html", "utf8");
+const app = readFileSync("frontend/app.js", "utf8");
+const batch = readFileSync("backend/r/run_iramuteq_batch.R", "utf8");
+const morpho = readFileSync("iramuteqlite/afc_morphologie_iramuteq.R", "utf8");
+const pre = readFileSync("backend/r/pipeline_pretraitement.R", "utf8");
+
+test("Les catégories actives restent cochées par défaut", () => {
+  assert.match(html, /id="posKeep"[^>]+value="NOM, VER, ADJ, ADV"/);
+  assert.match(html, /id="keepUnknownForms"[^>]+checked/);
+  assert.match(html, /Catégories c_morpho à conserver \(variables actives\)/);
+});
+
+test("Le sélecteur supplémentaire respecte les catégories de key.cfg", () => {
+  const entree = html.match(/id="posKeepSupplementaires"[^>]+value="([^"]+)"/);
+  assert.ok(entree, "Sélection supplémentaire absente");
+  const categories = entree[1].split(",").map(value => value.trim());
+  assert.equal(categories.length, 23);
+  for (const categorie of ["ADJ_SUP", "ADV_SUP", "NOM_SUP", "NUM", "PRO", "SW"]) {
+    assert.ok(categories.includes(categorie), categorie);
+  }
+  for (const categorie of ["NOM", "VER", "ADJ", "ADV", "AUTRE_FORME"]) {
+    assert.ok(!categories.includes(categorie), categorie);
+  }
+});
+
+test("Les catégories supplémentaires rejoignent le calcul passif sans affecter la CHD", () => {
+  assert.match(app, /pos_lexique_supplementaires: splitCsvValues/);
+  assert.match(app, /setValue\("posKeepSupplementaires"/);
+  assert.match(batch, /categories_supplementaires = if \("pos_lexique_supplementaires" %in% names\(config\)\)/);
+  assert.match(morpho, /retenir <- types %in% categories_supplementaires/);
+  assert.match(morpho, /\.projeter_formes_supplementaires_afc\(/);
+  assert.match(pre, /!in_lexique & !is_punct_feature & !is_numeric_feature/);
+});
+
+test("La gestion du sélecteur et les modes existants sont conservés", () => {
+  assert.match(app, /data-morpho-picker-role/);
+  assert.match(app, /renderMorphoPickers\(scope\)/);
+  assert.match(app, /IRAMUTEQ_SUPPLEMENTARY_DEFAULTS/);
+  assert.match(html, /id="afcGgrepelMode"/);
+  assert.match(html, /id="posKeepSpacy"/);
+});

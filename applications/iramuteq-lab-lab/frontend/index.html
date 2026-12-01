@@ -1010,7 +1010,7 @@
           </div>
 
           <div class="field field--full" data-chd-morpho-card>
-            <label for="posKeepAvailable" data-morpho-picker-label>Catégories c_morpho à conserver</label>
+            <label for="posKeepAvailable" data-morpho-picker-label>Catégories c_morpho à conserver (variables actives)</label>
             <input id="posKeep" type="hidden" value="NOM, VER, ADJ, ADV" data-morpho-selected-input="iramuteq" />
             <input id="posKeepSpacy" type="hidden" value="NOUN, PROPN, VERB, ADJ" data-morpho-selected-input="spacy" />
             <div class="chip-picker">
@@ -1023,6 +1023,21 @@
               <div class="chip-picker-list" data-morpho-selected-list></div>
             </div>
             <p class="field-help" data-morpho-picker-help>Utilisé si le filtrage morphosyntaxique est actif. Référence IRaMuTeQ 3.0 (français) : NOM, VER, ADJ, ADV, avec AUTRE_FORME pour les formes « nr ».</p>
+          </div>
+
+          <div class="field field--full" data-chd-morpho-card data-morpho-picker-role="supplementaire">
+            <label for="posKeepSupplementairesAvailable" data-morpho-picker-label>Catégories c_morpho à conserver (variables supplémentaires)</label>
+            <input id="posKeepSupplementaires" type="hidden" value="ART_DEF, PRE, ADJ_DEM, ONO, PRO_PER, VER_SUP, ADJ_IND, ADJ_POS, AUX, ADJ_INT, PRO_IND, PRO_DEM, ART_IND, PRO_POS, NOM_SUP, ADV_SUP, ADJ_SUP, ADJ_NUM, PRO_REL, CON, NUM, SW, PRO" data-morpho-selected-input="supplementaire" />
+            <div class="chip-picker">
+              <div class="chip-picker-controls">
+                <select id="posKeepSupplementairesAvailable" data-morpho-available-select>
+                  <option value="">Choisir une catégorie supplémentaire</option>
+                </select>
+                <button class="secondary-button" type="button" data-morpho-add-btn>Ajouter</button>
+              </div>
+              <div class="chip-picker-list" data-morpho-selected-list></div>
+            </div>
+            <p class="field-help" data-morpho-picker-help>Catégories passives d'IRaMuTeQ 3.0 : elles sont projetées sur les axes AFC sans modifier la CHD ni les coordonnées des formes actives. Une catégorie ne peut appartenir qu'à un seul groupe.</p>
           </div>
 
           <div class="field">

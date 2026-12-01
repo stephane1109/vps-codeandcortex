@@ -550,10 +550,15 @@ const IRAMUTEQ_MORPHO_CATEGORIES = [
   "PRO_PER",
   "PRO_POS",
   "PRO_REL",
+  "PRO",
+  "NUM",
+  "SW",
   "VER",
   "VER_SUP",
   "AUTRE_FORME"
 ];
+
+const IRAMUTEQ_SUPPLEMENTARY_DEFAULTS = ["ART_DEF","PRE","ADJ_DEM","ONO","PRO_PER","VER_SUP","ADJ_IND","ADJ_POS","AUX","ADJ_INT","PRO_IND","PRO_DEM","ART_IND","PRO_POS","NOM_SUP","ADV_SUP","ADJ_SUP","ADJ_NUM","PRO_REL","CON","NUM","SW","PRO"];
 
 const ANNOTATION_MORPHO_CATEGORIES = IRAMUTEQ_MORPHO_CATEGORIES.filter(
   (category) => category !== "AUTRE_FORME"
@@ -2735,15 +2740,21 @@ function renderSimiTermsPickers(scope = document, options = {}) {
 function getMorphoPickerSettings(card) {
   const scope = card?.closest("#chdConfigDialogContent") || document;
   const isSpacy = resolveDictionarySelection(scope).isSpacy;
-  const inputType = isSpacy ? "spacy" : "iramuteq";
+  const isSupplementary = card?.dataset.morphoPickerRole === "supplementaire";
+  const inputType = isSupplementary ? "supplementaire" : (isSpacy ? "spacy" : "iramuteq");
   const hiddenInput = card?.querySelector(`[data-morpho-selected-input="${inputType}"]`) || null;
-  const categories = isSpacy ? SPACY_POS_CATEGORIES : IRAMUTEQ_MORPHO_CATEGORIES;
-  return { categories, hiddenInput, isSpacy };
+  const categories = isSpacy && !isSupplementary ? SPACY_POS_CATEGORIES : IRAMUTEQ_MORPHO_CATEGORIES;
+  return { categories, hiddenInput, isSpacy, isSupplementary, scope };
 }
 
 function renderMorphoPicker(card) {
   if (!card) return;
-  const { categories, hiddenInput, isSpacy } = getMorphoPickerSettings(card);
+  const { categories, hiddenInput, isSpacy, isSupplementary } = getMorphoPickerSettings(card);
+  if (isSupplementary) {
+    // Les catégories c_morpho supplémentaires ne concernent pas les POS universels de spaCy.
+    card.hidden = isSpacy;
+    if (isSpacy) return;
+  }
   const select = card.querySelector("[data-morpho-available-select]");
   const list = card.querySelector("[data-morpho-selected-list]");
   const label = card.querySelector("[data-morpho-picker-label]");
@@ -2751,27 +2762,33 @@ function renderMorphoPicker(card) {
   if (!hiddenInput || !select || !list) return;
 
   const selected = splitCsvValues(hiddenInput.value).map((value) => value.toUpperCase());
-  const uniqueSelected = isSpacy
+  const uniqueSelected = isSpacy && !isSupplementary
     ? normalizeSpacyPosSelection(selected)
     : [...new Set(selected)].filter((value) => categories.includes(value));
-  if (isSpacy && !uniqueSelected.length) uniqueSelected.push(...DEFAULT_SPACY_POS_SELECTION);
+  if (isSpacy && !isSupplementary && !uniqueSelected.length) uniqueSelected.push(...DEFAULT_SPACY_POS_SELECTION);
   hiddenInput.value = uniqueSelected.join(", ");
 
   if (label instanceof HTMLElement) {
-    label.textContent = isSpacy
-      ? "Catégories POS spaCy à conserver"
-      : "Catégories c_morpho à conserver";
+    label.textContent = isSupplementary
+      ? "Catégories c_morpho à conserver (variables supplémentaires)"
+      : isSpacy
+        ? "Catégories POS spaCy à conserver (variables actives)"
+        : "Catégories c_morpho à conserver (variables actives)";
   }
   if (help instanceof HTMLElement) {
-    help.textContent = isSpacy
-      ? "Catégories universelles lues directement dans token.pos_ par le modèle spaCy."
-      : "Utilisé si le filtrage morphosyntaxique est actif.";
+    help.textContent = isSupplementary
+      ? "Catégories passives : projection sur les axes existants, sans participation à la CHD ni à la construction de l'AFC. Aucun nouveau calcul factoriel."
+      : isSpacy
+        ? "Catégories universelles lues directement dans token.pos_ par le modèle spaCy."
+        : "Catégories actives utilisées pour construire la CHD et les axes factoriels. Les formes non reconnues sont contrôlées par l'option AUTRE_FORME.";
   }
 
   select.innerHTML = "";
   const placeholder = document.createElement("option");
   placeholder.value = "";
-  placeholder.textContent = isSpacy ? "Choisir un POS spaCy" : "Choisir une catégorie";
+  placeholder.textContent = isSupplementary
+    ? "Choisir une catégorie supplémentaire"
+    : isSpacy ? "Choisir un POS spaCy" : "Choisir une catégorie active";
   select.appendChild(placeholder);
 
   categories.filter((category) => !uniqueSelected.includes(category)).forEach((category) => {
@@ -2802,7 +2819,7 @@ function renderMorphoPicker(card) {
     removeButton.textContent = "×";
     removeButton.addEventListener("click", () => {
       hiddenInput.value = uniqueSelected.filter((item) => item !== category).join(", ");
-      renderMorphoPicker(card);
+      renderMorphoPickers(card.closest("#chdConfigDialogContent") || document);
     });
 
     chip.appendChild(label);
@@ -3284,6 +3301,7 @@ function buildJobConfig(analysisKind = "chd") {
     retirer_stopwords: document.getElementById("removeStopwords").checked,
     filtrage_morpho: document.getElementById("morphoFilter").checked,
     pos_lexique_a_conserver: splitCsvValues(morphoPosInput?.value || ""),
+    pos_lexique_supplementaires: splitCsvValues(document.getElementById("posKeepSupplementaires")?.value || ""),
     morpho_exclure_etre_verbe: document.getElementById("excludeEtre").checked,
     morpho_conserver_hors_lexique: document.getElementById("keepUnknownForms").checked,
     afc_reduire_chevauchement: document.getElementById("reduceOverlap").checked,
@@ -11285,6 +11303,7 @@ async function runDistanceLabbeFromDialog() {
     config.min_docfreq = 1;
     config.filtrage_morpho = false;
     config.pos_lexique_a_conserver = [];
+    config.pos_lexique_supplementaires = [];
     config.morpho_exclure_etre_verbe = false;
     config.morpho_conserver_hors_lexique = true;
     config.retirer_stopwords = false;
@@ -13146,6 +13165,14 @@ function renderDiscriminationSimpleSummary(container, payload) {
       setValue(replayPosField, Array.isArray(manualReplayConfig.pos_lexique_a_conserver)
         ? manualReplayConfig.pos_lexique_a_conserver.join(", ")
         : manualReplayConfig.pos_lexique_a_conserver);
+      if (Object.prototype.hasOwnProperty.call(manualReplayConfig, "pos_lexique_supplementaires")) {
+        const supplements = manualReplayConfig.pos_lexique_supplementaires;
+        setValue("posKeepSupplementaires", Array.isArray(supplements)
+          ? supplements.join(", ")
+          : supplements);
+      } else {
+        setValue("posKeepSupplementaires", IRAMUTEQ_SUPPLEMENTARY_DEFAULTS.join(", "));
+      }
       setChecked("excludeEtre", manualReplayConfig.morpho_exclure_etre_verbe);
       setChecked("keepUnknownForms", manualReplayConfig.morpho_conserver_hors_lexique);
       setChecked("reduceOverlap", manualReplayConfig.afc_reduire_chevauchement);
@@ -16731,6 +16758,7 @@ document.addEventListener("change", (event) => {
   "morphoFilter",
   "posKeep",
   "posKeepSpacy",
+  "posKeepSupplementaires",
   "excludeEtre",
   "keepUnknownForms"
 ].forEach((id) => {
@@ -16809,15 +16837,29 @@ document.addEventListener("click", (event) => {
   const card = addButton.closest("[data-chd-morpho-card]");
   if (!card) return;
 
-  const { hiddenInput } = getMorphoPickerSettings(card);
+  const { hiddenInput, isSupplementary, isSpacy, scope } = getMorphoPickerSettings(card);
   const select = card.querySelector("[data-morpho-available-select]");
   if (!hiddenInput || !select || !select.value) return;
 
+  const categorie = select.value.toUpperCase();
   const selected = splitCsvValues(hiddenInput.value).map((value) => value.toUpperCase());
-  if (!selected.includes(select.value)) {
-    hiddenInput.value = [...selected, select.value].join(", ");
+  if (!selected.includes(categorie)) {
+    hiddenInput.value = [...selected, categorie].join(", ");
   }
-  renderMorphoPicker(card);
+
+  // Déplacer une catégorie de l'un à l'autre évite de la compter
+  // simultanément comme active et supplémentaire.
+  if (!isSpacy) {
+    const autreEntree = scope.querySelector(isSupplementary
+      ? '[data-morpho-selected-input="iramuteq"]'
+      : '[data-morpho-selected-input="supplementaire"]');
+    if (autreEntree) {
+      autreEntree.value = splitCsvValues(autreEntree.value)
+        .filter((valeur) => valeur.toUpperCase() !== categorie)
+        .join(", ");
+    }
+  }
+  renderMorphoPickers(scope);
 });
 
 document.addEventListener("click", (event) => {

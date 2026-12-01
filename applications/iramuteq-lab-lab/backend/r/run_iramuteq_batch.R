@@ -1142,7 +1142,16 @@ run_batch <- function() {
         tok_corpus = tok,
         groupes = groupes_docs,
         lexique_df = lexique_morpho,
-        frequence_minimale = scalar_int(config$min_docfreq, 3L, 1L)
+        frequence_minimale = scalar_int(config$min_docfreq, 3L, 1L),
+        categories_supplementaires = if ("pos_lexique_supplementaires" %in% names(config)) {
+          unlist(config$pos_lexique_supplementaires, use.names = FALSE)
+        } else {
+          .categories_supplementaires_iramuteq3
+        },
+        categories_actives = c(
+          unlist(config$pos_lexique_a_conserver, use.names = FALSE),
+          if (scalar_bool(config$morpho_conserver_hors_lexique, TRUE)) "NR"
+        )
       )
     }, error = function(e) {
       log_info(paste0("AFC morphologique indisponible : ", conditionMessage(e)))

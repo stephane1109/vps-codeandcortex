@@ -756,9 +756,17 @@ preparer_pipeline_chd <- function(segmented_corpus, config, preparation_initiale
       in_selection <- (featnames_norm %in% termes_autorises) | (featnames_core %in% termes_autorises)
       in_lexique <- (featnames_norm %in% toutes_formes_lexique) | (featnames_core %in% toutes_formes_lexique)
 
+      # Dans IRaMuTeQ 3.0, les chiffres (NUM) sont supplémentaires par
+      # défaut et ne doivent pas entrer comme formes inconnues actives (NR).
+      # Une sélection explicite de NUM en variables actives est néanmoins
+      # respectée pour autoriser les configurations personnalisées.
+      is_numeric_feature <- grepl("^[0-9]+$", featnames_core)
       keep_mask <- in_selection
+      if ("NUM" %in% morpho_selection_lexique) {
+        keep_mask <- keep_mask | is_numeric_feature
+      }
       if (isTRUE(inclure_autre_forme)) {
-        keep_mask <- keep_mask | (!in_lexique & !is_punct_feature)
+        keep_mask <- keep_mask | (!in_lexique & !is_punct_feature & !is_numeric_feature)
       }
 
       pattern_keep <- featnames_dfm[keep_mask]

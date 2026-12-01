@@ -17,7 +17,8 @@
 # La lemmatisation peut avoir regroupé plusieurs flexions : on utilise
 # d'abord le lemme, puis la forme, en privilégiant une catégorie active
 # lorsqu'un lemme possède plusieurs analyses grammaticales possibles.
-.typer_formes_morphologiques_afc <- function(formes, lexique_df) {
+.typer_formes_morphologiques_afc <- function(formes, lexique_df,
+                                            categories_actives = .categories_actives_iramuteq3) {
   formes <- tolower(trimws(as.character(formes)))
   types <- rep(NA_character_, length(formes))
   if (!is.null(lexique_df) && is.data.frame(lexique_df) &&
@@ -25,7 +26,7 @@
     mots <- tolower(trimws(as.character(lexique_df$c_mot)))
     lemmes <- tolower(trimws(as.character(lexique_df$c_lemme)))
     codes <- toupper(trimws(as.character(lexique_df$c_morpho)))
-    priorites <- ifelse(codes %in% .categories_actives_iramuteq3, 0L, 1L)
+    priorites <- ifelse(codes %in% categories_actives, 0L, 1L)
     ordre <- order(priorites, seq_along(codes))
     mots <- mots[ordre]
     lemmes <- lemmes[ordre]
@@ -76,15 +77,20 @@
 # Aucune modification du moteur ggrepel ou de la classification CHD.
 preparer_vues_morphologiques_afc <- function(
     afc_obj, dfm_actif, tok_corpus, groupes, lexique_df,
-    frequence_minimale = 3L
+    frequence_minimale = 3L,
+    categories_supplementaires = .categories_supplementaires_iramuteq3,
+    categories_actives = .categories_actives_iramuteq3
 ) {
   if (is.null(afc_obj$rowcoord) || is.null(afc_obj$colcoord) ||
       is.null(afc_obj$termes_stats)) {
     stop("AFC morphologique : objet factoriel incomplet.")
   }
+  categories_actives <- unique(toupper(trimws(as.character(categories_actives))))
+  categories_supplementaires <- unique(toupper(trimws(as.character(categories_supplementaires))))
+  categories_supplementaires <- setdiff(categories_supplementaires, categories_actives)
   formes_actives <- rownames(afc_obj$colcoord)
   types_actifs <- .typer_formes_morphologiques_afc(
-    formes_actives, lexique_df
+    formes_actives, lexique_df, categories_actives = categories_actives
   )
   names(types_actifs) <- formes_actives
   formes_adj_adv <- formes_actives[types_actifs %in% c("ADJ", "ADV")]
@@ -118,14 +124,16 @@ preparer_vues_morphologiques_afc <- function(
   # des catégories grammaticales supplémentaires.
   dfm_complet <- quanteda::dfm(tok_corpus[index_documents])
   formes <- quanteda::featnames(dfm_complet)
-  types <- .typer_formes_morphologiques_afc(formes, lexique_df)
+  types <- .typer_formes_morphologiques_afc(
+    formes, lexique_df, categories_actives = categories_actives
+  )
   frequences <- as.numeric(Matrix::colSums(dfm_complet))
   seuil <- suppressWarnings(as.integer(frequence_minimale))
   if (!length(seuil) || is.na(seuil) || seuil < 1L) seuil <- 3L
 
   # Une forme utilisée pour construire les axes ne peut pas être
   # projetée une seconde fois comme forme supplémentaire.
-  retenir <- types %in% .categories_supplementaires_iramuteq3 &
+  retenir <- types %in% categories_supplementaires &
     !(formes %in% quanteda::featnames(dfm_actif)) &
     frequences >= seuil
   retenir[is.na(retenir)] <- FALSE
