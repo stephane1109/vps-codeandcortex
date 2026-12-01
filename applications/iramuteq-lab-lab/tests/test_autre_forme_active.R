@@ -59,4 +59,14 @@ config$morpho_conserver_hors_lexique <- FALSE
 pipeline_sans_nr <- preparer_pipeline_chd(corpus, config)
 stopifnot(identical(quanteda::featnames(pipeline_sans_nr$dfm_obj), "police"))
 
-cat("Traitement actif d'AUTRE_FORME dans la matrice CHD : OK\n")
+# La nouvelle catégorie NR remplace l'ancien libellé dans les configurations.
+config$pos_lexique_a_conserver <- c("NOM", "NR")
+pipeline_nr <- preparer_pipeline_chd(corpus, config)
+stopifnot(all(c("police", "mystere", "fantome", "neologisme") %in% quanteda::featnames(pipeline_nr$dfm_obj)))
+
+# Les anciennes configurations contenant AUTRE_FORME restent compatibles.
+config$pos_lexique_a_conserver <- c("NOM", "AUTRE_FORME")
+pipeline_ancien <- preparer_pipeline_chd(corpus, config)
+stopifnot(identical(quanteda::featnames(pipeline_nr$dfm_obj), quanteda::featnames(pipeline_ancien$dfm_obj)))
+
+cat("Traitement actif de NR et compatibilité AUTRE_FORME : OK\n")
