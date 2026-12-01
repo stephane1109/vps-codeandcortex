@@ -555,13 +555,13 @@ const IRAMUTEQ_MORPHO_CATEGORIES = [
   "SW",
   "VER",
   "VER_SUP",
-  "AUTRE_FORME"
+  "NR"
 ];
 
 const IRAMUTEQ_SUPPLEMENTARY_DEFAULTS = ["ART_DEF","PRE","ADJ_DEM","ONO","PRO_PER","VER_SUP","ADJ_IND","ADJ_POS","AUX","ADJ_INT","PRO_IND","PRO_DEM","ART_IND","PRO_POS","NOM_SUP","ADV_SUP","ADJ_SUP","ADJ_NUM","PRO_REL","CON","NUM","SW","PRO"];
 
 const ANNOTATION_MORPHO_CATEGORIES = IRAMUTEQ_MORPHO_CATEGORIES.filter(
-  (category) => category !== "AUTRE_FORME"
+  (category) => category !== "NR" && category !== "AUTRE_FORME"
 );
 
 const progression = createProgressionController({
@@ -2765,7 +2765,10 @@ function renderMorphoPicker(card) {
   const help = card.querySelector("[data-morpho-picker-help]");
   if (!hiddenInput || !select || !list) return;
 
-  const selected = splitCsvValues(hiddenInput.value).map((value) => value.toUpperCase());
+  const selected = splitCsvValues(hiddenInput.value).map((value) => {
+    const categorie = value.toUpperCase();
+    return !isSpacy && categorie === "AUTRE_FORME" ? "NR" : categorie;
+  });
   const uniqueSelected = isSpacy && !isSupplementary
     ? normalizeSpacyPosSelection(selected)
     : [...new Set(selected)].filter((value) => categories.includes(value));
@@ -2784,7 +2787,7 @@ function renderMorphoPicker(card) {
       ? "Catégories passives : projection sur les axes existants, sans participation à la CHD ni à la construction de l'AFC. Aucun nouveau calcul factoriel."
       : isSpacy
         ? "Catégories universelles lues directement dans token.pos_ par le modèle spaCy."
-        : "Catégories actives utilisées pour construire la CHD et les axes factoriels. Les formes non reconnues sont contrôlées par l'option AUTRE_FORME.";
+        : "Catégories actives utilisées pour construire la CHD et les axes factoriels. NR désigne les formes non reconnues par le lexique.";
   }
 
   select.innerHTML = "";
@@ -2798,7 +2801,7 @@ function renderMorphoPicker(card) {
   categories.filter((category) => !uniqueSelected.includes(category)).forEach((category) => {
     const option = document.createElement("option");
     option.value = category;
-    option.textContent = category;
+    option.textContent = !isSpacy && category === "NR" ? "NR (forme non reconnue)" : category;
     select.appendChild(option);
   });
 
@@ -2814,7 +2817,7 @@ function renderMorphoPicker(card) {
 
     const label = document.createElement("span");
     label.className = "chip-item-label";
-    label.textContent = category;
+    label.textContent = !isSpacy && category === "NR" ? "NR (forme non reconnue)" : category;
 
     const removeButton = document.createElement("button");
     removeButton.type = "button";
@@ -2828,7 +2831,7 @@ function renderMorphoPicker(card) {
       // Comme dans IRaMuTeQ : une catégorie retirée des formes actives
       // passe parmi les formes supplémentaires, sans disparaître de l'AFC.
       // L'utilisateur peut ensuite l'exclure explicitement du second champ.
-      if (!isSupplementary && !isSpacy && category !== "AUTRE_FORME") {
+      if (!isSupplementary && !isSpacy && category !== "NR") {
         const entreeSupplementaire = scope.querySelector(
           '[data-morpho-selected-input="supplementaire"]'
         );
@@ -9783,7 +9786,7 @@ function normalizeAnnotationMorphoValue(value) {
   if (!normalized) {
     return "";
   }
-  if (normalized === "AUTRE_FORME") {
+  if (normalized === "NR" || normalized === "AUTRE_FORME") {
     return "";
   }
   return ANNOTATION_MORPHO_CATEGORIES.includes(normalized) ? normalized : "";
