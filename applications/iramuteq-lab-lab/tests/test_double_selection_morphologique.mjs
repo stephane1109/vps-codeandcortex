@@ -24,7 +24,7 @@ test("Le sélecteur supplémentaire respecte les catégories de key.cfg", () => 
   for (const categorie of ["ADJ_SUP", "ADV_SUP", "NOM_SUP", "NUM", "PRO", "SW"]) {
     assert.ok(categories.includes(categorie), categorie);
   }
-  for (const categorie of ["NOM", "VER", "ADJ", "ADV", "AUTRE_FORME"]) {
+  for (const categorie of ["NOM", "VER", "ADJ", "ADV", "NR", "AUTRE_FORME"]) {
     assert.ok(!categories.includes(categorie), categorie);
   }
 });
@@ -35,7 +35,8 @@ test("Les catégories supplémentaires rejoignent le calcul passif sans affecter
   assert.match(batch, /else if \("pos_lexique_supplementaires" %in% names\(config\)\)/);
   assert.match(morpho, /retenir <- types %in% categories_supplementaires/);
   assert.match(morpho, /\.projeter_formes_supplementaires_afc\(/);
-  assert.match(pre, /!in_lexique & !is_punct_feature & !is_numeric_feature/);
+  assert.match(pre, /formes_nr <- !in_lexique/);
+  assert.match(pre, /keep_mask <- keep_mask \| \(formes_nr & !is_punct_feature & !is_numeric_feature\)/);
 });
 
 test("Une catégorie retirée des actives passe dans les supplémentaires", () => {
@@ -45,6 +46,13 @@ test("Une catégorie retirée des actives passe dans les supplémentaires", () =
   assert.doesNotMatch(html, /Vue complémentaire : adjectifs et adverbes actifs/);
   assert.match(html, /<h3>AFC des formes supplémentaires<\/h3>/);
   assert.doesNotMatch(batch, /artifacts\$afc\$adjectifs_adverbes/);
+});
+
+test("La catégorie NR remplace AUTRE_FORME sans rompre les anciens réglages", () => {
+  assert.match(html, /Conserver les formes non reconnues par le lexique \(NR\)/);
+  assert.match(app, /"NR \(forme non reconnue\)"/);
+  assert.match(app, /categorie === "AUTRE_FORME" \? "NR" : categorie/);
+  assert.match(pre, /morpho_selection\[morpho_selection == "AUTRE_FORME"\] <- "NR"/);
 });
 
 test("La gestion du sélecteur et les modes existants sont conservés", () => {
