@@ -433,11 +433,22 @@ appliquer_expressions_configurees <- function(textes_orig, config,
       if (identical(scalar_chr(config$methode_dictionnaire_expressions, "classique"), "aho_corasick")) {
         source(file.path(repo_root, "backend", "r", "methodeAho.R"), local = TRUE)
         log_info("Dictionnaire d'expressions : méthode Aho-Corasick (présélection) et substitutions natives.", progress = 27)
-        remplacements_expr <- appliquer_dictionnaire_expressions_aho(
-          textes = textes_orig,
-          expressions_df = expressions_actives_df,
-          script_python = file.path(repo_root, "backend", "r", "methodeAho.py"),
-          appliquer_natif = appliquer_dictionnaire_expressions
+        remplacements_expr <- tryCatch(
+          appliquer_dictionnaire_expressions_aho(
+            textes = textes_orig,
+            expressions_df = expressions_actives_df,
+            script_python = file.path(repo_root, "backend", "r", "methodeAho.py"),
+            appliquer_natif = appliquer_dictionnaire_expressions
+          ),
+          error = function(e) {
+            # Si l'indexation rapide échoue, appliquer le traitement classique
+            # sans interrompre l'analyse ni perdre une fonctionnalité.
+            log_info(paste0(
+              "Présélection Aho-Corasick indisponible : ", conditionMessage(e),
+              ". Repli sur la méthode classique."
+            ))
+            appliquer_dictionnaire_expressions(textes_orig, expressions_actives_df)
+          }
         )
       } else {
         remplacements_expr <- appliquer_dictionnaire_expressions(textes_orig, expressions_actives_df)
