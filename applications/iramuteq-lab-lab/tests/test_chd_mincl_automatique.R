@@ -84,7 +84,8 @@ stopifnot(identical(resultat_manuel$mincl, 5L))
 source(file.path("iramuteqlite", "chd_engine_iramuteq.R"))
 .obtenir_fonction_iramuteq <- function(nom_fonction, ...) {
   if (identical(nom_fonction, "calculer_chd_iramuteq")) {
-    return(function(...) arbre_court)
+    # Le test du moteur utilise neuf phases, nécessaires à Rchdtxt avec k = 10.
+    return(function(...) arbre)
   }
   if (identical(nom_fonction, "reconstruire_classes_terminales_iramuteq")) {
     return(reconstruire_classes_terminales_iramuteq)
@@ -92,6 +93,19 @@ source(file.path("iramuteqlite", "chd_engine_iramuteq.R"))
   stop("Fonction simulée inattendue : ", nom_fonction)
 }
 
+# Simuler uniquement la sélection finale afin de vérifier le passage des
+# paramètres au chemin historique sans exécuter une CHD coûteuse.
+Rchdtxt <- function(uceout, chd1, chd2, mincl, classif_mode, nbt) {
+  stopifnot(identical(mincl, 0L))
+  stopifnot(identical(classif_mode, 1L), identical(nbt, 9L))
+  stopifnot(nrow(listuce1) == 576L)
+  stopifnot(identical(as.integer(listuce1[, 2L]), 0:575))
+  stopifnot(identical(chd1, chd2))
+  list(
+    n1 = matrix(rep(c(1L, 2L), 576L * 9L / 2L), ncol = 9L),
+    coord_ok = matrix(c(2L, 2L, 3L, 3L), ncol = 2L, byrow = TRUE)
+  )
+}
 resultat_moteur <- lancer_moteur_chd_iramuteq(
   dfm_obj = matrix(1L, nrow = 2L, ncol = 2L),
   k = 10L,
@@ -101,5 +115,7 @@ resultat_moteur <- lancer_moteur_chd_iramuteq(
   svd_method = "svdR"
 )
 stopifnot(identical(resultat_moteur$mincl, 58L))
+stopifnot(identical(resultat_moteur$engine, "iramuteq-original-rchdtxt"))
+stopifnot(length(unique(resultat_moteur$classes)) == 2L)
 
 cat("Test mincl automatique CHD : 576 / 10 = 58, classe 0 exclue.\n")
