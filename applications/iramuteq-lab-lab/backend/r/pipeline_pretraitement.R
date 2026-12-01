@@ -595,6 +595,49 @@ identifier_formes_verbes_sup_cochees <- function(lexique_df, config, source_dict
   formes[!is.na(formes) & nzchar(formes)]
 }
 
+# IRaMuTeQ 3.0 attribue au lemme le statut grammatical de sa première
+# forme rencontrée dans le corpus (corpus.py : make_lems, classe Lem).
+# Ne pas attribuer automatiquement un statut actif à tous les homographes
+# lorsqu'une seule flexion du même lemme est active dans le dictionnaire.
+determiner_statuts_lemmes_iramuteq3 <- function(tokens_avant_lemmatisation,
+                                               lexique_df,
+                                               utiliser_lemmes = TRUE) {
+  if (is.null(lexique_df) || !is.data.frame(lexique_df) ||
+      !all(c("c_mot", "c_lemme", "c_morpho") %in% names(lexique_df))) {
+    stop("Statut grammatical historique : lexique incomplet.")
+  }
+  formes_observees <- unique(tolower(trimws(as.character(
+    unlist(as.list(tokens_avant_lemmatisation), use.names = FALSE)
+  ))))
+  formes_observees <- formes_observees[
+    !is.na(formes_observees) & nzchar(formes_observees)
+  ]
+  if (!length(formes_observees)) return(character(0))
+
+  indices <- match(formes_observees, lexique_df$c_mot)
+  reconnues <- !is.na(indices)
+  lemmes <- formes_observees
+  categories <- rep("NR", length(formes_observees))
+
+  if (any(reconnues)) {
+    lemmes[reconnues] <- tolower(trimws(as.character(
+      lexique_df$c_lemme[indices[reconnues]]
+    )))
+    categories[reconnues] <- toupper(trimws(as.character(
+      lexique_df$c_morpho[indices[reconnues]]
+    )))
+  }
+  categories[is.na(categories) | !nzchar(categories)] <- "NR"
+  categories[!reconnues & grepl("^[0-9]+$", formes_observees)] <- "NUM"
+  lemmes[is.na(lemmes) | !nzchar(lemmes)] <- formes_observees[
+    is.na(lemmes) | !nzchar(lemmes)
+  ]
+
+  cles <- if (isTRUE(utiliser_lemmes)) lemmes else formes_observees
+  premieres_occurrences <- !duplicated(cles)
+  stats::setNames(categories[premieres_occurrences], cles[premieres_occurrences])
+}
+
 preparer_pipeline_chd <- function(segmented_corpus, config, preparation_initiale = NULL) {
   ids_docs <- as.character(quanteda::docnames(segmented_corpus))
   textes_orig <- as.character(segmented_corpus)
@@ -721,6 +764,25 @@ preparer_pipeline_chd <- function(segmented_corpus, config, preparation_initiale
       paste0("Lexique ", infos_langue$libelle, " chargé : ", nrow(lexique_df), " entrées."),
       progress = 34
     )
+  }
+
+  # Capturer l'ordre d'apparition des formes AVANT le remplacement par leurs
+  # lemmes. Après lemmatisation, cette information historique est perdue.
+  statuts_lemmes_historiques <- NULL
+  if (isTRUE(est_segmentation_officielle) &&
+      identical(source_dictionnaire, "lexique_fr") &&
+      scalar_bool(config$filtrage_morpho, FALSE) &&
+      !is.null(lexique_df)) {
+    statuts_lemmes_historiques <- determiner_statuts_lemmes_iramuteq3(
+      tokens_avant_lemmatisation = tok,
+      lexique_df = lexique_df,
+      utiliser_lemmes = scalar_bool(config$lexique_utiliser_lemmes, TRUE)
+    )
+    log_info(paste0(
+      "IRaMuTeQ 3.0 : catégories des lemmes déterminées par la première ",
+      "forme rencontrée (", length(statuts_lemmes_historiques),
+      " entrées lexicales)."
+    ), progress = 34)
   }
 
   if (!isTRUE(utiliser_spacy) && scalar_bool(config$lexique_utiliser_lemmes, TRUE) && !is.null(lexique_df)) {
@@ -850,6 +912,50 @@ preparer_pipeline_chd <- function(segmented_corpus, config, preparation_initiale
           (featnames_core %in% termes_categories_connues)
         formes_nr <- !in_lexique | (in_autre_forme_lexique & !in_categorie_connue)
         keep_mask <- keep_mask | (formes_nr & !is_punct_feature & !is_numeric_feature)
+      }
+
+      # En mode historique, le statut du lemme dépend exclusivement de la
+      # première forme observée, comme dans corpus.py::make_lems().
+      # L'ancienne union des lemmes actifs pouvait réintroduire des formes
+      # supplémentaires : force (ADJ_IND), bravo / merci (ONO), etc.
+      if (!is.null(statuts_lemmes_historiques)) {
+        codes_grammaticaux <- unname(statuts_lemmes_historiques[featnames_norm])
+        sans_code <- is.na(codes_grammaticaux)
+        if (any(sans_code)) {
+          codes_grammaticaux[sans_code] <- unname(
+            statuts_lemmes_historiques[featnames_core[sans_code]]
+          )
+        }
+        codes_grammaticaux[is.na(codes_grammaticaux)] <- "NR"
+
+        # Conserver l'option existante de reclassement des huit VER_SUP en VER.
+        if (identical(source_dictionnaire, "lexique_fr") &&
+            !scalar_bool(config$morpho_forcer_verbes_sup, TRUE)) {
+          verbes_reclasses <- c(
+            "croire", "devoir", "dire", "faire",
+            "falloir", "pouvoir", "savoir", "vouloir"
+          )
+          codes_grammaticaux[
+            featnames_norm %in% verbes_reclasses &
+              codes_grammaticaux == "VER_SUP"
+          ] <- "VER"
+        }
+
+        keep_mask_historique <- codes_grammaticaux %in% morpho_selection_lexique |
+          (codes_grammaticaux == "NR" & isTRUE(inclure_autre_forme) &
+             !is_punct_feature & !is_numeric_feature)
+        # Préserver une éventuelle sélection explicite de la catégorie NUM.
+        if ("NUM" %in% morpho_selection_lexique) {
+          keep_mask_historique <- keep_mask_historique | is_numeric_feature
+        }
+        nb_ecarts <- sum(keep_mask != keep_mask_historique, na.rm = TRUE)
+        if (nb_ecarts > 0L) {
+          log_info(paste0(
+            "Conformité IRaMuTeQ 3.0 : correction du statut grammatical de ",
+            nb_ecarts, " lemmes selon leur première forme observée."
+          ), progress = 38)
+        }
+        keep_mask <- keep_mask_historique
       }
 
       pattern_keep <- featnames_dfm[keep_mask]
