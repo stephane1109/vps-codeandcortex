@@ -862,10 +862,10 @@ tracer_dendrogramme_chd_iramuteq <- function(chd_obj,
     if (!length(ids)) return(character(0))
     
     base_cols <- c(
-      "#f1261c", # rouge
-      "#64f041", # vert
-      "#d432f0", # magenta
-      "#66d8dd", # cyan
+      "#f1261c", # classe 1 : rouge
+      "#64f041", # classe 2 : vert
+      "#66d8dd", # classe 3 : cyan
+      "#6d24e8", # classe 4 : violet
       "#1225f5", # bleu
       "#6f6f6f", # gris
       "#ff9800", # orange
