@@ -22,7 +22,7 @@ partitions <- cbind(
   phase_2 = c(4L, 3L, 5L, 3L)
 )
 repertoire <- tempfile("diagnostic-chd-")
-on.exit(unlink(repertoire, recursive = TRUE), add = TRUE)
+# Le test est exécuté au niveau du script, hors d’une fonction.
 fichiers <- exporter_entrees_chd_iramuteq3(
   dfm_utilise = matrice,
   partitions = partitions,
@@ -43,4 +43,5 @@ stopifnot(identical(segments$classe_finale, c(1L, 2L, 1L, 2L)))
 effectifs <- utils::read.csv2(fichiers$chd_effectifs_par_division)
 stopifnot(sum(effectifs$effectif[effectifs$phase == 1L]) == 4L)
 stopifnot(sum(effectifs$effectif[effectifs$phase == 2L]) == 4L)
+unlink(repertoire, recursive = TRUE)
 cat("Matrice CHD diagnostique : export et relecture conformes.\n")
