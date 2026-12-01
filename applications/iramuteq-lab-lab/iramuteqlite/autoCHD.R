@@ -959,7 +959,7 @@ calculer_equilibre_classes_auto_chd <- function(classes) {
   )
 
   suffixes <- character(0)
-  if (isTRUE(keep_unknown)) suffixes <- c(suffixes, "AUTRE_FORME")
+  if (isTRUE(keep_unknown)) suffixes <- c(suffixes, "NR (forme non reconnue)")
   if (isTRUE(exclude_etre)) suffixes <- c(suffixes, "sans ETRE")
   if (!length(suffixes)) return(base_label)
   paste0(base_label, " (", paste(suffixes, collapse = ", "), ")")
@@ -1008,9 +1008,9 @@ construire_grille_discrimination_simple_iramuteq <- function(config_base) {
     remove_punctuation_values <- c(.as_bool_auto_chd(config_base$supprimer_ponctuation, FALSE))
     remove_digits_values <- c(.as_bool_auto_chd(config_base$supprimer_chiffres, FALSE))
     # Auto discriminante utilise toujours NOM + VER, sans ETRE, en conservant
-    # les formes réellement hors lexique sous la catégorie AUTRE_FORME.
+    # les formes réellement hors lexique sous la catégorie NR.
     # Les catégories connues non sélectionnées, comme les pronoms, restent
-    # exclues : AUTRE_FORME ne doit pas les réintroduire.
+    # exclues : NR ne doit pas les réintroduire.
     morpho_profiles <- list(
       list(key = "nom_ver", keep_unknown = TRUE, exclude_etre = TRUE)
     )
