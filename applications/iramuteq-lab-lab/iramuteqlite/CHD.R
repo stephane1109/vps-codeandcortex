@@ -73,6 +73,7 @@ CHD<-function(data.in, x=9, mode.patate = FALSE, svd.method, libsvdc.path=NULL){
 	listcol <- list()
 	listmere <- list()
 	list_fille <- list()
+    diagnostics_divisions <- list()
 	print('vire colonnes vides en entree')#FIXME : il ne doit pas y avoir de colonnes vides en entree !!
 	sdt<-colSums(dtable)
 	if (min(sdt)==0)
@@ -276,6 +277,20 @@ CHD<-function(data.in, x=9, mode.patate = FALSE, svd.method, libsvdc.path=NULL){
             chtable<-rbind(sc1,sc2)
 			inter<-chisq.test(chtable)$statistic/TT
 			pp('last inter',inter)
+            # Diagnostic non intrusif : enregistrer les résultats intermédiaires
+            # sans modifier les calculs historiques de la bipartition.
+            diagnostics_divisions[[length(diagnostics_divisions) + 1L]] <- data.frame(
+                phase = as.integer(i),
+                noeud_parent = as.integer(mere),
+                noeud_gauche = as.integer(clnb),
+                noeud_droit = as.integer(clnb + 1L),
+                effectif_gauche = as.integer(nrowt1),
+                effectif_droit = as.integer(nrowt2),
+                valeur_singuliere = as.numeric(afc$singular.values[[1L]]),
+                position_coupure_initiale = as.integer(inert$rmax),
+                chi2_max_initial_relatif = as.numeric(inert$maxinter / TT),
+                stringsAsFactors = FALSE
+            )
 			print('=====================')
 			#calcul de la specificite des colonnes
 			mint<-min(nrowt1,nrowt2)
@@ -412,6 +427,12 @@ CHD<-function(data.in, x=9, mode.patate = FALSE, svd.method, libsvdc.path=NULL){
 #		}
 	}
 #	sink()
-	res <- list(n1 = dout, list_mere = listmere, list_fille = list_fille)
+    diagnostics_df <- if (length(diagnostics_divisions)) {
+        do.call(rbind, diagnostics_divisions)
+    } else {
+        data.frame()
+    }
+	res <- list(n1 = dout, list_mere = listmere, list_fille = list_fille,
+                diagnostics_divisions = diagnostics_df)
 	res
 }
