@@ -342,24 +342,25 @@ executer_classification_simple_originale_iramuteq <- function(
 
   # Rchdtxt écrit de nombreuses traces de débogage : conserver le journal
   # temporaire sans inonder la sortie standard du moteur batch.
+  executer_avec_journal <- function() {
+    connexion <- file(fichier_journal, open = "wt")
+    sorties_avant <- sink.number(type = "output")
+    sink(connexion, type = "output")
+    on.exit({
+      while (sink.number(type = "output") > sorties_avant) sink(type = "output")
+      try(close(connexion), silent = TRUE)
+    }, add = TRUE)
+    fonction_historique(
+      uceout = fichier_uce,
+      chd1 = chd_obj,
+      chd2 = chd_obj,
+      mincl = mincl_historique,
+      classif_mode = 1L,
+      nbt = nbt
+    )
+  }
   resultat <- tryCatch(
-    local({
-      connexion <- file(fichier_journal, open = "wt")
-      sorties_avant <- sink.number(type = "output")
-      sink(connexion, type = "output")
-      on.exit({
-        while (sink.number(type = "output") > sorties_avant) sink(type = "output")
-        try(close(connexion), silent = TRUE)
-      }, add = TRUE)
-      fonction_historique(
-        uceout = fichier_uce,
-        chd1 = chd_obj,
-        chd2 = chd_obj,
-        mincl = mincl_historique,
-        classif_mode = 1L,
-        nbt = nbt
-      )
-    }),
+    executer_avec_journal(),
     error = function(e) {
       traces <- if (file.exists(fichier_journal)) {
         utils::tail(readLines(fichier_journal, warn = FALSE), 8L)
