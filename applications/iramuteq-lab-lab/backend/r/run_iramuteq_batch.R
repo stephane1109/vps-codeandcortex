@@ -55,6 +55,7 @@ source(file.path(repo_root, "iramuteqlite", "calcul_specificites.R"), local = TR
 source(file.path(runner_dir, "pipeline_corpus.R"), local = TRUE)
 source(file.path(runner_dir, "pipeline_pretraitement.R"), local = TRUE)
 source(file.path(runner_dir, "pipeline_exports.R"), local = TRUE)
+source(file.path(runner_dir, "pipeline_diagnostic_chd.R"), local = TRUE)
 source(file.path(runner_dir, "pipeline_chronometrage.R"), local = TRUE)
 args <- parse_args(commandArgs(trailingOnly = TRUE))
 input_path <- normalizePath(scalar_chr(args$input), winslash = "/", mustWork = TRUE)
@@ -204,6 +205,57 @@ run_batch <- function() {
   textes_indexation <- pipeline$textes_indexation
   lexique_fr_df <- pipeline$lexique_fr_df
   corpus_stats <- pipeline$corpus_stats
+  # La configuration originale française (configuration/key.cfg) donne
+  # actives : nom, ver, adj, adv, nr. Les tirets et la ponctuation sont nettoyés.
+  # Ne jamais écraser une option explicitement choisie par l'utilisateur.
+  if (identical(mode_segmentation_applique, "iramuteq_3") &&
+      identical(classif_mode, "simple") &&
+      identical(scalar_chr(config$source_dictionnaire, "lexique_fr"), "lexique_fr")) {
+    if (!scalar_bool(config$remplacer_tirets_espaces, TRUE)) {
+      log_info(
+        "Écart IRaMuTeQ 3.0 : l'option « Remplacer les tirets par des espaces » est désactivée (original : activée)."
+      )
+    }
+    if (!scalar_bool(config$supprimer_ponctuation, TRUE)) {
+      log_info(
+        "Écart IRaMuTeQ 3.0 : l'option « Supprimer la ponctuation » est désactivée (original : activée)."
+      )
+    }
+    if (!scalar_bool(config$filtrage_morpho, TRUE)) {
+      log_info(
+        "Écart IRaMuTeQ 3.0 : filtrage des catégories grammaticales désactivé (original : formes actives uniquement)."
+      )
+    } else {
+      categories <- unique(toupper(trimws(as.character(unlist(
+        config$pos_lexique_a_conserver, use.names = FALSE
+      )))))
+      manquantes <- setdiff(c("NOM", "VER", "ADJ", "ADV"), categories)
+      if (length(manquantes)) {
+        log_info(paste0(
+          "Écart IRaMuTeQ 3.0 : catégories actives manquantes : ",
+          paste(manquantes, collapse = ", "),
+          "."
+        ))
+      }
+      if (!scalar_bool(config$morpho_conserver_hors_lexique, TRUE) &&
+          !("AUTRE_FORME" %in% categories)) {
+        log_info(
+          "Écart IRaMuTeQ 3.0 : les formes inconnues (catégorie historique nr) sont exclues."
+        )
+      }
+    }
+    if (scalar_bool(config$retirer_stopwords, FALSE)) {
+      log_info(
+        "Écart IRaMuTeQ 3.0 : retrait supplémentaire des stopwords Quanteda activé."
+      )
+    }
+    if (scalar_bool(config$morpho_exclure_etre_verbe, FALSE)) {
+      log_info(
+        "Écart IRaMuTeQ 3.0 : exclusion spécifique du verbe être activée."
+      )
+    }
+  }
+
   log_info(paste0("DFM préparé : ", quanteda::ndoc(dfm_obj), " segments / ", quanteda::nfeat(dfm_obj), " termes."), progress = 42)
   log_info(
     "IRaMuTeQ-lab : paramètres de prétraitement / DFM (min_docfreq, stopwords, ponctuation, dictionnaire) appliqués dans backend/r/run_iramuteq_batch.R",
@@ -456,6 +508,24 @@ run_batch <- function() {
           row.names = FALSE
         )
         artifacts$chd_terminales_simple_original <- relative_to_output(fichier_terminales)
+
+        # Conserver aussi la matrice réellement utilisée en entrée de CHD()
+        # avec les noms et l'ordre exact des formes et des segments.
+        chemins_entrees <- exporter_entrees_chd_iramuteq3(
+          dfm_utilise = res_ira$dfm_utilise %||% dfm_obj,
+          partitions = partitions,
+          classes = classes,
+          dossier_sortie = output_dir
+        )
+        for (nom_export in names(chemins_entrees)) {
+          artifacts[[nom_export]] <- relative_to_output(chemins_entrees[[nom_export]])
+        }
+        log_info(paste0(
+          "Diagnostics avant CHD : ",
+          nrow(partitions), " segments et ",
+          ncol(res_ira$dfm_utilise %||% dfm_obj),
+          " formes. Matrice binaire, formes actives, segments et effectifs exportés."
+        ))
       }, error = function(e) {
         log_info(paste0("Exports de diagnostic CHD simple indisponibles : ", conditionMessage(e)))
       })

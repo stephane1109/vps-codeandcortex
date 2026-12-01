@@ -981,7 +981,7 @@
 
           <div class="field">
             <label class="check-option" for="replaceHyphen">
-              <input id="replaceHyphen" type="checkbox" />
+              <input id="replaceHyphen" type="checkbox" checked />
               <span>Remplacer les tirets (-) par des espaces</span>
             </label>
           </div>
@@ -995,14 +995,14 @@
 
           <div class="field">
             <label class="check-option" for="morphoFilter">
-              <input id="morphoFilter" type="checkbox" />
+              <input id="morphoFilter" type="checkbox" checked />
               <span>Filtrage morphosyntaxique</span>
             </label>
           </div>
 
           <div class="field field--full" data-chd-morpho-card>
             <label for="posKeepAvailable" data-morpho-picker-label>Catégories c_morpho à conserver</label>
-            <input id="posKeep" type="hidden" value="NOM, VER, ADJ" data-morpho-selected-input="iramuteq" />
+            <input id="posKeep" type="hidden" value="NOM, VER, ADJ, ADV" data-morpho-selected-input="iramuteq" />
             <input id="posKeepSpacy" type="hidden" value="NOUN, PROPN, VERB, ADJ" data-morpho-selected-input="spacy" />
             <div class="chip-picker">
               <div class="chip-picker-controls">
@@ -1013,7 +1013,7 @@
               </div>
               <div class="chip-picker-list" data-morpho-selected-list></div>
             </div>
-            <p class="field-help" data-morpho-picker-help>Utilisé si le filtrage morphosyntaxique est actif.</p>
+            <p class="field-help" data-morpho-picker-help>Utilisé si le filtrage morphosyntaxique est actif. Référence IRaMuTeQ 3.0 (français) : NOM, VER, ADJ, ADV, avec AUTRE_FORME pour les formes « nr ».</p>
           </div>
 
           <div class="field">
