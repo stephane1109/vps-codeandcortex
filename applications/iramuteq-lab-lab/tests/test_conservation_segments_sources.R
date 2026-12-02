@@ -76,8 +76,19 @@ stopifnot(
   identical(as.integer(resultat_toutes$payload$totalClasses), 2L)
 )
 
-# Les résultats d'anciennes analyses restent consultables après déploiement.
+# L'archive exportée conserve le CSV même si l'index RDS est absent.
+utils::write.csv(tableau, file.path(dossier, "correspondance_segments_chd.csv"),
+                 row.names = FALSE, fileEncoding = "UTF-8")
 unlink(file.path(dossier, ".internal", "segments_sources_chd.rds"))
+resultat_archive <- executer("segments-class", "1")
+stopifnot(
+  isTRUE(resultat_archive$success),
+  isTRUE(resultat_archive$payload$texteAvantLemmatisation),
+  grepl("ait cassé et détruit", resultat_archive$payload$segments[[1]], fixed = TRUE)
+)
+
+# Les résultats d'anciennes analyses restent consultables après déploiement.
+unlink(file.path(dossier, "correspondance_segments_chd.csv"))
 writeLines(c(
   "Classe 1:", "je ne être pas sûr qu il avoir casser .", "",
   "Classe 2:", "il casser rien .", ""
