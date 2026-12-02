@@ -314,6 +314,9 @@ ajouter_coordonnees_afc_aux_termes_iramuteq <- function(termes_df,
     ) +
     ggplot2::theme_classic(base_size = 12) +
     ggplot2::theme(
+      # Même gris clair que les exportations AFC en tracé classique.
+      plot.background = ggplot2::element_rect(fill = "#F2F3F5", colour = NA),
+      panel.background = ggplot2::element_rect(fill = "#F2F3F5", colour = NA),
       legend.position = "none",
       plot.margin = ggplot2::margin(20, 38, 20, 30)
     )
