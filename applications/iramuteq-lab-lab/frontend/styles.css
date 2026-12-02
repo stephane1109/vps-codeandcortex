@@ -4486,18 +4486,34 @@ code {
   overflow-wrap: anywhere;
   margin: 0 0 0.6rem;
 }
-#preparationCorpusCard .summary-grid { grid-template-columns: minmax(0, 1fr); }
-#preparationCorpusCard .summary-card {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 0.6rem;
+/* Trois indicateurs dans trois carrés distincts. */
+#preparationCorpusCard .summary-grid {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  width: min(100%, 720px);
 }
-#preparationCorpusCard .summary-label { margin: 0; }
+#preparationCorpusCard .summary-card {
+  aspect-ratio: 1 / 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1rem;
+  text-align: center;
+}
+#preparationCorpusCard .summary-label {
+  margin: 0;
+  font-weight: 600;
+}
 #preparationCorpusCard .summary-value {
   color: #9f1d20;
+  font-size: clamp(1.45rem, 2.4vw, 2rem);
   font-weight: 700;
+}
+@media (max-width: 640px) {
+  #preparationCorpusCard .summary-grid {
+    grid-template-columns: minmax(0, 240px);
+  }
 }
 
 /* Espacement vertical explicite des étapes de sélection du corpus. */
