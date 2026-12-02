@@ -1078,7 +1078,7 @@ run_batch <- function() {
       afc_classes_png <- file.path(afc_dir, "afc_classes.png")
       afc_termes_png <- file.path(afc_dir, "afc_termes.png")
       chronometre$demarrer("png_classes", "Graphique AFC classes", "afc")
-      grDevices::png(afc_classes_png, width = 2000, height = 1600, res = 180)
+      grDevices::png(afc_classes_png, width = 2000, height = 1600, res = 180, bg = "#F2F3F5")
       tryCatch(
         tracer_afc_classes_seules(
           afc_obj,
@@ -1098,7 +1098,7 @@ run_batch <- function() {
       grDevices::dev.off()
       chronometre$terminer("png_classes")
       chronometre$demarrer("png_termes", "Graphique AFC termes et étiquettes", "afc")
-      grDevices::png(afc_termes_png, width = 2000, height = 1600, res = 180)
+      grDevices::png(afc_termes_png, width = 2000, height = 1600, res = 180, bg = "#F2F3F5")
       tryCatch(
         tracer_afc_classes_termes(
           afc_obj,
@@ -1122,7 +1122,7 @@ run_batch <- function() {
       chronometre$terminer("png_termes")
       chronometre$demarrer("png_extremes", "Graphique AFC termes extrêmes", "afc")
       afc_extremes_png <- file.path(afc_dir, "afc_termes_extremes.png")
-      grDevices::png(afc_extremes_png, width = 2000, height = 1600, res = 180)
+      grDevices::png(afc_extremes_png, width = 2000, height = 1600, res = 180, bg = "#F2F3F5")
       tryCatch(
         {
           # Reuse the official AFC terms renderer. Only its term list is
@@ -1258,7 +1258,7 @@ run_batch <- function() {
         }
         chemin_png <- file.path(afc_dir, paste0("afc_", nom, ".png"))
         chemin_non_traces <- file.path(afc_dir, paste0("afc_", nom, "_notplotted.csv"))
-        grDevices::png(chemin_png, width = 2000, height = 1600, res = 180)
+        grDevices::png(chemin_png, width = 2000, height = 1600, res = 180, bg = "#F2F3F5")
         ok_graphique <- tryCatch({
           tracer_afc_classes_termes(
             obj, axes = c(1, 2), top_termes = 120L,
@@ -1320,7 +1320,7 @@ run_batch <- function() {
       top_mod <- 120L
       afc_vars_png <- file.path(afc_dir, "afc_variables_etoilees.png")
       chronometre$demarrer("png_modalites", "Graphique AFC variables étoilées", "afc")
-      grDevices::png(afc_vars_png, width = 2000, height = 1600, res = 180)
+      grDevices::png(afc_vars_png, width = 2000, height = 1600, res = 180, bg = "#F2F3F5")
       tryCatch(
         {
           if (!coords_have_at_least_one_axis(afc_vars_obj$rowcoord) || !coords_have_at_least_one_axis(afc_vars_obj$colcoord)) {
@@ -1389,7 +1389,7 @@ run_batch <- function() {
         seuil_p = if (scalar_bool(config$filtrer_affichage_pvalue, TRUE)) 0.05 else 1
       )
       chemin_png_illustr <- file.path(afc_dir, "afc_variables_illustratives.png")
-      grDevices::png(chemin_png_illustr, width = 2000, height = 1600, res = 180)
+      grDevices::png(chemin_png_illustr, width = 2000, height = 1600, res = 180, bg = "#F2F3F5")
       tryCatch(
         tracer_afc_variables_etoilees(
           illustr,
