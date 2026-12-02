@@ -146,7 +146,8 @@ run_batch <- function() {
     cache_lu <- tryCatch(readRDS(chemin_cache), error = function(e) NULL)
     if (is.list(cache_lu) &&
         identical(as.character(cache_lu$corpus_md5), as.character(corpus_md5)) &&
-        !is.null(cache_lu$segmented_corpus) && !is.null(cache_lu$pipeline)) {
+        !is.null(cache_lu$segmented_corpus) && !is.null(cache_lu$pipeline) &&
+        !is.null(cache_lu$pipeline$tokens_avant_lemmatisation)) {
       cache_preparation <- cache_lu
       log_info("Réutilisation du prétraitement déjà calculé avant la CHD.", progress = 15)
     } else {
