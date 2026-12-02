@@ -4470,3 +4470,40 @@ code {
 #statutValidationImport {
   overflow-wrap: anywhere;
 }
+
+/* Résumé minimaliste du corpus et suivi du prétraitement en bas de l'écran. */
+#importCorpusProgressPanel[hidden] { display: none !important; }
+#importCorpusProgressPanel {
+  position: fixed;
+  right: max(1rem, env(safe-area-inset-right));
+  bottom: max(1rem, env(safe-area-inset-bottom));
+  z-index: 2100;
+  width: min(440px, calc(100vw - 2rem));
+  max-height: min(350px, 70vh);
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface);
+  box-shadow: 0 12px 35px rgba(0, 0, 0, 0.18);
+  padding: 1rem 1.2rem;
+}
+.import-corpus-progress-header {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  align-items: center;
+}
+#importCorpusProgressPanel p { margin: 0.65rem 0 0; overflow-wrap: anywhere; }
+#importCorpusProgressBar { width: 100%; margin-top: 0.75rem; }
+#importCorpusProgressPanel[data-state="erreur"] { border-color: var(--accent); }
+#importCorpusProgressPanel[data-state="termine"] progress { accent-color: #467f63; }
+.import-corpus-name {
+  font-size: 1.06rem;
+  font-weight: 650;
+  overflow-wrap: anywhere;
+  margin: 0 0 0.6rem;
+}
+#preparationCorpusCard .summary-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+@media (max-width: 720px) {
+  #preparationCorpusCard .summary-grid { grid-template-columns: 1fr; }
+}
