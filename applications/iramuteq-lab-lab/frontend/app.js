@@ -15854,12 +15854,6 @@ async function renderExports(entries, index) {
       afcAxisMarkersCard.hidden = !axisMarkersRendered;
     }
 
-    renderImage(
-      resultContainers.afcVarsPlot,
-      findFile(index, [(path) => path.endsWith("afc/afc_variables_etoilees.png")]),
-      "AFC des variables etoilees"
-    );
-
     await renderAfcTermsByClass(
       resultContainers.afcTermsTable,
       findFile(index, [(path) => path.endsWith("afc/stats_termes.csv")]),
