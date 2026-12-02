@@ -214,6 +214,9 @@ run_batch <- function() {
   t_pretraitement <- proc.time()[["elapsed"]]
   pipeline <- preparer_pipeline_chd(segmented_corpus, config, preparation_initiale = preparation_initiale)
   } else {
+    # Mesurer le chargement du cache dans la même étape sans recalculer la DFM.
+    chronometre$demarrer("matrice_dfm", "Chargement de la préparation conservée", "corpus")
+    t_pretraitement <- proc.time()[["elapsed"]]
     preparation_initiale <- cache_preparation$preparation_initiale
     segmented_corpus <- cache_preparation$segmented_corpus
     pipeline <- cache_preparation$pipeline
