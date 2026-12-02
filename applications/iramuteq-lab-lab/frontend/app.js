@@ -15115,14 +15115,14 @@ function afficherSynthesePreparationCorpus() {
         : etatPreparationCorpus.statut === "erreur"
           ? "Échec de préparation : vérifiez le message ci-dessous, puis validez à nouveau."
           : appState.corpusText
-            ? "Importation non validée. Vérifiez les paramètres du corpus, puis cliquez sur « Valider et préparer le corpus »."
+            ? "Importation non validée. Vérifiez les paramètres du corpus, puis cliquez sur « Importer »."
             : "Sélectionnez un fichier, puis validez les paramètres d'importation.";
   }
   if (validerImportCorpusBtn) {
     validerImportCorpusBtn.disabled = !appState.corpusText || appState.corpusLoading || etatPreparationCorpus.statut === "calcul";
     validerImportCorpusBtn.textContent = etatPreparationCorpus.statut === "calcul"
-      ? "Préparation en cours..."
-      : valide ? "Valider de nouveau les paramètres" : "Valider et préparer le corpus";
+      ? "Importation en cours..."
+      : "Importer";
   }
   if (relancerPreparationCorpusBtn) {
     relancerPreparationCorpusBtn.disabled = !appState.corpusText || appState.corpusLoading || etatPreparationCorpus.statut === "calcul";
