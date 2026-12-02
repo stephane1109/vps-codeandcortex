@@ -11968,13 +11968,44 @@ function buildChi2Content(payload) {
   return wrapper;
 }
 
+// Les codes proviennent du lexique et non d'une analyse syntaxique en contexte.
+function formaterCategorieFormeAssociee(valeur) {
+  const code = String(valeur ?? "").trim().toUpperCase();
+  if (!code) return "Non renseignée";
+  const libelles = {
+    NOM: "Nom",
+    VER: "Verbe",
+    VER_SUP: "Verbe (supplémentaire)",
+    ADJ: "Adjectif",
+    ADV: "Adverbe",
+    AUX: "Auxiliaire",
+    DET: "Déterminant",
+    PRO: "Pronom",
+    PRON: "Pronom",
+    PRE: "Préposition",
+    PREP: "Préposition",
+    CON: "Conjonction",
+    CONJ: "Conjonction",
+    NUM: "Numéral",
+    ONO: "Onomatopée",
+    INT: "Interjection",
+    NR: "Non reconnue",
+    AUTRE_FORME: "Non reconnue"
+  };
+  if (libelles[code]) return libelles[code];
+  const categorieGenerale = code.split("_")[0];
+  return libelles[categorieGenerale]
+    ? `${libelles[categorieGenerale]} (${code})`
+    : code;
+}
+
 function construireTableauFormesAssociees(payload) {
   const conteneur = document.createElement("div");
   const tableau = document.createElement("table");
   tableau.className = "results-table";
   const entete = document.createElement("thead");
   const ligneEntete = document.createElement("tr");
-  ["Forme avant lemmatisation", "Occurrences dans la classe", "Occurrences dans les classes"].forEach((libelle) => {
+  ["Forme avant lemmatisation", "Catégorie grammaticale", "Occurrences dans la classe", "Occurrences dans les classes"].forEach((libelle) => {
     const cellule = document.createElement("th");
     cellule.textContent = libelle;
     ligneEntete.appendChild(cellule);
@@ -11984,7 +12015,7 @@ function construireTableauFormesAssociees(payload) {
   const corps = document.createElement("tbody");
   (Array.isArray(payload?.formes) ? payload.formes : []).forEach((entree) => {
     const ligne = document.createElement("tr");
-    [entree.forme, entree.classe, entree.total].forEach((valeur) => {
+    [entree.forme, formaterCategorieFormeAssociee(entree.categorie), entree.classe, entree.total].forEach((valeur) => {
       const cellule = document.createElement("td");
       cellule.textContent = typeof valeur === "number"
         ? new Intl.NumberFormat("fr-FR").format(valeur)
@@ -11994,7 +12025,7 @@ function construireTableauFormesAssociees(payload) {
     corps.appendChild(ligne);
   });
   const total = document.createElement("tr");
-  ["Total", payload?.totalClasse ?? 0, payload?.totalClasses ?? 0].forEach((valeur) => {
+  ["Total", "", payload?.totalClasse ?? 0, payload?.totalClasses ?? 0].forEach((valeur) => {
     const cellule = document.createElement("td");
     const fort = document.createElement("strong");
     fort.textContent = typeof valeur === "number"
@@ -12006,6 +12037,10 @@ function construireTableauFormesAssociees(payload) {
   corps.appendChild(total);
   tableau.appendChild(corps);
   conteneur.appendChild(tableau);
+  const explication = document.createElement("p");
+  explication.className = "field-help";
+  explication.textContent = "La catégorie provient du dictionnaire lexical ; une forme ambiguë peut avoir un autre emploi grammatical selon le contexte.";
+  conteneur.appendChild(explication);
   return conteneur;
 }
 
