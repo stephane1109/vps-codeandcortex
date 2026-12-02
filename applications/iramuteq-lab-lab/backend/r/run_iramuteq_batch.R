@@ -684,7 +684,7 @@ run_batch <- function() {
     }
 
     chronometre$demarrer("statistiques_chd", "Statistiques et CSV CHD", "chd")
-    log_info("Statistiques CHD : calcul IRaMuTeQ-lite (contingence classe x terme).", progress = 58)
+    log_info("Statistiques CHD : calcul IRaMuTeQ-lab (contingence classe x terme).", progress = 58)
     res_stats_df <- construire_stats_classes_iramuteq(
       dfm_obj = dfm_ok,
       classes = classes_ok,
@@ -904,7 +904,7 @@ run_batch <- function() {
       max_p = 0.05
     )
     artifacts$wordclouds <- unname(vapply(list.files(wordcloud_dir, pattern = "\\.png$", full.names = TRUE), relative_to_output, character(1)))
-    log_info("Mode IRaMuTeQ-lite : nuages de mots générés via wordcloud_iramuteq.R.", progress = 67)
+    log_info("Mode IRaMuTeQ-lab : nuages de mots générés via wordcloud_iramuteq.R.", progress = 67)
     chronometre$terminer("wordcloud")
 
     if (is.list(res_ira$simple_discriminant_selection)) {
