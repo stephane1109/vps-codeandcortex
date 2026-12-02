@@ -53,7 +53,7 @@
 
         <nav class="top-nav" aria-label="Navigation principale">
           <button class="nav-link is-active" data-tab-target="analyse" type="button">Journal/debug</button>
-          <button class="nav-link" data-tab-target="corpus" type="button">Corpus</button>
+          <button class="nav-link" data-tab-target="corpus" type="button">Importer le corpus</button>
           <button class="nav-link" data-tab-target="annotation_expressions" type="button">Annotation</button>
           <button class="nav-link" data-tab-target="resultats_chd" type="button">CHD</button>
           <button class="nav-link" data-tab-target="afc" type="button">AFC</button>
@@ -131,10 +131,270 @@
           <section class="panel" data-panel="corpus" hidden>
             <div class="page-heading">
               <div>
-                <p class="section-kicker">Corpus</p>
-                <h2>Corpus importé</h2>
+                <p class="section-kicker">Importation</p>
+                <h2>Importer le corpus</h2>
               </div>
             </div>
+
+            <article class="card section-card">
+              <h3>Fichier du corpus</h3>
+              <p class="field-help">Importer un corpus IRaMuTeQ au format TXT, CSV ou TSV. Le bouton de la barre latérale reste disponible.</p>
+              <button id="importCorpusTabBtn" class="primary-button" type="button">Importer un fichier texte</button>
+              <p id="importCorpusTabFileInfo" class="field-help">Aucun fichier sélectionné.</p>
+            </article>
+
+            <div class="section-stack" id="parametresImportCorpus">
+                    <article class="card section-card">
+        <div class="section-head">
+          <div>
+            <p class="card-kicker">Segmentation</p>
+            <h3>Découpage et fréquence lexicale</h3>
+          </div>
+        </div>
+
+        <div class="fields-grid">
+          <div class="field">
+            <label for="segmentSize">segment_size</label>
+            <input id="segmentSize" type="number" min="5" value="40" />
+          </div>
+
+          <div class="field">
+            <label for="segmentMode">Mode de segmentation</label>
+            <select id="segmentMode">
+              <option value="iramuteq_3" selected>IRaMuTeQ 3.0 : ponctuation pondérée (par défaut)</option>
+              <option value="ponctuation_prioritaire">Ponctuation prioritaire (ancien mode)</option>
+              <option value="taille_fixe">Taille fixe, sans priorité de ponctuation</option>
+            </select>
+            <p class="field-help">
+              IRaMuTeQ 3.0 : nettoyage et expressions avant segmentation, puis coupure
+              selon le poids du signe et sa distance à la taille cible (+15 occurrences).
+              Les deux anciens modes restent disponibles.
+            </p>
+          </div>
+
+          <div class="field">
+            <label for="minFreq">Fréquence minimale des termes</label>
+            <p class="field-help">Nombre minimal d'occurrences d'un terme dans le corpus, et non de segments.</p>
+            <input id="minFreq" type="number" min="1" value="3" />
+          </div>
+
+        </div>
+      </article>
+
+      <article class="card section-card" data-import-dictionnaire>
+        <div class="section-head">
+          <div>
+            <p class="card-kicker">Lexique</p>
+            <h3>Dictionnaire</h3>
+          </div>
+        </div>
+
+        <div class="fields-grid">
+          <div class="field" data-distance-language-field>
+            <label for="dictionarySource">Langue et dictionnaire</label>
+            <select id="dictionarySource">
+              <optgroup label="Dictionnaires IRaMuTeQ">
+                <option value="lexique_fr">Français - dico IRaMuTeQ</option>
+                <option value="lexique_en">Anglais - dico IRaMuTeQ</option>
+                <option value="lexique_sp">Espagnol - dico IRaMuTeQ</option>
+                <option value="lexique_it">Italien - dico IRaMuTeQ</option>
+              </optgroup>
+              <optgroup label="Mode multilingue">
+                <option value="spacy_en">Anglais (en) - spaCy</option>
+                <option value="spacy_de">Allemand (de) - spaCy</option>
+                <option value="spacy_nl">Néerlandais (nl) - spaCy</option>
+                <option value="spacy_pt">Portugais (pt) - spaCy</option>
+                <option value="spacy_ca">Catalan (ca) - spaCy</option>
+                <option value="spacy">Autre langue - modèle spaCy personnalisé</option>
+              </optgroup>
+            </select>
+            <p class="field-help">Le choix détermine le lexique, la lemmatisation, les catégories morphosyntaxiques et la langue des stopwords.</p>
+          </div>
+
+          <div class="field field--full" id="spacyOptions" data-distance-language-field hidden>
+            <label for="spacyModel">Modèle linguistique spaCy</label>
+            <input id="spacyModel" type="text" value="en_core_web_md" placeholder="Exemple : en_core_web_md" autocomplete="off" list="spacyModelSuggestions" />
+            <datalist id="spacyModelSuggestions">
+              <option value="en_core_web_md">Anglais (installé par défaut)</option>
+              <option value="de_core_news_md">Allemand (installé par défaut)</option>
+              <option value="nl_core_news_md">Néerlandais (installé par défaut)</option>
+              <option value="pt_core_news_md">Portugais (installé par défaut)</option>
+              <option value="ca_core_news_md">Catalan (installé par défaut)</option>
+              <option value="el_core_news_md">Grec</option>
+            </datalist>
+            <p class="field-help">
+              Les modèles anglais <code>en_core_web_md</code>, allemand <code>de_core_news_md</code>, néerlandais <code>nl_core_news_md</code>, portugais <code>pt_core_news_md</code> et catalan <code>ca_core_news_md</code> sont installés par défaut. Les autres modèles doivent être ajoutés au build du serveur. Les modèles multilingues <code>xx</code> de spaCy ne fournissent pas le POS et les lemmes nécessaires à la CHD.
+            </p>
+          </div>
+
+          <div class="field">
+            <label class="check-option" for="useLemmas">
+              <input id="useLemmas" type="checkbox" checked />
+              <span>Lemmatisation via le dictionnaire sélectionné (forme vers lemme)</span>
+            </label>
+          </div>
+
+          <div class="field">
+            <label class="check-option" for="useExpressions">
+              <input id="useExpressions" type="checkbox" checked />
+              <span>Utiliser le dictionnaire d'expressions (expression vers forme normalisée)</span>
+            </label>
+            <p class="field-help">Un dictionnaire d'expressions de base est fourni en français et en anglais.</p>
+          </div>
+
+          <div class="field">
+            <label for="expressionMethod">Méthode d'application du dictionnaire d'expressions</label>
+            <select id="expressionMethod">
+              <option value="classique" selected>Native / classique</option>
+              <option value="aho_corasick">Aho-Corasick (présélection rapide)</option>
+            </select>
+            <p class="field-help">Aho-Corasick présélectionne les documents ; les substitutions sont toujours effectuées par le moteur classique, sans modifier le dictionnaire.</p>
+          </div>
+
+          <div class="field">
+            <label class="check-option" for="useAnnotationExpressions">
+              <input id="useAnnotationExpressions" type="checkbox" />
+              <span>Ajouter le dictionnaire utilisateur add_expression_fr.csv</span>
+            </label>
+            <p class="field-help">Fusionne les entrées de l'onglet Annotation avec le dictionnaire d'expressions UNIQUEMENT FRANCAIS.</p>
+          </div>
+        </div>
+      </article>
+
+      <article class="card section-card">
+        <div class="section-head">
+          <div>
+            <p class="card-kicker">Nettoyage</p>
+            <h3>Nettoyage</h3>
+          </div>
+        </div>
+
+        <div class="fields-grid">
+          <div class="field">
+            <label class="check-option" for="cleanChars">
+              <input id="cleanChars" type="checkbox" checked />
+              <span>Nettoyage caractères (regex)</span>
+            </label>
+            <p class="field-help mono-help">[^a-zA-Z0-9àÀâÂäÄáÁåÅãéÉèÈêÊëËìÌîÎïÏíÍóÓòÒôÔöÖõÕøØùÙûÛüÜúÚçÇßœŒ’ñÑ_\\.:,;!\\?'-]</p>
+            <p class="field-help">
+              Les caractères présents dans la liste entre crochets sont conservés
+              (dont _ pour les expressions normalisées) ; tous les autres sont
+              remplacés par des espaces.
+            </p>
+          </div>
+
+          <div class="field">
+            <label class="check-option" for="removePunctuation">
+              <input id="removePunctuation" type="checkbox" />
+              <span>Supprimer la ponctuation</span>
+            </label>
+            <p class="field-help">
+              Décoché par défaut : conserve la ponctuation autorisée par le
+              nettoyage des caractères. Si cette option est cochée, elle
+              supprime les séparateurs après le découpage en mode IRaMuTeQ 3.0
+              et utilise remove_punct de quanteda dans les autres modes.
+            </p>
+          </div>
+
+          <div class="field">
+            <label class="check-option" for="removeDigits">
+              <input id="removeDigits" type="checkbox" />
+              <span>Supprimer les chiffres (0-9)</span>
+            </label>
+          </div>
+
+          <div class="field">
+            <label class="check-option" for="removeApostrophes">
+              <input id="removeApostrophes" type="checkbox" checked />
+              <span>Traiter les élisions FR (c'est vers est, m'écrire vers écrire)</span>
+            </label>
+          </div>
+
+          <div class="field">
+            <label class="check-option" for="replaceHyphen">
+              <input id="replaceHyphen" type="checkbox" checked />
+              <span>Remplacer les tirets (-) par des espaces</span>
+            </label>
+          </div>
+
+          <div class="field">
+            <label class="check-option" for="removeStopwords">
+              <input id="removeStopwords" type="checkbox" />
+              <span>Retirer les stopwords (liste française quanteda)</span>
+            </label>
+          </div>
+
+          <div class="field">
+            <label class="check-option" for="morphoFilter">
+              <input id="morphoFilter" type="checkbox" checked />
+              <span>Filtrage morphosyntaxique</span>
+            </label>
+          </div>
+
+          <div class="field field--full" data-chd-morpho-card>
+            <label for="posKeepAvailable" data-morpho-picker-label>Catégories c_morpho à conserver (variables actives)</label>
+            <input id="posKeep" type="hidden" value="NOM, VER, ADJ, ADV" data-morpho-selected-input="iramuteq" />
+            <input id="posKeepSpacy" type="hidden" value="NOUN, PROPN, VERB, ADJ" data-morpho-selected-input="spacy" />
+            <div class="chip-picker">
+              <div class="chip-picker-controls">
+                <select id="posKeepAvailable" data-morpho-available-select>
+                  <option value="">Choisir une catégorie</option>
+                </select>
+                <button class="secondary-button" type="button" data-morpho-add-btn>Ajouter</button>
+              </div>
+              <div class="chip-picker-list" data-morpho-selected-list></div>
+            </div>
+            <p class="field-help" data-morpho-picker-help>Utilisé si le filtrage morphosyntaxique est actif. Référence IRaMuTeQ 3.0 (français) : NOM, VER, ADJ, ADV, avec NR (forme non reconnue).</p>
+          </div>
+
+          <div class="field field--full" data-chd-morpho-card data-morpho-picker-role="supplementaire">
+            <label for="posKeepSupplementairesAvailable" data-morpho-picker-label>Catégories c_morpho à conserver (variables supplémentaires)</label>
+            <input id="posKeepSupplementaires" type="hidden" value="ART_DEF, PRE, ADJ_DEM, ONO, PRO_PER, VER_SUP, ADJ_IND, ADJ_POS, AUX, ADJ_INT, PRO_IND, PRO_DEM, ART_IND, PRO_POS, NOM_SUP, ADV_SUP, ADJ_SUP, ADJ_NUM, PRO_REL, CON, NUM, SW, PRO" data-morpho-selected-input="supplementaire" />
+            <div class="chip-picker">
+              <div class="chip-picker-controls">
+                <select id="posKeepSupplementairesAvailable" data-morpho-available-select>
+                  <option value="">Choisir une catégorie supplémentaire</option>
+                </select>
+                <button class="secondary-button" type="button" data-morpho-add-btn>Ajouter</button>
+              </div>
+              <div class="chip-picker-list" data-morpho-selected-list></div>
+            </div>
+            <p class="field-help" data-morpho-picker-help>Catégories passives d'IRaMuTeQ 3.0 : elles sont projetées sur les axes AFC sans modifier la CHD ni les coordonnées des formes actives. Une catégorie ne peut appartenir qu'à un seul groupe.</p>
+          </div>
+
+          <div class="field">
+            <label class="check-option" for="excludeEtre">
+              <input id="excludeEtre" type="checkbox" checked />
+              <span>Filtrer le terme « être » et le considérer comme AUX</span>
+            </label>
+          </div>
+
+          <div class="field">
+            <label class="check-option" for="excludeAvoir">
+              <input id="excludeAvoir" type="checkbox" checked />
+              <span>Filtrer le terme « avoir » et le considérer comme AUX</span>
+            </label>
+          </div>
+
+          <div class="field field--full">
+            <label class="check-option" for="forceVerSup">
+              <input id="forceVerSup" type="checkbox" checked />
+              <span>Considérer croire, devoir, dire, faire, falloir, pouvoir, savoir et vouloir comme VER_SUP (formes supplémentaires)</span>
+            </label>
+            <p class="field-help">Coché : ces huit verbes sont supplémentaires. Décoché : ils sont traités comme VER et participent aux analyses si VER est actif.</p>
+          </div>
+
+          <div class="field">
+            <label class="check-option" for="keepUnknownForms">
+              <input id="keepUnknownForms" type="checkbox" checked />
+              <span>Conserver les formes non reconnues par le lexique (NR)</span>
+            </label>
+          </div>
+        </div>
+      </article>
+            </div>
+
+            <p class="field-help">Ces réglages déterminent la préparation lexicale avant classification. Toute modification entraîne l'actualisation de la synthèse du corpus.</p>
 
             <article class="card" id="preparationCorpusCard">
               <div class="section-head">
@@ -656,32 +916,14 @@
       <input id="analysisType" type="hidden" value="iramuteq" />
 
       <article class="card section-card" data-chd-config-source>
+        <div class="section-head">
+          <div>
+            <p class="card-kicker">CHD</p>
+            <h3>Paramètres CHD (IRaMuTeQ-lab)</h3>
+          </div>
+        </div>
+
         <div class="fields-grid">
-          <div class="field">
-            <label for="segmentSize">segment_size</label>
-            <input id="segmentSize" type="number" min="5" value="40" />
-          </div>
-
-          <div class="field">
-            <label for="segmentMode">Mode de segmentation</label>
-            <select id="segmentMode">
-              <option value="iramuteq_3" selected>IRaMuTeQ 3.0 : ponctuation pondérée (par défaut)</option>
-              <option value="ponctuation_prioritaire">Ponctuation prioritaire (ancien mode)</option>
-              <option value="taille_fixe">Taille fixe, sans priorité de ponctuation</option>
-            </select>
-            <p class="field-help">
-              IRaMuTeQ 3.0 : nettoyage et expressions avant segmentation, puis coupure
-              selon le poids du signe et sa distance à la taille cible (+15 occurrences).
-              Les deux anciens modes restent disponibles.
-            </p>
-          </div>
-
-          <div class="field">
-            <label for="minFreq">Fréquence minimale des termes</label>
-            <p class="field-help">Nombre minimal d'occurrences d'un terme dans le corpus, et non de segments.</p>
-            <input id="minFreq" type="number" min="1" value="3" />
-          </div>
-
           <div class="field" data-hide-in-distance-mode>
             <label class="check-option" for="filterPvalue">
               <input id="filterPvalue" type="checkbox" checked />
@@ -696,18 +938,7 @@
               aux nuages de mots et à l'affichage des modalités étoilées.
             </p>
           </div>
-        </div>
-      </article>
 
-      <article class="card section-card" data-chd-config-source>
-        <div class="section-head">
-          <div>
-            <p class="card-kicker">CHD</p>
-            <h3>Paramètres CHD (IRaMuTeQ-lab)</h3>
-          </div>
-        </div>
-
-        <div class="fields-grid">
           <div class="field field--full" data-classes-mode-card>
             <div class="fields-grid field-inline">
               <div class="field">
@@ -868,218 +1099,6 @@
             </select>
           </div>
 
-        </div>
-      </article>
-
-      <article class="card section-card" data-chd-config-source data-distance-language-card>
-        <div class="section-head">
-          <div>
-            <p class="card-kicker">Lexique</p>
-            <h3>Dictionnaire</h3>
-          </div>
-        </div>
-
-        <div class="fields-grid">
-          <div class="field" data-distance-language-field>
-            <label for="dictionarySource">Langue et dictionnaire</label>
-            <select id="dictionarySource">
-              <optgroup label="Dictionnaires IRaMuTeQ">
-                <option value="lexique_fr">Français - dico IRaMuTeQ</option>
-                <option value="lexique_en">Anglais - dico IRaMuTeQ</option>
-                <option value="lexique_sp">Espagnol - dico IRaMuTeQ</option>
-                <option value="lexique_it">Italien - dico IRaMuTeQ</option>
-              </optgroup>
-              <optgroup label="Mode multilingue">
-                <option value="spacy_en">Anglais (en) - spaCy</option>
-                <option value="spacy_de">Allemand (de) - spaCy</option>
-                <option value="spacy_nl">Néerlandais (nl) - spaCy</option>
-                <option value="spacy_pt">Portugais (pt) - spaCy</option>
-                <option value="spacy_ca">Catalan (ca) - spaCy</option>
-                <option value="spacy">Autre langue - modèle spaCy personnalisé</option>
-              </optgroup>
-            </select>
-            <p class="field-help">Le choix détermine le lexique, la lemmatisation, les catégories morphosyntaxiques et la langue des stopwords.</p>
-          </div>
-
-          <div class="field field--full" id="spacyOptions" data-distance-language-field hidden>
-            <label for="spacyModel">Modèle linguistique spaCy</label>
-            <input id="spacyModel" type="text" value="en_core_web_md" placeholder="Exemple : en_core_web_md" autocomplete="off" list="spacyModelSuggestions" />
-            <datalist id="spacyModelSuggestions">
-              <option value="en_core_web_md">Anglais (installé par défaut)</option>
-              <option value="de_core_news_md">Allemand (installé par défaut)</option>
-              <option value="nl_core_news_md">Néerlandais (installé par défaut)</option>
-              <option value="pt_core_news_md">Portugais (installé par défaut)</option>
-              <option value="ca_core_news_md">Catalan (installé par défaut)</option>
-              <option value="el_core_news_md">Grec</option>
-            </datalist>
-            <p class="field-help">
-              Les modèles anglais <code>en_core_web_md</code>, allemand <code>de_core_news_md</code>, néerlandais <code>nl_core_news_md</code>, portugais <code>pt_core_news_md</code> et catalan <code>ca_core_news_md</code> sont installés par défaut. Les autres modèles doivent être ajoutés au build du serveur. Les modèles multilingues <code>xx</code> de spaCy ne fournissent pas le POS et les lemmes nécessaires à la CHD.
-            </p>
-          </div>
-
-          <div class="field">
-            <label class="check-option" for="useLemmas">
-              <input id="useLemmas" type="checkbox" checked />
-              <span>Lemmatisation via le dictionnaire sélectionné (forme vers lemme)</span>
-            </label>
-          </div>
-
-          <div class="field">
-            <label class="check-option" for="useExpressions">
-              <input id="useExpressions" type="checkbox" checked />
-              <span>Utiliser le dictionnaire d'expressions (expression vers forme normalisée)</span>
-            </label>
-            <p class="field-help">Un dictionnaire d'expressions de base est fourni en français et en anglais.</p>
-          </div>
-
-          <div class="field">
-            <label for="expressionMethod">Méthode d'application du dictionnaire d'expressions</label>
-            <select id="expressionMethod">
-              <option value="classique" selected>Native / classique</option>
-              <option value="aho_corasick">Aho-Corasick (présélection rapide)</option>
-            </select>
-            <p class="field-help">Aho-Corasick présélectionne les documents ; les substitutions sont toujours effectuées par le moteur classique, sans modifier le dictionnaire.</p>
-          </div>
-
-          <div class="field">
-            <label class="check-option" for="useAnnotationExpressions">
-              <input id="useAnnotationExpressions" type="checkbox" />
-              <span>Ajouter le dictionnaire utilisateur add_expression_fr.csv</span>
-            </label>
-            <p class="field-help">Fusionne les entrées de l'onglet Annotation avec le dictionnaire d'expressions UNIQUEMENT FRANCAIS.</p>
-          </div>
-        </div>
-      </article>
-
-      <article class="card section-card" data-chd-config-source>
-        <div class="section-head">
-          <div>
-            <p class="card-kicker">Nettoyage</p>
-            <h3>Nettoyage</h3>
-          </div>
-        </div>
-
-        <div class="fields-grid">
-          <div class="field">
-            <label class="check-option" for="cleanChars">
-              <input id="cleanChars" type="checkbox" checked />
-              <span>Nettoyage caractères (regex)</span>
-            </label>
-            <p class="field-help mono-help">[^a-zA-Z0-9àÀâÂäÄáÁåÅãéÉèÈêÊëËìÌîÎïÏíÍóÓòÒôÔöÖõÕøØùÙûÛüÜúÚçÇßœŒ’ñÑ_\\.:,;!\\?'-]</p>
-            <p class="field-help">
-              Les caractères présents dans la liste entre crochets sont conservés
-              (dont _ pour les expressions normalisées) ; tous les autres sont
-              remplacés par des espaces.
-            </p>
-          </div>
-
-          <div class="field">
-            <label class="check-option" for="removePunctuation">
-              <input id="removePunctuation" type="checkbox" />
-              <span>Supprimer la ponctuation</span>
-            </label>
-            <p class="field-help">
-              Décoché par défaut : conserve la ponctuation autorisée par le
-              nettoyage des caractères. Si cette option est cochée, elle
-              supprime les séparateurs après le découpage en mode IRaMuTeQ 3.0
-              et utilise remove_punct de quanteda dans les autres modes.
-            </p>
-          </div>
-
-          <div class="field">
-            <label class="check-option" for="removeDigits">
-              <input id="removeDigits" type="checkbox" />
-              <span>Supprimer les chiffres (0-9)</span>
-            </label>
-          </div>
-
-          <div class="field">
-            <label class="check-option" for="removeApostrophes">
-              <input id="removeApostrophes" type="checkbox" checked />
-              <span>Traiter les élisions FR (c'est vers est, m'écrire vers écrire)</span>
-            </label>
-          </div>
-
-          <div class="field">
-            <label class="check-option" for="replaceHyphen">
-              <input id="replaceHyphen" type="checkbox" checked />
-              <span>Remplacer les tirets (-) par des espaces</span>
-            </label>
-          </div>
-
-          <div class="field">
-            <label class="check-option" for="removeStopwords">
-              <input id="removeStopwords" type="checkbox" />
-              <span>Retirer les stopwords (liste française quanteda)</span>
-            </label>
-          </div>
-
-          <div class="field">
-            <label class="check-option" for="morphoFilter">
-              <input id="morphoFilter" type="checkbox" checked />
-              <span>Filtrage morphosyntaxique</span>
-            </label>
-          </div>
-
-          <div class="field field--full" data-chd-morpho-card>
-            <label for="posKeepAvailable" data-morpho-picker-label>Catégories c_morpho à conserver (variables actives)</label>
-            <input id="posKeep" type="hidden" value="NOM, VER, ADJ, ADV" data-morpho-selected-input="iramuteq" />
-            <input id="posKeepSpacy" type="hidden" value="NOUN, PROPN, VERB, ADJ" data-morpho-selected-input="spacy" />
-            <div class="chip-picker">
-              <div class="chip-picker-controls">
-                <select id="posKeepAvailable" data-morpho-available-select>
-                  <option value="">Choisir une catégorie</option>
-                </select>
-                <button class="secondary-button" type="button" data-morpho-add-btn>Ajouter</button>
-              </div>
-              <div class="chip-picker-list" data-morpho-selected-list></div>
-            </div>
-            <p class="field-help" data-morpho-picker-help>Utilisé si le filtrage morphosyntaxique est actif. Référence IRaMuTeQ 3.0 (français) : NOM, VER, ADJ, ADV, avec NR (forme non reconnue).</p>
-          </div>
-
-          <div class="field field--full" data-chd-morpho-card data-morpho-picker-role="supplementaire">
-            <label for="posKeepSupplementairesAvailable" data-morpho-picker-label>Catégories c_morpho à conserver (variables supplémentaires)</label>
-            <input id="posKeepSupplementaires" type="hidden" value="ART_DEF, PRE, ADJ_DEM, ONO, PRO_PER, VER_SUP, ADJ_IND, ADJ_POS, AUX, ADJ_INT, PRO_IND, PRO_DEM, ART_IND, PRO_POS, NOM_SUP, ADV_SUP, ADJ_SUP, ADJ_NUM, PRO_REL, CON, NUM, SW, PRO" data-morpho-selected-input="supplementaire" />
-            <div class="chip-picker">
-              <div class="chip-picker-controls">
-                <select id="posKeepSupplementairesAvailable" data-morpho-available-select>
-                  <option value="">Choisir une catégorie supplémentaire</option>
-                </select>
-                <button class="secondary-button" type="button" data-morpho-add-btn>Ajouter</button>
-              </div>
-              <div class="chip-picker-list" data-morpho-selected-list></div>
-            </div>
-            <p class="field-help" data-morpho-picker-help>Catégories passives d'IRaMuTeQ 3.0 : elles sont projetées sur les axes AFC sans modifier la CHD ni les coordonnées des formes actives. Une catégorie ne peut appartenir qu'à un seul groupe.</p>
-          </div>
-
-          <div class="field">
-            <label class="check-option" for="excludeEtre">
-              <input id="excludeEtre" type="checkbox" checked />
-              <span>Filtrer le terme « être » et le considérer comme AUX</span>
-            </label>
-          </div>
-
-          <div class="field">
-            <label class="check-option" for="excludeAvoir">
-              <input id="excludeAvoir" type="checkbox" checked />
-              <span>Filtrer le terme « avoir » et le considérer comme AUX</span>
-            </label>
-          </div>
-
-          <div class="field field--full">
-            <label class="check-option" for="forceVerSup">
-              <input id="forceVerSup" type="checkbox" checked />
-              <span>Considérer croire, devoir, dire, faire, falloir, pouvoir, savoir et vouloir comme VER_SUP (formes supplémentaires)</span>
-            </label>
-            <p class="field-help">Coché : ces huit verbes sont supplémentaires. Décoché : ils sont traités comme VER et participent aux analyses si VER est actif.</p>
-          </div>
-
-          <div class="field">
-            <label class="check-option" for="keepUnknownForms">
-              <input id="keepUnknownForms" type="checkbox" checked />
-              <span>Conserver les formes non reconnues par le lexique (NR)</span>
-            </label>
-          </div>
         </div>
       </article>
 
