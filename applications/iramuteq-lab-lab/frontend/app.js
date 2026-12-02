@@ -14914,7 +14914,7 @@ const CHAMPS_PREPARATION_CORPUS = new Set([
 const etatPreparationCorpus = {
   revision: 0, signature: "", signaturePrete: "", synthese: null,
   cacheId: "", minuterie: null, statut: "vide",
-  horloge: null, debutHorloge: 0
+  horloge: null, debutHorloge: 0, masquageDialogue: null
 };
 
 function normaliserConfigurationImportCorpus(configuration) {
@@ -14940,6 +14940,10 @@ function signaturePreparationLocale(configuration) {
 function afficherDialogueTraitementImport(etat, message, avancement = null) {
   // Montrer les étapes réellement signalées par le moteur, sans progression fictive.
   if (!importCorpusProgressPanel) return;
+  if (etatPreparationCorpus.masquageDialogue) {
+    clearTimeout(etatPreparationCorpus.masquageDialogue);
+    etatPreparationCorpus.masquageDialogue = null;
+  }
   if (etat === "masque") {
     importCorpusProgressPanel.hidden = true;
     if (etatPreparationCorpus.horloge) clearInterval(etatPreparationCorpus.horloge);
@@ -14986,6 +14990,14 @@ function afficherDialogueTraitementImport(etat, message, avancement = null) {
       ? Math.round((performance.now() - etatPreparationCorpus.debutHorloge) / 1000) : null;
     importCorpusProgressValue.textContent = secondes === null
       ? libelleAvancement : `${libelleAvancement} · ${secondes} s écoulées`;
+  }
+  if (etat === "termine") {
+    // Une confirmation de fin reste brièvement lisible puis disparaît.
+    etatPreparationCorpus.masquageDialogue = setTimeout(() => {
+      if (importCorpusProgressPanel.dataset.state === "termine") {
+        afficherDialogueTraitementImport("masque", "");
+      }
+    }, 5000);
   }
 }
 
@@ -15036,7 +15048,7 @@ function afficherSynthesePreparationCorpus() {
         : etatPreparationCorpus.statut === "erreur"
           ? "Échec de préparation : vérifiez le message ci-dessous, puis validez à nouveau."
           : appState.corpusText
-            ? "Importation non validée. Vérifiez les paramètres « Général » et « Nettoyage », puis cliquez sur « Valider et préparer le corpus »."
+            ? "Importation non validée. Vérifiez les paramètres du corpus, puis cliquez sur « Valider et préparer le corpus »."
             : "Sélectionnez un fichier, puis validez les paramètres d'importation.";
   }
   if (validerImportCorpusBtn) {
@@ -15109,9 +15121,9 @@ function programmerPreparationCorpus(delai = 0) {
   const signature = signaturePreparationLocale(configuration);
   if (signature === etatPreparationCorpus.signaturePrete && etatPreparationCorpus.synthese) {
     etatPreparationCorpus.statut = "pret";
-    afficherDialogueTraitementImport("termine",
-      `Corpus préparé : ${appState.corpusFileName || "corpus"}. Traitement achevé en ${((performance.now() - debutTraitement) / 1000).toFixed(1)} s.`, 100);
     afficherSynthesePreparationCorpus();
+    afficherDialogueTraitementImport("termine",
+      "Le corpus est déjà préparé. Aucun nouveau calcul n'a été lancé.", 100);
     return;
   }
   if (signature === etatPreparationCorpus.signature && etatPreparationCorpus.statut === "calcul") return;
@@ -15128,6 +15140,24 @@ function programmerPreparationCorpus(delai = 0) {
     () => { void lancerPreparationCorpus(revision, configuration); }, delai
   );
   afficherSynthesePreparationCorpus();
+}
+
+function terminerPreparationCorpus(revision, jobId, resume, depuisCache, debutTraitement = null) {
+  // La préparation est terminée seulement après la réception des statistiques.
+  if (revision !== etatPreparationCorpus.revision) return;
+  etatPreparationCorpus.cacheId = jobId;
+  etatPreparationCorpus.signaturePrete = etatPreparationCorpus.signature;
+  etatPreparationCorpus.synthese = resume;
+  etatPreparationCorpus.statut = "pret";
+  afficherSynthesePreparationCorpus();
+  const nom = appState.corpusFileName || "corpus";
+  const duree = Number.isFinite(debutTraitement)
+    ? ` en ${((performance.now() - debutTraitement) / 1000).toFixed(1)} s` : "";
+  afficherDialogueTraitementImport("termine",
+    depuisCache
+      ? `Corpus « ${nom} » : résultats précédents réutilisés, sans nouveau calcul.`
+      : `Corpus « ${nom} » : préparation terminée${duree}.`,
+    100);
 }
 
 async function lancerPreparationCorpus(revision, configuration) {
@@ -15149,8 +15179,14 @@ async function lancerPreparationCorpus(revision, configuration) {
     if (revision !== etatPreparationCorpus.revision) return;
     const jobId = String(session?.jobId || "");
     if (!jobId) throw new Error("Identifiant de préparation absent.");
-    if (session?.reused === "completed") {
-      afficherDialogueTraitementImport("calcul", "Préparation antérieure retrouvée : récupération des résultats…");
+    if (session?.reused === "completed" && session.summary) {
+      // La réponse contient déjà les statistiques : aucune attente ni nouvelle requête.
+      terminerPreparationCorpus(revision, jobId, session.summary, true);
+      return;
+    }
+    const depuisCache = session?.reused === "completed";
+    if (depuisCache) {
+      afficherDialogueTraitementImport("calcul", "Récupération des résultats préparés…");
     }
     const debutTraitement = performance.now();
     let statut;
@@ -15170,11 +15206,7 @@ async function lancerPreparationCorpus(revision, configuration) {
     if (!statut?.success || !statut.summary) {
       throw new Error(statut?.message || "La préparation du corpus a échoué.");
     }
-    etatPreparationCorpus.cacheId = jobId;
-    etatPreparationCorpus.signaturePrete = etatPreparationCorpus.signature;
-    etatPreparationCorpus.synthese = statut.summary;
-    etatPreparationCorpus.statut = "pret";
-    afficherSynthesePreparationCorpus();
+    terminerPreparationCorpus(revision, jobId, statut.summary, depuisCache, debutTraitement);
   } catch (error) {
     if (revision !== etatPreparationCorpus.revision) return;
     const message = String(error?.message || error);
