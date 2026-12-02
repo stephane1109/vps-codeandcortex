@@ -151,6 +151,8 @@ class TestPreparationCorpusAvantCHD(unittest.TestCase):
             )
         self.assertEqual(retour["jobId"], identifiant)
         self.assertEqual(retour["reused"], "completed")
+        self.assertEqual(retour["summary"]["n_segments"], 2)
+        self.assertEqual(retour["summary"]["n_tokens"], 7)
 
 
 if __name__ == "__main__":
