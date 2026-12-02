@@ -155,3 +155,11 @@ test("Importation : aucun doublon de sélection de corpus dans la colonne latér
   assert.doesNotMatch(script, /importCorpusBtn\.addEventListener/);
   assert.doesNotMatch(script, /synchroniserNomFichierCorpus\(/);
 });
+
+test("Journal debug : nom IRaMuTeQ-lab dans les messages anciens et nouveaux", () => {
+  assert.match(script, /function normaliserNomApplicationJournal\(message\)/);
+  assert.match(script, /normaliserNomApplicationJournal\(message\)/);
+  assert.match(script, /Lancement du job IRaMuTeQ-lab/);
+  assert.doesNotMatch(script, /Lancement du job IRaMuTeQ Lite/);
+  assert.match(script, /RUNNING_ANALYSIS_STORAGE_KEY = "iramuteq-lite-running-analysis"/);
+});
