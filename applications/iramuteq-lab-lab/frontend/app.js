@@ -3493,7 +3493,7 @@ async function ensureDependenciesReady({
 
 function normaliserNomApplicationJournal(message) {
   // Harmoniser les anciens journaux sans modifier les noms techniques des fichiers.
-  return String(message ?? "").replace(/IRaMuTeQ(?:-|\\s+)Lite(?=$|[\\s:;,)!?])/gi, "IRaMuTeQ-lab");
+  return String(message ?? "").replace(/IRaMuTeQ(?:-|\s+)Lite(?=$|[\s:;,)!?])/gi, "IRaMuTeQ-lab");
 }
 
 function log(message) {
