@@ -1633,7 +1633,7 @@ progress {
   height: min(76vh, 720px);
   min-height: 38rem;
   border: 0;
-  background: #fff;
+  background: #F2F3F5;
 }
 
 .afc-interactive-toolbar {
@@ -1669,7 +1669,7 @@ progress {
   min-height: min(72vh, 660px);
   padding: 0.5rem;
   overflow: hidden;
-  background: #fff;
+  background: #F2F3F5;
 }
 
 .afc-interactive-plot svg {
@@ -1810,6 +1810,22 @@ progress {
   overflow: auto;
   align-items: flex-start;
   white-space: pre-wrap;
+}
+
+/* Fond gris clair identique pour les graphiques AFC et leurs exports. */
+#afcClassesPlot,
+#afcTermsPlot,
+#afcSupplementaryPlot,
+#afcExtremesPlot,
+#afcIllustrativePlot,
+#afcVarsPlot,
+#afcClassesPlot .result-image,
+#afcTermsPlot .result-image,
+#afcSupplementaryPlot .result-image,
+#afcExtremesPlot .result-image,
+#afcIllustrativePlot .result-image,
+#afcVarsPlot .result-image {
+  background: #F2F3F5;
 }
 
 #afcClassesPlot,
