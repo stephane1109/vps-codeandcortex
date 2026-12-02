@@ -103,6 +103,6 @@ test("Importation : la réussite et le cache terminent réellement la progressio
 });
 
 test("Importation : les trois résultats statistiques sont affichés en rouge", () => {
-  assert.match(css, /#preparationCorpusCard \\.summary-value\\s*\\{\\s*color:\\s*#9f1d20;/);
+  assert.match(css, /#preparationCorpusCard \.summary-value\s*\{\s*color:\s*#9f1d20;/);
   assert.match(script, /nombre\.className = "summary-value"/);
 });
