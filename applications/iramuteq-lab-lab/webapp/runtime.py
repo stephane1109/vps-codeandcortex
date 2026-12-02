@@ -916,7 +916,13 @@ PREPARATION_CONFIG_KEYS = (
 
 def preparation_configuration(config: dict[str, Any]) -> dict[str, Any]:
     """Isoler les options affectant la segmentation et les comptages lexicaux."""
-    return {key: config.get(key) for key in PREPARATION_CONFIG_KEYS}
+    options = {key: config.get(key) for key in PREPARATION_CONFIG_KEYS}
+    # En mode simple, les tailles RST du mode double ne modifient pas le corpus.
+    if options.get("iramuteq_classif_mode") != "double":
+        options["iramuteq_classif_mode"] = "simple"
+        options["iramuteq_rst1"] = 12
+        options["iramuteq_rst2"] = 14
+    return options
 
 
 def preparation_signature(corpus_text: str, config: dict[str, Any]) -> str:
