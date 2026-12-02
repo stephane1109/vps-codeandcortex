@@ -1406,7 +1406,7 @@ def run_chd_action(output_dir: str, action: str, term: str, class_label: str | N
         raise FileNotFoundError("Le dossier d'exports est introuvable pour cette action CHD.")
 
     safe_action = str(action or "").strip()
-    if safe_action not in {"chi2-class", "segments-class", "segments-all-classes"}:
+    if safe_action not in {"chi2-class", "segments-class", "segments-all-classes", "formes-associees"}:
         raise ValueError("Action CHD non reconnue.")
 
     safe_term = str(term or "").strip()
