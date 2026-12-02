@@ -4495,3 +4495,18 @@ code {
   gap: 0.6rem;
 }
 #preparationCorpusCard .summary-label { margin: 0; }
+
+/* Espacement vertical explicite des étapes de sélection du corpus. */
+.corpus-import-file-card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: start;
+  row-gap: 0.9rem;
+}
+.corpus-import-file-card h3,
+.corpus-import-file-card .field-help { margin: 0; }
+.corpus-import-file-card #importCorpusTabBtn { justify-self: start; }
+.corpus-import-instructions {
+  display: block;
+  margin: 1.25rem 0 1.5rem;
+}
