@@ -4495,6 +4495,10 @@ code {
   gap: 0.6rem;
 }
 #preparationCorpusCard .summary-label { margin: 0; }
+#preparationCorpusCard .summary-value {
+  color: #9f1d20;
+  font-weight: 700;
+}
 
 /* Espacement vertical explicite des étapes de sélection du corpus. */
 .corpus-import-file-card {
