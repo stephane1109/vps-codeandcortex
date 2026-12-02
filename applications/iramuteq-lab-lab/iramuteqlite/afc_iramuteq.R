@@ -870,16 +870,11 @@ tracer_afc_classes_termes <- function(
   }
 
 
-  # Couleurs par classe
+  # Couleurs des mots identiques au dendrogramme CHD, selon Classe_max.
+  # La même variable col_m est utilisée dans les tracés classique et ggrepel.
   classes <- sort(unique(rownames(rc)))
-  ncl <- length(classes)
-  pal <- if (requireNamespace("RColorBrewer", quietly = TRUE) && ncl <= 8) {
-    RColorBrewer::brewer.pal(max(3, ncl), "Set2")[seq_len(ncl)]
-  } else {
-    grDevices::rainbow(ncl)
-  }
-  col_map <- setNames(pal, classes)
-  col_m <- col_map[st$Classe_max]
+  col_map <- stats::setNames(.couleurs_classes_dendrogramme_afc(classes), classes)
+  col_m <- unname(col_map[as.character(st$Classe_max)])
   col_m[is.na(col_m)] <- "gray40"
 
   # Tailles
