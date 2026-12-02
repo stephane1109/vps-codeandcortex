@@ -2847,6 +2847,7 @@ function renderMorphoPicker(card) {
         }
       }
       renderMorphoPickers(scope);
+      hiddenInput.dispatchEvent(new Event("change", { bubbles: true }));
     });
 
     chip.appendChild(label);
@@ -17077,6 +17078,7 @@ document.addEventListener("click", (event) => {
     }
   }
   renderMorphoPickers(scope);
+  hiddenInput.dispatchEvent(new Event("change", { bubbles: true }));
 });
 
 document.addEventListener("click", (event) => {
@@ -17128,6 +17130,7 @@ document.addEventListener("change", (event) => {
 
   hiddenInput.value = target.value === "double" ? "double" : "simple";
   renderClassificationModeCard(card);
+  hiddenInput.dispatchEvent(new Event("change", { bubbles: true }));
 });
 
 document.addEventListener("input", (event) => {
