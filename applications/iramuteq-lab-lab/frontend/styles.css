@@ -1633,7 +1633,7 @@ progress {
   height: min(76vh, 720px);
   min-height: 38rem;
   border: 0;
-  background: #F2F3F5;
+  background: #fff;
 }
 
 .afc-interactive-toolbar {
@@ -1669,7 +1669,7 @@ progress {
   min-height: min(72vh, 660px);
   padding: 0.5rem;
   overflow: hidden;
-  background: #F2F3F5;
+  background: #fff;
 }
 
 .afc-interactive-plot svg {
@@ -1812,13 +1812,7 @@ progress {
   white-space: pre-wrap;
 }
 
-/* Fond gris clair identique pour les graphiques AFC et leurs exports. */
-#afcClassesPlot,
-#afcTermsPlot,
-#afcSupplementaryPlot,
-#afcExtremesPlot,
-#afcIllustrativePlot,
-#afcVarsPlot,
+/* Seule la surface des images AFC est grise : les panneaux restent blancs. */
 #afcClassesPlot .result-image,
 #afcTermsPlot .result-image,
 #afcSupplementaryPlot .result-image,
