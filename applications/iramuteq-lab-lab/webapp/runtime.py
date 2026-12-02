@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import base64
+import hashlib
 import json
 import mimetypes
 import os
@@ -802,8 +803,8 @@ def resolve_help_path(relative_path: str) -> Path:
     return PROJECT_ROOT / "help" / requested
 
 
-def create_job_inputs(corpus_name: str, corpus_text: str, config: dict[str, Any]) -> tuple[str, Path, Path, Path]:
-    job_id = next_job_id()
+def create_job_inputs(corpus_name: str, corpus_text: str, config: dict[str, Any], *, prefix: str = "web") -> tuple[str, Path, Path, Path]:
+    job_id = next_job_id(prefix=prefix)
     job_root = ensure_directory(jobs_root() / job_id)
     input_path = job_root / f"input-{safe_input_name(corpus_name)}"
     config_path = job_root / "request-config.json"
@@ -895,6 +896,168 @@ def bootstrap_dependencies() -> dict[str, Any]:
     }
 
 
+
+# Les seuls paramètres pouvant modifier la préparation, avant toute classification.
+# Les réglages de k, mincl et max_formes ne modifient pas ces effectifs.
+PREPARATION_CONFIG_KEYS = (
+    "segment_size", "mode_segmentation", "segmenter_sur_ponctuation_forte",
+    "iramuteq_classif_mode", "iramuteq_rst1", "iramuteq_rst2",
+    "min_docfreq", "source_dictionnaire", "spacy_model", "spacy_batch_size",
+    "lexique_utiliser_lemmes", "expression_utiliser_dictionnaire",
+    "methode_dictionnaire_expressions", "utiliser_add_expression",
+    "expression_annotations", "nettoyage_caracteres", "supprimer_ponctuation",
+    "supprimer_chiffres", "supprimer_apostrophes", "remplacer_tirets_espaces",
+    "retirer_stopwords", "filtrage_morpho", "pos_lexique_a_conserver",
+    "morpho_exclure_etre_verbe", "morpho_exclure_avoir_verbe",
+    "morpho_forcer_verbes_sup", "morpho_conserver_hors_lexique",
+    "labbe_pretraitement_iramuteq",
+)
+
+
+def preparation_configuration(config: dict[str, Any]) -> dict[str, Any]:
+    """Isoler les options affectant la segmentation et les comptages lexicaux."""
+    return {key: config.get(key) for key in PREPARATION_CONFIG_KEYS}
+
+
+def preparation_signature(corpus_text: str, config: dict[str, Any]) -> str:
+    """Empreinte commune à la préparation et à la future CHD."""
+    options = preparation_configuration(config)
+    if options.get("utiliser_add_expression"):
+        dictionary_file = annotation_dictionary_path()
+        options["annotation_dictionary_sha256"] = (
+            hashlib.sha256(dictionary_file.read_bytes()).hexdigest()
+            if dictionary_file.is_file() else ""
+        )
+    empreinte = hashlib.sha256()
+    empreinte.update(str(corpus_text).encode("utf-8"))
+    empreinte.update(b"\\0")
+    empreinte.update(json.dumps(options, sort_keys=True, ensure_ascii=False).encode("utf-8"))
+    return empreinte.hexdigest()
+
+
+def preparation_metadata(job_id: str) -> dict[str, Any]:
+    path = job_root_for_id(job_id) / "preparation-meta.json"
+    payload = try_read_json_file(path)
+    if not isinstance(payload, dict) or payload.get("type") != "preparation_corpus":
+        raise FileNotFoundError("Préparation du corpus introuvable.")
+    return payload
+
+
+def start_corpus_preparation(
+    corpus_name: str, corpus_text: str, config: dict[str, Any], owner_hash: str
+) -> dict[str, str]:
+    """Lancer un prétraitement séparé, sans réserver ni démarrer de CHD."""
+    if not str(corpus_text or "").strip():
+        raise ValueError("Le corpus importé est vide.")
+    if current_analysis_lock():
+        raise RuntimeError("Une analyse est déjà en cours : préparation différée.")
+    signature = preparation_signature(corpus_text, config)
+    lock = app_data_root() / "preparation-corpus-active.json"
+    if lock.is_file():
+        running = try_read_json_file(lock)
+        if isinstance(running, dict) and process_is_running(running.get("pid")):
+            if running.get("signature") == signature and running.get("ownerHash") == owner_hash:
+                return {"jobId": str(running["jobId"]), "reused": "running"}
+            raise RuntimeError("Une autre préparation du corpus est déjà en cours.")
+        lock.unlink(missing_ok=True)
+
+    job_id, job_dir, input_path, config_path = create_job_inputs(
+        corpus_name, corpus_text, config, prefix="prep"
+    )
+    write_json_file(job_dir / "preparation-meta.json", {
+        "type": "preparation_corpus", "signature": signature,
+        "ownerHash": owner_hash, "createdAt": time.time(),
+    })
+    command = [
+        resolve_rscript(), str(PROJECT_ROOT / "backend" / "r" / "run_iramuteq_batch.R"),
+        "--mode", "prepare_corpus",
+        "--input", str(input_path), "--config", str(config_path),
+        "--output-dir", str(ensure_directory(job_dir / "exports")),
+        "--status-file", str(job_dir / "status.json"),
+        "--results-file", str(job_dir / "results.json"),
+    ]
+    try:
+        # Envoi asynchrone : le navigateur interroge le statut pendant la tokenisation.
+        with (job_dir / "preparation-stdout.log").open("w", encoding="utf-8") as sortie, (
+            job_dir / "preparation-stderr.log"
+        ).open("w", encoding="utf-8") as erreurs:
+            process = subprocess.Popen(
+                command, cwd=PROJECT_ROOT,
+                env=build_command_env({
+                    "IRAMUTEQ_ADD_EXPRESSION_PATH": str(annotation_dictionary_path())
+                }),
+                stdout=sortie, stderr=erreurs, start_new_session=True,
+            )
+        metadata = preparation_metadata(job_id)
+        metadata["pid"] = process.pid
+        write_json_file(job_dir / "preparation-meta.json", metadata)
+        write_json_file(lock, {
+            "jobId": job_id, "pid": process.pid,
+            "signature": signature, "ownerHash": owner_hash,
+        })
+    except Exception:
+        shutil.rmtree(job_dir, ignore_errors=True)
+        raise
+    return {"jobId": job_id, "reused": "new"}
+
+
+def read_corpus_preparation_status(job_id: str, owner_hash: str) -> dict[str, Any]:
+    """Lire le résultat d'une préparation appartenant à la session."""
+    metadata = preparation_metadata(job_id)
+    if metadata.get("ownerHash") != owner_hash:
+        raise FileNotFoundError("Préparation du corpus introuvable.")
+    job_dir = job_root_for_id(job_id)
+    status = try_read_json_file(job_dir / "status.json") or {}
+    result = try_read_json_file(job_dir / "results.json")
+    alive = process_is_running(metadata.get("pid"))
+    if isinstance(result, dict):
+        state = "completed" if result.get("success") else "failed"
+        payload = {
+            "jobId": job_id, "completed": True, "success": bool(result.get("success")),
+            "state": state, "summary": result.get("summary"),
+            "message": str(result.get("message") or status.get("message") or ""),
+            "progress": 100,
+        }
+    elif not alive:
+        payload = {
+            "jobId": job_id, "completed": True, "success": False,
+            "state": "failed", "summary": None, "progress": 100,
+            "message": str(status.get("message") or "Préparation interrompue."),
+        }
+    else:
+        payload = {
+            "jobId": job_id, "completed": False, "success": False,
+            "state": str(status.get("state") or "running"), "summary": None,
+            "progress": int(status.get("progress") or 0),
+            "message": str(status.get("message") or "Préparation du corpus en cours."),
+        }
+    return payload
+
+
+def config_with_preparation_cache(
+    corpus_text: str, config: dict[str, Any], owner_hash: str | None
+) -> dict[str, Any]:
+    """N'accepter le cache que pour le même corpus, les mêmes options et le même propriétaire."""
+    settings = dict(config)
+    settings.pop("preparation_cache_fichier", None)
+    preview_id = str(settings.pop("preparation_cache_id", "") or "").strip()
+    if not preview_id or not owner_hash:
+        return settings
+    try:
+        meta = preparation_metadata(preview_id)
+        cache = job_root_for_id(preview_id) / "exports" / "preparation_corpus.rds"
+        status = read_corpus_preparation_status(preview_id, owner_hash)
+        if (
+            meta.get("ownerHash") == owner_hash
+            and meta.get("signature") == preparation_signature(corpus_text, settings)
+            and status.get("success") and cache.is_file()
+        ):
+            settings["preparation_cache_fichier"] = str(cache.resolve())
+    except (OSError, ValueError, FileNotFoundError):
+        pass
+    return settings
+
+
 def run_python_analysis(corpus_name: str, corpus_text: str, config: dict[str, Any]) -> dict[str, Any]:
     job_id, _job_root, input_path, config_path = create_job_inputs(corpus_name, corpus_text, config)
     process = subprocess.run(
@@ -949,8 +1112,11 @@ def run_python_analysis(corpus_name: str, corpus_text: str, config: dict[str, An
     }
 
 
-def start_python_analysis(corpus_name: str, corpus_text: str, config: dict[str, Any]) -> dict[str, str]:
+def start_python_analysis(
+    corpus_name: str, corpus_text: str, config: dict[str, Any], owner_hash: str | None = None
+) -> dict[str, str]:
     try:
+        config = config_with_preparation_cache(corpus_text, config, owner_hash)
         job_id, job_root, input_path, config_path = create_job_inputs(corpus_name, corpus_text, config)
         reserve_analysis_slot(corpus_name, job_id=job_id)
         active_lock = current_analysis_lock()
