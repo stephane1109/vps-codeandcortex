@@ -139,6 +139,22 @@ run_batch <- function() {
     config$mode_segmentation,
     scalar_bool(config$segmenter_sur_ponctuation_forte, TRUE)
   )
+  # Le cache n'est utilisé que s'il provient du même corpus.
+  cache_preparation <- NULL
+  chemin_cache <- scalar_chr(config$preparation_cache_fichier, "")
+  if (nzchar(chemin_cache) && file.exists(chemin_cache)) {
+    cache_lu <- tryCatch(readRDS(chemin_cache), error = function(e) NULL)
+    if (is.list(cache_lu) &&
+        identical(as.character(cache_lu$corpus_md5), as.character(corpus_md5)) &&
+        !is.null(cache_lu$segmented_corpus) && !is.null(cache_lu$pipeline)) {
+      cache_preparation <- cache_lu
+      log_info("Réutilisation du prétraitement déjà calculé avant la CHD.", progress = 15)
+    } else {
+      log_info("Cache de préparation invalide : prétraitement recalculé.", progress = 15)
+    }
+  }
+
+  if (is.null(cache_preparation)) {
   chronometre$demarrer("preparation_initiale", "Préparation avant segmentation", "corpus")
   preparation_initiale <- NULL
   corpus_a_segmenter <- corpus_importe
@@ -197,6 +213,11 @@ run_batch <- function() {
   chronometre$demarrer("matrice_dfm", "Préparation lexicale et DFM", "corpus")
   t_pretraitement <- proc.time()[["elapsed"]]
   pipeline <- preparer_pipeline_chd(segmented_corpus, config, preparation_initiale = preparation_initiale)
+  } else {
+    preparation_initiale <- cache_preparation$preparation_initiale
+    segmented_corpus <- cache_preparation$segmented_corpus
+    pipeline <- cache_preparation$pipeline
+  }
   chronometre$terminer("matrice_dfm")
   log_info(sprintf("Durée préparation lexicale / DFM : %.2f s.",
                    proc.time()[["elapsed"]] - t_pretraitement), progress = 41)
@@ -1620,6 +1641,80 @@ run_batch <- function() {
   invisible(payload)
 }
 
+
+# Préparer les statistiques avant la CHD en reprenant le prétraitement officiel.
+# Conserver la segmentation et la matrice en cache pour la classification ultérieure.
+preparer_resume_corpus_batch <- function() {
+  config <- jsonlite::fromJSON(config_path, simplifyVector = FALSE)
+  write_status(state = "running", progress = 5, message = "Importation du corpus.")
+  corpus_importe <- import_corpus_iramuteq(input_path)
+  classif_mode <- scalar_chr(config$iramuteq_classif_mode, "simple")
+  if (!classif_mode %in% c("simple", "double")) classif_mode <- "simple"
+  mode_segmentation <- normaliser_mode_segmentation(
+    config$mode_segmentation,
+    scalar_bool(config$segmenter_sur_ponctuation_forte, TRUE)
+  )
+  write_status(state = "running", progress = 14, message = "Prétraitement du dictionnaire et du corpus.")
+  preparation_initiale <- NULL
+  corpus_a_segmenter <- corpus_importe
+  if (identical(mode_segmentation, "iramuteq_3")) {
+    preparation_initiale <- preparer_corpus_avant_segmentation_iramuteq3(corpus_importe, config)
+    corpus_a_segmenter <- preparation_initiale$corpus
+  }
+  write_status(state = "running", progress = 28, message = "Segmentation du corpus.")
+  if (identical(classif_mode, "double")) {
+    segmented_corpus <- split_segments_double_rst(
+      corpus_a_segmenter,
+      rst1 = scalar_int(config$iramuteq_rst1, 12L, 2L),
+      rst2 = scalar_int(config$iramuteq_rst2, 14L, 2L),
+      remove_punct = scalar_bool(config$supprimer_ponctuation, FALSE),
+      remove_numbers = scalar_bool(config$supprimer_chiffres, FALSE),
+      force_split_on_strong_punct = scalar_bool(config$segmenter_sur_ponctuation_forte, TRUE),
+      mode_segmentation = config$mode_segmentation
+    )
+  } else {
+    segmented_corpus <- split_segments(
+      corpus_a_segmenter,
+      segment_size = scalar_int(config$segment_size, 40L, 1L),
+      remove_punct = scalar_bool(config$supprimer_ponctuation, FALSE),
+      remove_numbers = scalar_bool(config$supprimer_chiffres, FALSE),
+      force_split_on_strong_punct = scalar_bool(config$segmenter_sur_ponctuation_forte, TRUE),
+      mode_segmentation = config$mode_segmentation
+    )
+  }
+  write_status(state = "running", progress = 55, message = "Calcul des formes, occurrences et hapax.")
+  pipeline <- preparer_pipeline_chd(
+    segmented_corpus, config, preparation_initiale = preparation_initiale
+  )
+  stats <- pipeline$corpus_stats
+  resume <- list(
+    n_segments = quanteda::ndoc(segmented_corpus),
+    n_tokens = stats$n_tokens,
+    n_formes = stats$n_formes,
+    n_hapax = stats$n_hapax,
+    n_tokens_actifs = stats$n_tokens_actifs,
+    n_formes_actives = stats$n_formes_actives,
+    n_tokens_chd = stats$n_tokens_chd,
+    n_formes_chd = stats$n_formes_chd
+  )
+  # Le cache n'inclut ni résultat CHD ni paramètre de classification.
+  chemin_cache <- file.path(output_dir, "preparation_corpus.rds")
+  write_status(state = "running", progress = 88, message = "Conservation du prétraitement pour la CHD.")
+  saveRDS(
+    list(
+      corpus_md5 = unname(tools::md5sum(input_path)),
+      preparation_initiale = preparation_initiale,
+      segmented_corpus = segmented_corpus,
+      pipeline = pipeline
+    ),
+    chemin_cache,
+    compress = "gzip"
+  )
+  write_json_atomic(list(success = TRUE, summary = resume, logs = job_logs), results_file)
+  write_status(state = "completed", progress = 100, message = "Synthèse du corpus prête avant CHD.")
+  invisible(resume)
+}
+
 preview_simi_terms_batch <- function() {
   config <- jsonlite::fromJSON(config_path, simplifyVector = FALSE)
 
@@ -1678,6 +1773,19 @@ preview_simi_terms_batch <- function() {
 }
 
 mode <- scalar_chr(args$mode, "run")
+if (identical(mode, "prepare_corpus")) {
+  tryCatch(
+    preparer_resume_corpus_batch(),
+    error = function(e) {
+      message <- conditionMessage(e)
+      log_info(paste0("ERREUR préparation du corpus : ", message))
+      write_status(state = "failed", progress = 100, message = message)
+      write_json_atomic(list(success = FALSE, message = message, logs = job_logs), results_file)
+      quit(save = "no", status = 1)
+    }
+  )
+  quit(save = "no", status = 0)
+}
 if (identical(mode, "preview_simi_terms")) {
   tryCatch(
     preview_simi_terms_batch(),
