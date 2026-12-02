@@ -1448,11 +1448,19 @@ progress {
   background: #fff;
 }
 
+/* Le graphique de Zipf conserve strictement ses dimensions sur tous les écrans. */
+#zipfChart {
+  overflow-x: auto;
+}
 #zipfChart .zipf-svg {
-  width: min(100%, 1000px);
-  max-width: 1000px;
-  min-height: 0;
+  width: 600px;
+  height: 600px;
+  min-width: 600px;
+  max-width: 600px;
+  min-height: 600px;
+  max-height: 600px;
   margin: 0 auto;
+  flex-shrink: 0;
 }
 
 .local-tabs {
