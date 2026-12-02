@@ -10158,7 +10158,7 @@ function renderAfcInteractiveSvg(data) {
   afcInteractiveState.plotGroup = plotGroup;
   svg.appendChild(plotGroup);
 
-  plotGroup.appendChild(createSvgElement("rect", { x: 0, y: 0, width, height, fill: "#ffffff" }));
+  plotGroup.appendChild(createSvgElement("rect", { x: 0, y: 0, width, height, fill: "#F2F3F5" }));
   plotGroup.appendChild(createSvgElement("line", { x1: padding.left, y1: originY, x2: width - padding.right, y2: originY, stroke: "#c9cdd1" }));
   plotGroup.appendChild(createSvgElement("line", { x1: originX, y1: padding.top, x2: originX, y2: height - padding.bottom, stroke: "#c9cdd1" }));
 
