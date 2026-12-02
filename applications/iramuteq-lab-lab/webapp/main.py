@@ -650,13 +650,33 @@ async def tauri_invoke(command: str, request: Request) -> Any:
             raise HTTPException(status_code=400, detail="Le corps JSON doit être un objet.")
 
     try:
+        if command in {"start_corpus_preparation", "read_corpus_preparation_status"}:
+            owner_hash, owner_token = analysis_history.owner_for_request(request)
+            if command == "start_corpus_preparation":
+                result = runtime.start_corpus_preparation(
+                    get_payload_arg(payload, "corpusName", "corpus_name"),
+                    get_payload_arg(payload, "corpusText", "corpus_text"),
+                    get_payload_arg(payload, "config"),
+                    owner_hash,
+                )
+            else:
+                result = runtime.read_corpus_preparation_status(
+                    get_payload_arg(payload, "jobId", "job_id"), owner_hash
+                )
+            return analysis_json_response(result, owner_token)
+
         if command == "start_python_analysis":
             try:
                 ticket_gate.require_active_ticket(request)
             except PermissionError as error:
                 raise HTTPException(status_code=423, detail=str(error)) from error
-            result = dispatch_tauri_command(command, payload)
             owner_hash, owner_token = analysis_history.owner_for_request(request)
+            result = runtime.start_python_analysis(
+                get_payload_arg(payload, "corpusName", "corpus_name"),
+                get_payload_arg(payload, "corpusText", "corpus_text"),
+                get_payload_arg(payload, "config"),
+                owner_hash=owner_hash,
+            )
             analysis_kind, navigation_target = history_descriptor(payload)
             try:
                 record = analysis_history.create_analysis(
