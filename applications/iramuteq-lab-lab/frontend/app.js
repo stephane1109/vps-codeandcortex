@@ -15015,7 +15015,8 @@ function afficherSynthesePreparationCorpus() {
     const statistiques = [
       ["Nombre de segments de texte", resume.n_segments],
       ["Nombre d'occurrences", resume.n_tokens],
-      ["Nombre de formes", resume.n_formes]
+      ["Nombre de formes", resume.n_formes],
+      ["Nombre d'hapax", resume.n_hapax]
     ];
     statistiques.forEach(([libelle, valeur]) => {
       const carte = document.createElement("article");
