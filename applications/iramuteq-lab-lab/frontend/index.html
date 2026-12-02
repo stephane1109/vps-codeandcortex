@@ -143,7 +143,14 @@
               <p id="importCorpusTabFileInfo" class="field-help">Aucun fichier sélectionné.</p>
             </article>
 
-            <div class="section-stack" id="parametresImportCorpus">
+            <p class="field-help">Comme dans l'importation d'IRaMuTeQ 3.0, les paramètres du corpus sont séparés des réglages de classification. Le fichier est lu en UTF-8 ; les entêtes de texte commençant par <code>****</code> sont reconnues automatiquement.</p>
+            <nav class="import-corpus-nav" aria-label="Paramètres d'importation du corpus">
+              <button type="button" class="secondary-button is-active" data-import-settings-target="general" aria-pressed="true">Général</button>
+              <button type="button" class="secondary-button" data-import-settings-target="nettoyage" aria-pressed="false">Nettoyage</button>
+            </nav>
+
+            <div id="parametresImportCorpus">
+              <section class="section-stack import-corpus-settings-panel is-active" data-import-settings-panel="general">
                     <article class="card section-card">
         <div class="section-head">
           <div>
@@ -260,7 +267,9 @@
           </div>
         </div>
       </article>
+              </section>
 
+              <section class="section-stack import-corpus-settings-panel" data-import-settings-panel="nettoyage" hidden>
       <article class="card section-card">
         <div class="section-head">
           <div>
@@ -392,14 +401,24 @@
           </div>
         </div>
       </article>
+              </section>
             </div>
 
-            <p class="field-help">Ces réglages déterminent la préparation lexicale avant classification. Toute modification entraîne l'actualisation de la synthèse du corpus.</p>
+            <article class="card section-card">
+              <div class="section-head">
+                <div>
+                  <h3>Valider l'importation</h3>
+                  <p class="field-help">Les paramètres des sections "Général" et "Nettoyage" sont appliqués au corpus avant la CHD. Modifier ces réglages nécessite une nouvelle validation.</p>
+                </div>
+                <button id="validerImportCorpusBtn" class="primary-button" type="button">Valider et préparer le corpus</button>
+              </div>
+              <p id="statutValidationImport" class="field-help" role="status" aria-live="polite">Sélectionnez un fichier, puis validez les paramètres d'importation.</p>
+            </article>
 
             <article class="card" id="preparationCorpusCard">
               <div class="section-head">
                 <h3>Synthèse du corpus avant CHD</h3>
-                <button id="relancerPreparationCorpusBtn" class="secondary-button" type="button">Recalculer</button>
+                <button id="relancerPreparationCorpusBtn" class="secondary-button" type="button">Recalculer avec les paramètres validés</button>
               </div>
               <p id="preparationCorpusStatus" class="field-help" role="status" aria-live="polite">Importez un corpus pour calculer sa synthèse avant la CHD.</p>
               <div id="preparationCorpusSummary" class="result-pane"></div>
