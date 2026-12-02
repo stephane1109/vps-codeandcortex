@@ -225,6 +225,70 @@ result <- tryCatch(
         ),
         logs = unname(as.list(logs))
       )
+    } else if (identical(action, "formes-associees")) {
+      chemin_formes <- file.path(output_dir, "formes_associees_par_classe.csv")
+      if (!file.exists(chemin_formes)) {
+        stop("Le détail des formes originales est absent de cette analyse. Relancez la CHD pour générer l'export des formes associées.")
+      }
+      tableau <- utils::read.csv(
+        chemin_formes,
+        stringsAsFactors = FALSE,
+        check.names = FALSE,
+        fileEncoding = "UTF-8"
+      )
+      if (!all(c("classe", "lemme", "forme", "occurrences") %in% names(tableau))) {
+        stop("Le fichier des formes associées ne contient pas les colonnes attendues.")
+      }
+      tableau$classe <- vapply(tableau$classe, normalize_class_value, character(1))
+      correspondances <- tableau[
+        normalize_text_token(tableau$lemme) == normalize_text_token(term), , drop = FALSE
+      ]
+      if (!nrow(correspondances)) {
+        stop("Aucune forme originale n'a été retrouvée pour ce lemme dans les segments classés.")
+      }
+      resume_total <- stats::aggregate(
+        occurrences ~ forme, data = correspondances, FUN = sum
+      )
+      resume_classe <- correspondances[
+        correspondances$classe == class_label, , drop = FALSE
+      ]
+      resume_classe <- if (nrow(resume_classe)) {
+        stats::aggregate(occurrences ~ forme, data = resume_classe, FUN = sum)
+      } else {
+        data.frame(forme = character(0), occurrences = integer(0))
+      }
+      toutes_formes <- sort(unique(c(resume_total$forme, resume_classe$forme)))
+      donnees <- data.frame(
+        forme = toutes_formes,
+        occurrences_classe = as.integer(resume_classe$occurrences[match(toutes_formes, resume_classe$forme)]),
+        occurrences_classes = as.integer(resume_total$occurrences[match(toutes_formes, resume_total$forme)]),
+        stringsAsFactors = FALSE
+      )
+      donnees$occurrences_classe[is.na(donnees$occurrences_classe)] <- 0L
+      donnees$occurrences_classes[is.na(donnees$occurrences_classes)] <- 0L
+      donnees <- donnees[order(-donnees$occurrences_classe, -donnees$occurrences_classes, donnees$forme), ]
+      list(
+        success = TRUE,
+        action = action,
+        term = term,
+        classLabel = class_label,
+        title = paste0("Formes associées — ", term),
+        meta = paste0("Classe ", class_label, " : ", sum(donnees$occurrences_classe),
+                      " occurrences ; ensemble des classes : ",
+                      sum(donnees$occurrences_classes), " occurrences."),
+        payload = list(
+          formes = lapply(seq_len(nrow(donnees)), function(i) {
+            list(
+              forme = as.character(donnees$forme[[i]]),
+              classe = as.integer(donnees$occurrences_classe[[i]]),
+              total = as.integer(donnees$occurrences_classes[[i]])
+            )
+          }),
+          totalClasse = as.integer(sum(donnees$occurrences_classe)),
+          totalClasses = as.integer(sum(donnees$occurrences_classes))
+        ),
+        logs = unname(as.list(logs))
+      )
     } else if (identical(action, "segments-class")) {
       groups <- parse_segments_by_class(segments_path)
       segments <- groups[[class_label]] %||% character(0)
