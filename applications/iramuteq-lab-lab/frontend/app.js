@@ -12044,6 +12044,137 @@ function construireTableauFormesAssociees(payload) {
   return conteneur;
 }
 
+// Afficher les énoncés observés sans modifier les données lexicales de la CHD.
+// La recherche a déjà été effectuée dans la version analysée côté R.
+function construireVueSegmentsChd({ classes, terme, formesAssociees, texteAvantLemmatisation, nomExport }) {
+  const conteneur = document.createElement("div");
+  conteneur.className = "segments-popup-list";
+  const listes = Array.isArray(classes) ? classes : [];
+  const formes = Array.isArray(formesAssociees) ? formesAssociees : [terme];
+  const termesSurlignage = [...new Set(formes.map((forme) => String(forme || "").trim()).filter(Boolean))]
+    .sort((a, b) => b.length - a.length);
+  const expression = termesSurlignage.length
+    ? new RegExp(
+        "(?<![\\p{L}\\p{N}_])(" + termesSurlignage.map(escapeRegex).join("|") + ")(?![\\p{L}\\p{N}_])",
+        "giu"
+      )
+    : null;
+  let mode = "original";
+
+  // Le surlignage utilise des nœuds texte afin de ne jamais interpréter
+  // comme du HTML le contenu du corpus importé.
+  function ajouterTexteSurligne(paragraphe, texte, motif) {
+    const contenu = String(texte || "");
+    if (!motif) {
+      paragraphe.textContent = contenu;
+      return;
+    }
+    motif.lastIndex = 0;
+    let debut = 0;
+    for (const resultat of contenu.matchAll(motif)) {
+      const position = resultat.index;
+      if (position < debut) continue;
+      paragraphe.appendChild(document.createTextNode(contenu.slice(debut, position)));
+      const marqueur = document.createElement("mark");
+      marqueur.textContent = resultat[0];
+      paragraphe.appendChild(marqueur);
+      debut = position + resultat[0].length;
+    }
+    paragraphe.appendChild(document.createTextNode(contenu.slice(debut)));
+  }
+
+  const zoneSegments = document.createElement("div");
+  zoneSegments.className = "segments-popup-list";
+
+  const nomFichier = String(nomExport || "segments_chd.txt");
+  function mettreAJourExport() {
+    const segmentsExportes = listes.flatMap((classe) => {
+      const elements = Array.isArray(classe?.segments) ? classe.segments : [];
+      const details = Array.isArray(classe?.details) ? classe.details : [];
+      return elements.map((texte, i) => mode === "analyse"
+        ? String(details[i]?.texteAnalyse || texte)
+        : String(texte));
+    });
+    const suffixe = mode === "analyse" ? "_lemmatise" : "";
+    const fichier = suffixe ? nomFichier.replace(/\.txt$/i, suffixe + ".txt") : nomFichier;
+    setTermSegmentsExportState({ visible: true, filename: fichier, segments: segmentsExportes });
+  }
+
+  function afficherSegments() {
+    zoneSegments.replaceChildren();
+    listes.forEach((entree, indiceClasse) => {
+      const section = document.createElement("section");
+      section.className = "term-action-group";
+      if (listes.length > 1 || indiceClasse > 0) {
+        const titre = document.createElement("h3");
+        titre.textContent = "Classe " + normalizeClassValue(entree.classLabel);
+        section.appendChild(titre);
+        const description = document.createElement("p");
+        description.className = "term-action-group-meta";
+        description.textContent = formatActionInteger(entree.count) + " segment(s)";
+        section.appendChild(description);
+      }
+
+      const segments = Array.isArray(entree?.segments) ? entree.segments : [];
+      const details = Array.isArray(entree?.details) ? entree.details : [];
+      segments.forEach((texte, indice) => {
+        const paragraphe = document.createElement("p");
+        paragraphe.className = "segment-popup-item";
+        const detail = details[indice] || {};
+        const contenu = mode === "analyse" ? detail.texteAnalyse || texte : texte;
+        ajouterTexteSurligne(paragraphe, contenu, mode === "analyse" ? new RegExp(
+          "(?<![\\p{L}\\p{N}_])(" + escapeRegex(terme) + ")(?![\\p{L}\\p{N}_])", "giu"
+        ) : expression);
+        if (detail.sourceDocument || detail.id) {
+          paragraphe.title = [detail.sourceDocument, detail.id].filter(Boolean).join(" · ");
+        }
+        section.appendChild(paragraphe);
+      });
+      zoneSegments.appendChild(section);
+    });
+  }
+
+  if (texteAvantLemmatisation) {
+    const barre = document.createElement("div");
+    barre.className = "term-action-display-modes";
+    const boutons = [
+      { id: "original", titre: "Avant lemmatisation" },
+      { id: "analyse", titre: "Texte lemmatisé" }
+    ];
+    const controles = [];
+    boutons.forEach(({ id, titre }) => {
+      const bouton = document.createElement("button");
+      bouton.type = "button";
+      bouton.className = "term-action-display-button";
+      bouton.textContent = titre;
+      bouton.addEventListener("click", () => {
+        mode = id;
+        controles.forEach(({ id: valeur, bouton: autre }) =>
+          autre.setAttribute("aria-pressed", String(valeur === mode)));
+        afficherSegments();
+        mettreAJourExport();
+      });
+      controles.push({ id, bouton });
+      barre.appendChild(bouton);
+    });
+    controles.forEach(({ id, bouton }) =>
+      bouton.setAttribute("aria-pressed", String(id === mode)));
+    conteneur.appendChild(barre);
+    const note = document.createElement("p");
+    note.className = "field-help";
+    note.textContent = "La vue avant lemmatisation conserve les conjugaisons, mais le nettoyage initial peut avoir modifié la ponctuation. Le fichier corpus_original_importe.txt conserve le texte source sans transformation.";
+    conteneur.appendChild(note);
+  } else {
+    const note = document.createElement("p");
+    note.className = "field-help";
+    note.textContent = "Cette analyse antérieure ne conserve pas les segments avant lemmatisation. Une nouvelle CHD permettra de les afficher.";
+    conteneur.appendChild(note);
+  }
+  afficherSegments();
+  conteneur.appendChild(zoneSegments);
+  return conteneur;
+}
+
 function renderChdActionResult(result) {
   const action = String(result?.action || "");
   const term = String(result?.term || "").trim();
@@ -12079,36 +12210,46 @@ function renderChdActionResult(result) {
     const segments = classes.flatMap((entry) =>
       Array.isArray(entry?.segments) ? entry.segments.map((segment) => String(segment || "")) : []
     );
+    const filename = getSubcorpusFileName({ term, scope: "classes" });
     openTermResultDialog({
       kicker: "Segments dans les classes",
       title,
       meta,
-      contentNode: buildSegmentsByClassesContent(classes, term),
-      subcorpus: {
-        segments,
-        filename: getSubcorpusFileName({
-          term,
-          scope: "classes"
-        })
-      }
+      contentNode: construireVueSegmentsChd({
+        classes,
+        terme: term,
+        formesAssociees: result?.payload?.formesAssociees,
+        texteAvantLemmatisation: result?.payload?.texteAvantLemmatisation,
+        nomExport: filename
+      }),
+      subcorpus: { segments, filename }
     });
     return;
   }
 
   const segments = Array.isArray(result?.payload?.segments) ? result.payload.segments : [];
+  const filename = getSubcorpusFileName({
+    term,
+    classLabel: result?.payload?.classLabel || result?.classLabel || "",
+    scope: "classe"
+  });
   openTermResultDialog({
     kicker: "Segments trouvés",
     title,
     meta,
-    contentNode: buildSegmentsContent(segments, term),
-    subcorpus: {
-      segments,
-      filename: getSubcorpusFileName({
-        term,
+    contentNode: construireVueSegmentsChd({
+      classes: [{
         classLabel: result?.payload?.classLabel || result?.classLabel || "",
-        scope: "classe"
-      })
-    }
+        count: result?.payload?.count || segments.length,
+        segments,
+        details: result?.payload?.details || []
+      }],
+      terme: term,
+      formesAssociees: result?.payload?.formesAssociees,
+      texteAvantLemmatisation: result?.payload?.texteAvantLemmatisation,
+      nomExport: filename
+    }),
+    subcorpus: { segments, filename }
   });
 }
 
