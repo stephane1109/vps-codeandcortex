@@ -63,3 +63,16 @@ test("Importation : chaque option occupe une ligne dans Général et Nettoyage",
     assert.match(panneau, new RegExp('data-import-settings-panel="' + sousOnglet + '"'));
   }
 });
+
+test("Importation : trois indicateurs essentiels, nom et suivi du traitement", () => {
+  assert.match(panneauImport, /id="nomCorpusImporte"/);
+  assert.match(page, /id="importCorpusProgressPanel"/);
+  assert.match(page, /id="importCorpusProgressBar"/);
+  assert.match(script, /function afficherDialogueTraitementImport\(/);
+  assert.match(script, /"Nombre de segments de texte", resume\.n_segments/);
+  assert.match(script, /"Nombre d'occurrences", resume\.n_tokens/);
+  assert.match(script, /"Nombre de formes", resume\.n_formes/);
+  const bloc = script.slice(script.indexOf("const statistiques = ["), script.indexOf("statistiques.forEach"));
+  assert.equal((bloc.match(/\["Nombre /g) || []).length, 3);
+  assert.match(script, /if \(panneauAnnotation\?\.hidden\) return;/);
+});
