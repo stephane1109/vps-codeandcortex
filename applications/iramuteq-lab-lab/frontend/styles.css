@@ -4472,7 +4472,8 @@ code {
 }
 
 /* Résumé minimaliste du corpus et suivi du prétraitement en bas de l'écran. */
-#importCorpusProgressPanel[hidden] { display: none !important; }
+#importCorpusProgressPanel[hidden],
+#importCorpusProgressClose[hidden] { display: none !important; }
 #importCorpusProgressPanel {
   position: fixed;
   right: max(1rem, env(safe-area-inset-right));
