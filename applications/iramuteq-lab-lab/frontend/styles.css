@@ -4550,3 +4550,15 @@ code {
   font-weight: 650;
   color: var(--ink-soft);
 }
+
+/* Bouton principal de validation de l'importation, en rouge uniquement. */
+#validerImportCorpusBtn {
+  background: #9f1d20;
+  border-color: #9f1d20;
+  color: #fff;
+  box-shadow: 0 8px 20px rgba(159, 29, 32, 0.22);
+}
+#validerImportCorpusBtn:not(:disabled):hover {
+  background: #801619;
+  border-color: #801619;
+}
