@@ -54,3 +54,12 @@ test("Importation : les paramètres de classification double restent autonomes",
   assert.match(script, /En classification double, les unités RST sont reconstruites/);
   assert.match(script, /function openChdConfigDialog\(\)/);
 });
+
+test("Importation : chaque option occupe une ligne dans Général et Nettoyage", () => {
+  assert.match(css, /#parametresImportCorpus\\s+\\.fields-grid\\s*,/);
+  assert.match(css, /#parametresImportCorpus\\s+\\.fields-grid--compact\\s*,/);
+  assert.match(css, /#parametresImportCorpus\\s+\\.field-inline\\s*\\{\\s*grid-template-columns:\\s*minmax\\(0,\\s*1fr\\)/);
+  for (const sousOnglet of ["general", "nettoyage"]) {
+    assert.match(panneau, new RegExp('data-import-settings-panel="' + sousOnglet + '"'));
+  }
+});
