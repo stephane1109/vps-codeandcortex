@@ -735,6 +735,29 @@ calculer_limites_communes_afc <- function(afc_obj,
   .calculer_limites_trace_afc(x, y, points_classes$axes$has_second)
 }
 
+# Palette utilisée par les barres du dendrogramme CHD IRaMuTeQ.
+# L'identifiant de classe, et non son ordre d'affichage, détermine la couleur.
+.couleurs_classes_dendrogramme_afc <- function(noms_classes) {
+  noms <- as.character(noms_classes)
+  ids <- suppressWarnings(as.integer(sub(
+    "^Classe[[:space:]]+", "", trimws(noms), ignore.case = TRUE
+  )))
+  palette <- c(
+    "#f1261c", # classe 1 : rouge
+    "#64f041", # classe 2 : vert
+    "#66d8dd", # classe 3 : cyan
+    "#6d24e8", # classe 4 : violet
+    "#1225f5", # classe 5 : bleu
+    "#6f6f6f", # classe 6 : gris
+    "#ff9800", # classe 7 : orange
+    "#8bc34a"  # classe 8 : vert clair
+  )
+  couleurs <- rep("black", length(ids))
+  valides <- !is.na(ids) & is.finite(ids) & ids > 0L
+  couleurs[valides] <- palette[((ids[valides] - 1L) %% length(palette)) + 1L]
+  couleurs
+}
+
 # Tracé AFC des classes uniquement
 tracer_afc_classes_seules <- function(obj,
                                       axes = c(1, 2),
@@ -780,8 +803,9 @@ tracer_afc_classes_seules <- function(obj,
   )
   abline(h = 0, v = 0, col = "gray80")
 
-  points(x_c, y_c, pch = 19, cex = 1.3)
-  text(x_c, y_c, labels = rownames(rc), pos = label_pos, cex = cex_labels)
+  couleurs_classes <- .couleurs_classes_dendrogramme_afc(rownames(rc))
+  points(x_c, y_c, pch = 19, cex = 1.3, col = couleurs_classes)
+  text(x_c, y_c, labels = rownames(rc), pos = label_pos, cex = cex_labels, col = couleurs_classes)
 }
 
 # Tracé AFC classes + termes
