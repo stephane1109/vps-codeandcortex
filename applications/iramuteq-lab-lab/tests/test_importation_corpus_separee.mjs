@@ -186,3 +186,13 @@ test("Journal debug : les anciennes graphies sont normalisées sans altérer les
   assert.equal(fonction("/tmp/iramuteq-lite-data"), "/tmp/iramuteq-lite-data");
   assert.equal(fonction("iramuteq-lite-running-analysis"), "iramuteq-lite-running-analysis");
 });
+
+test("Importation : le bouton de validation est rouge et affiche Importer", () => {
+  assert.match(panneauImport, /id="validerImportCorpusBtn" class="primary-button" type="button">Importer<\/button>/);
+  assert.match(css, /#validerImportCorpusBtn\s*\{\s*background:\s*#9f1d20;/);
+  assert.match(css, /#validerImportCorpusBtn:not\(:disabled\):hover/);
+  assert.match(script, /validerImportCorpusBtn\.textContent = etatPreparationCorpus\.statut === "calcul"/);
+  assert.match(script, /\? "Importation en cours\.\.\."\s*:\s*"Importer"/);
+  assert.doesNotMatch(script, /"Valider de nouveau les paramètres"/);
+  assert.doesNotMatch(script, /"Valider et préparer le corpus"/);
+});
