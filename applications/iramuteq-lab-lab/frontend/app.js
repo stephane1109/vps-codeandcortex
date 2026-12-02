@@ -112,7 +112,6 @@ const importCorpusProgressMessage = document.getElementById("importCorpusProgres
 const importCorpusProgressBar = document.getElementById("importCorpusProgressBar");
 const importCorpusProgressValue = document.getElementById("importCorpusProgressValue");
 const importCorpusProgressClose = document.getElementById("importCorpusProgressClose");
-const relancerPreparationCorpusBtn = document.getElementById("relancerPreparationCorpusBtn");
 const validerImportCorpusBtn = document.getElementById("validerImportCorpusBtn");
 const statutValidationImport = document.getElementById("statutValidationImport");
 const analysisSummary = document.getElementById("analysisSummary");
@@ -15124,9 +15123,6 @@ function afficherSynthesePreparationCorpus() {
       ? "Importation en cours..."
       : "Importer";
   }
-  if (relancerPreparationCorpusBtn) {
-    relancerPreparationCorpusBtn.disabled = !appState.corpusText || appState.corpusLoading || etatPreparationCorpus.statut === "calcul";
-  }
   document.querySelectorAll("[data-preparation-corpus-dialog-summary]").forEach((element) => {
     if (!valide) {
       element.textContent = preparationCorpusStatus.textContent;
@@ -18087,12 +18083,6 @@ importCorpusProgressClose?.addEventListener("click", () => {
   afficherDialogueTraitementImport("masque", "");
 });
 validerImportCorpusBtn?.addEventListener("click", () => programmerPreparationCorpus(0));
-relancerPreparationCorpusBtn?.addEventListener("click", () => {
-  etatPreparationCorpus.signature = "";
-  etatPreparationCorpus.signaturePrete = "";
-  programmerPreparationCorpus(0);
-});
-
 document.addEventListener("change", (event) => {
   const cible = event.target;
   const nom = cible?.dataset?.sourceId || cible?.id || "";
