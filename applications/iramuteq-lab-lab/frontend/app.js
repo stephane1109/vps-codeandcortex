@@ -103,6 +103,8 @@ const closeDistanceLabbeBtn = document.getElementById("closeDistanceLabbeBtn");
 const logs = document.getElementById("logs");
 const corpusPreview = document.getElementById("corpusPreview");
 const preparationCorpusSummary = document.getElementById("preparationCorpusSummary");
+const preparationCorpusParametres = document.getElementById("preparationCorpusParametres");
+const preparationCorpusParametresContenu = document.getElementById("preparationCorpusParametresContenu");
 const preparationCorpusStatus = document.getElementById("preparationCorpusStatus");
 const nomCorpusImporte = document.getElementById("nomCorpusImporte");
 const importCorpusProgressPanel = document.getElementById("importCorpusProgressPanel");
@@ -14914,7 +14916,8 @@ const CHAMPS_PREPARATION_CORPUS = new Set([
 const etatPreparationCorpus = {
   revision: 0, signature: "", signaturePrete: "", synthese: null,
   cacheId: "", minuterie: null, statut: "vide",
-  horloge: null, debutHorloge: 0, masquageDialogue: null
+  horloge: null, debutHorloge: 0, masquageDialogue: null,
+  configurationEnCours: null, configurationValidee: null
 };
 
 function normaliserConfigurationImportCorpus(configuration) {
@@ -15001,6 +15004,64 @@ function afficherDialogueTraitementImport(etat, message, avancement = null) {
   }
 }
 
+
+function construireRecapitulatifParametresImport(configuration) {
+  // Afficher les réglages réellement validés, et non les choix modifiés depuis.
+  const ouiNon = (valeur) => valeur ? "oui" : "non";
+  const categorie = (valeurs) => Array.isArray(valeurs)
+    ? (valeurs.length ? valeurs.join(", ") : "aucune")
+    : String(valeurs || "aucune");
+  const modesSegmentation = {
+    iramuteq_3: "IRaMuTeQ 3.0 (ponctuation pondérée)",
+    ponctuation_prioritaire: "ponctuation prioritaire",
+    taille_fixe: "taille fixe"
+  };
+  const dictionnaires = {
+    lexique_fr: "français (IRaMuTeQ)",
+    lexique_en: "anglais (IRaMuTeQ)",
+    lexique_sp: "espagnol (IRaMuTeQ)",
+    lexique_it: "italien (IRaMuTeQ)"
+  };
+  const modeSegmentation = modesSegmentation[configuration.mode_segmentation]
+    || String(configuration.mode_segmentation || "non précisé");
+  const langueLexique = configuration.source_dictionnaire === "spacy"
+    ? `spaCy (${configuration.spacy_model || "modèle non précisé"})`
+    : dictionnaires[configuration.source_dictionnaire]
+      || String(configuration.source_dictionnaire || "non précisé");
+  const expressions = configuration.expression_utiliser_dictionnaire
+    ? `oui (${configuration.methode_dictionnaire_expressions === "aho_corasick"
+      ? "Aho-Corasick" : "méthode classique"})`
+    : "non";
+  const lignes = [
+    ["Segmentation",
+      `mode : ${modeSegmentation} ; taille : ${configuration.segment_size} ; fréquence minimale : ${configuration.min_docfreq}`],
+    ["Dictionnaire",
+      `langue/lexique : ${langueLexique} ; lemmatisation : ${ouiNon(configuration.lexique_utiliser_lemmes)} ; expressions : ${expressions} ; dictionnaire personnel : ${ouiNon(configuration.utiliser_add_expression)}`],
+    ["Nettoyage",
+      `caractères : ${ouiNon(configuration.nettoyage_caracteres)} ; ponctuation supprimée : ${ouiNon(configuration.supprimer_ponctuation)} ; chiffres supprimés : ${ouiNon(configuration.supprimer_chiffres)} ; élisions traitées : ${ouiNon(configuration.supprimer_apostrophes)} ; tirets remplacés : ${ouiNon(configuration.remplacer_tirets_espaces)} ; stopwords retirés : ${ouiNon(configuration.retirer_stopwords)}`],
+    ["Morphosyntaxe",
+      `filtrage : ${ouiNon(configuration.filtrage_morpho)} ; catégories actives : ${categorie(configuration.pos_lexique_a_conserver)} ; catégories supplémentaires : ${categorie(configuration.pos_lexique_supplementaires)}`],
+    ["Formes particulières",
+      `être → AUX : ${ouiNon(configuration.morpho_exclure_etre_verbe)} ; avoir → AUX : ${ouiNon(configuration.morpho_exclure_avoir_verbe)} ; verbes VER_SUP : ${ouiNon(configuration.morpho_forcer_verbes_sup)} ; formes inconnues (NR) conservées : ${ouiNon(configuration.morpho_conserver_hors_lexique)}`]
+  ];
+  return lignes;
+}
+
+function afficherRecapitulatifParametresImport(valide) {
+  if (!preparationCorpusParametres || !preparationCorpusParametresContenu) return;
+  const configuration = etatPreparationCorpus.configurationValidee;
+  preparationCorpusParametres.hidden = !valide || !configuration;
+  preparationCorpusParametresContenu.replaceChildren();
+  if (preparationCorpusParametres.hidden) return;
+  construireRecapitulatifParametresImport(configuration).forEach(([libelle, details]) => {
+    const ligne = document.createElement("p");
+    const titre = document.createElement("strong");
+    titre.textContent = `${libelle} : `;
+    ligne.append(titre, document.createTextNode(details));
+    preparationCorpusParametresContenu.appendChild(ligne);
+  });
+}
+
 function afficherSynthesePreparationCorpus() {
   if (!preparationCorpusSummary || !preparationCorpusStatus) return;
   if (nomCorpusImporte) {
@@ -15009,6 +15070,7 @@ function afficherSynthesePreparationCorpus() {
   clearContainer(preparationCorpusSummary);
   const resume = etatPreparationCorpus.synthese;
   const valide = etatPreparationCorpus.statut === "pret" && Boolean(resume);
+  afficherRecapitulatifParametresImport(valide);
   if (valide) {
     const grille = document.createElement("div");
     grille.className = "summary-grid";
@@ -15088,6 +15150,8 @@ function reinitialiserPreparationCorpus() {
   etatPreparationCorpus.signaturePrete = "";
   etatPreparationCorpus.synthese = null;
   etatPreparationCorpus.cacheId = "";
+  etatPreparationCorpus.configurationValidee = null;
+  etatPreparationCorpus.configurationEnCours = null;
   etatPreparationCorpus.statut = "vide";
   afficherDialogueTraitementImport("masque", "");
   afficherSynthesePreparationCorpus();
@@ -15102,6 +15166,8 @@ function invaliderImportationCorpus() {
   etatPreparationCorpus.signaturePrete = "";
   etatPreparationCorpus.cacheId = "";
   etatPreparationCorpus.synthese = null;
+  etatPreparationCorpus.configurationValidee = null;
+  etatPreparationCorpus.configurationEnCours = null;
   etatPreparationCorpus.statut = "a_valider";
   afficherDialogueTraitementImport("masque", "");
   afficherSynthesePreparationCorpus();
@@ -15122,6 +15188,7 @@ function programmerPreparationCorpus(delai = 0) {
   const signature = signaturePreparationLocale(configuration);
   if (signature === etatPreparationCorpus.signaturePrete && etatPreparationCorpus.synthese) {
     etatPreparationCorpus.statut = "pret";
+    etatPreparationCorpus.configurationValidee = configuration;
     afficherSynthesePreparationCorpus();
     afficherDialogueTraitementImport("termine",
       "Le corpus est déjà préparé. Aucun nouveau calcul n'a été lancé.", 100);
@@ -15132,6 +15199,8 @@ function programmerPreparationCorpus(delai = 0) {
   etatPreparationCorpus.signaturePrete = "";
   etatPreparationCorpus.cacheId = "";
   etatPreparationCorpus.synthese = null;
+  etatPreparationCorpus.configurationValidee = null;
+  etatPreparationCorpus.configurationEnCours = configuration;
   etatPreparationCorpus.statut = "calcul";
   afficherDialogueTraitementImport("calcul", "Initialisation de la préparation lexicale…");
   etatPreparationCorpus.revision += 1;
@@ -15149,6 +15218,8 @@ function terminerPreparationCorpus(revision, jobId, resume, depuisCache, debutTr
   etatPreparationCorpus.cacheId = jobId;
   etatPreparationCorpus.signaturePrete = etatPreparationCorpus.signature;
   etatPreparationCorpus.synthese = resume;
+  etatPreparationCorpus.configurationValidee = etatPreparationCorpus.configurationEnCours;
+  etatPreparationCorpus.configurationEnCours = null;
   etatPreparationCorpus.statut = "pret";
   afficherSynthesePreparationCorpus();
   const nom = appState.corpusFileName || "corpus";
