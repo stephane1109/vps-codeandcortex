@@ -4536,3 +4536,29 @@ code {
   display: block;
   margin: 1.25rem 0 1.5rem;
 }
+
+/* Récapitulatif compact des réglages appliqués au corpus. */
+.import-corpus-recap {
+  margin-top: 1.15rem;
+  padding-top: 0.9rem;
+  border-top: 1px solid var(--line);
+  max-width: 70rem;
+  color: var(--ink-soft);
+}
+.import-corpus-recap[hidden] { display: none !important; }
+.import-corpus-recap-title {
+  margin: 0 0 0.45rem;
+  font-size: 0.79rem;
+  font-weight: 650;
+  color: var(--ink);
+}
+.import-corpus-recap-content {
+  font-size: 0.76rem;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+.import-corpus-recap-content p { margin: 0.2rem 0; }
+.import-corpus-recap-content strong {
+  font-weight: 650;
+  color: var(--ink-soft);
+}
