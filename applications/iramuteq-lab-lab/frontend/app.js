@@ -104,6 +104,13 @@ const logs = document.getElementById("logs");
 const corpusPreview = document.getElementById("corpusPreview");
 const preparationCorpusSummary = document.getElementById("preparationCorpusSummary");
 const preparationCorpusStatus = document.getElementById("preparationCorpusStatus");
+const nomCorpusImporte = document.getElementById("nomCorpusImporte");
+const importCorpusProgressPanel = document.getElementById("importCorpusProgressPanel");
+const importCorpusProgressTitle = document.getElementById("importCorpusProgressTitle");
+const importCorpusProgressMessage = document.getElementById("importCorpusProgressMessage");
+const importCorpusProgressBar = document.getElementById("importCorpusProgressBar");
+const importCorpusProgressValue = document.getElementById("importCorpusProgressValue");
+const importCorpusProgressClose = document.getElementById("importCorpusProgressClose");
 const relancerPreparationCorpusBtn = document.getElementById("relancerPreparationCorpusBtn");
 const validerImportCorpusBtn = document.getElementById("validerImportCorpusBtn");
 const statutValidationImport = document.getElementById("statutValidationImport");
@@ -3498,6 +3505,7 @@ function activateTopTab(target) {
     panel.classList.toggle("is-active", isActive);
     panel.hidden = !isActive;
   });
+  if (target === "annotation_expressions") renderAnnotationPreview();
 }
 
 function activateChdSubTab(target) {
@@ -9882,6 +9890,9 @@ function renderAnnotationDictionaryTable() {
 
 function renderAnnotationPreview() {
   if (!annotationCorpusColored) return;
+  // Ne pas reconstruire plusieurs centaines de milliers de mots dans un onglet masqué.
+  const panneauAnnotation = document.querySelector('[data-panel="annotation_expressions"]');
+  if (panneauAnnotation?.hidden) return;
   const text = annotationCorpusText?.value ?? appState.corpusText ?? "";
 
   clearContainer(annotationCorpusColored);
@@ -14925,8 +14936,38 @@ function signaturePreparationLocale(configuration) {
   return JSON.stringify(champs);
 }
 
+function afficherDialogueTraitementImport(etat, message, avancement = null) {
+  // Montrer les étapes réellement signalées par le moteur, sans progression fictive.
+  if (!importCorpusProgressPanel) return;
+  if (etat === "masque") {
+    importCorpusProgressPanel.hidden = true;
+    return;
+  }
+  importCorpusProgressPanel.hidden = false;
+  importCorpusProgressPanel.dataset.state = etat;
+  if (importCorpusProgressTitle) {
+    importCorpusProgressTitle.textContent = etat === "termine" ? "Importation terminée"
+      : etat === "erreur" ? "Erreur d'importation" : "Importation du corpus";
+  }
+  if (importCorpusProgressMessage) importCorpusProgressMessage.textContent = message;
+  if (importCorpusProgressBar) {
+    if (Number.isFinite(avancement)) {
+      importCorpusProgressBar.value = Math.max(0, Math.min(100, avancement));
+    } else {
+      importCorpusProgressBar.removeAttribute("value");
+    }
+  }
+  if (importCorpusProgressValue) {
+    importCorpusProgressValue.textContent = Number.isFinite(avancement)
+      ? `${Math.round(avancement)} %` : "Traitement en cours";
+  }
+}
+
 function afficherSynthesePreparationCorpus() {
   if (!preparationCorpusSummary || !preparationCorpusStatus) return;
+  if (nomCorpusImporte) {
+    nomCorpusImporte.textContent = appState.corpusFileName || "Aucun corpus sélectionné";
+  }
   clearContainer(preparationCorpusSummary);
   const resume = etatPreparationCorpus.synthese;
   const valide = etatPreparationCorpus.statut === "pret" && Boolean(resume);
@@ -14936,10 +14977,7 @@ function afficherSynthesePreparationCorpus() {
     const statistiques = [
       ["Nombre de segments de texte", resume.n_segments],
       ["Nombre d'occurrences", resume.n_tokens],
-      ["Nombre de formes", resume.n_formes],
-      ["Nombre d'hapax", resume.n_hapax],
-      ["Nombre de formes actives", resume.n_formes_actives],
-      ["Nombre de formes retenues CHD", resume.n_formes_chd]
+      ["Nombre de formes", resume.n_formes]
     ];
     statistiques.forEach(([libelle, valeur]) => {
       const carte = document.createElement("article");
@@ -14954,7 +14992,7 @@ function afficherSynthesePreparationCorpus() {
       grille.appendChild(carte);
     });
     preparationCorpusSummary.appendChild(grille);
-    preparationCorpusStatus.textContent = "Préparation terminée. Ces effectifs correspondent aux paramètres de traitement actuellement sélectionnés.";
+    preparationCorpusStatus.textContent = "Statistiques générales calculées avant la classification CHD.";
   } else {
     preparationCorpusStatus.textContent = etatPreparationCorpus.statut === "calcul"
       ? "Préparation lexicale en cours : segmentation, dictionnaire et comptages avant la CHD..."
@@ -15012,6 +15050,7 @@ function reinitialiserPreparationCorpus() {
   etatPreparationCorpus.synthese = null;
   etatPreparationCorpus.cacheId = "";
   etatPreparationCorpus.statut = "vide";
+  afficherDialogueTraitementImport("masque", "");
   afficherSynthesePreparationCorpus();
 }
 
@@ -15025,6 +15064,7 @@ function invaliderImportationCorpus() {
   etatPreparationCorpus.cacheId = "";
   etatPreparationCorpus.synthese = null;
   etatPreparationCorpus.statut = "a_valider";
+  afficherDialogueTraitementImport("masque", "");
   afficherSynthesePreparationCorpus();
 }
 
@@ -15036,12 +15076,15 @@ function programmerPreparationCorpus(delai = 0) {
   } catch (error) {
     etatPreparationCorpus.statut = "erreur";
     etatPreparationCorpus.message = `Configuration incomplète : ${error.message}`;
+    afficherDialogueTraitementImport("erreur", etatPreparationCorpus.message);
     afficherSynthesePreparationCorpus();
     return;
   }
   const signature = signaturePreparationLocale(configuration);
   if (signature === etatPreparationCorpus.signaturePrete && etatPreparationCorpus.synthese) {
     etatPreparationCorpus.statut = "pret";
+    afficherDialogueTraitementImport("termine",
+      `Corpus préparé : ${appState.corpusFileName || "corpus"}. Traitement achevé en ${((performance.now() - debutTraitement) / 1000).toFixed(1)} s.`, 100);
     afficherSynthesePreparationCorpus();
     return;
   }
@@ -15051,6 +15094,7 @@ function programmerPreparationCorpus(delai = 0) {
   etatPreparationCorpus.cacheId = "";
   etatPreparationCorpus.synthese = null;
   etatPreparationCorpus.statut = "calcul";
+  afficherDialogueTraitementImport("calcul", "Initialisation de la préparation lexicale…");
   etatPreparationCorpus.revision += 1;
   const revision = etatPreparationCorpus.revision;
   if (etatPreparationCorpus.minuterie) clearTimeout(etatPreparationCorpus.minuterie);
@@ -15066,6 +15110,7 @@ async function lancerPreparationCorpus(revision, configuration) {
   if (!invoquer) {
     etatPreparationCorpus.statut = "erreur";
     etatPreparationCorpus.message = "Le moteur R n'est pas accessible pour cette préparation.";
+    afficherDialogueTraitementImport("erreur", etatPreparationCorpus.message);
     afficherSynthesePreparationCorpus();
     return;
   }
@@ -15078,14 +15123,21 @@ async function lancerPreparationCorpus(revision, configuration) {
     if (revision !== etatPreparationCorpus.revision) return;
     const jobId = String(session?.jobId || "");
     if (!jobId) throw new Error("Identifiant de préparation absent.");
+    if (session?.reused === "completed") {
+      afficherDialogueTraitementImport("calcul", "Préparation antérieure retrouvée : récupération des résultats…");
+    }
+    const debutTraitement = performance.now();
     let statut;
     do {
       await waitMs(1500);
       if (revision !== etatPreparationCorpus.revision) return;
       statut = await invoquer("read_corpus_preparation_status", { jobId });
       if (revision !== etatPreparationCorpus.revision) return;
-      if (statut && !statut.completed && statut.message) {
-        preparationCorpusStatus.textContent = statut.message;
+      if (statut && !statut.completed) {
+        const messageEtape = statut.message || "Préparation du corpus en cours…";
+        preparationCorpusStatus.textContent = messageEtape;
+        afficherDialogueTraitementImport("calcul", messageEtape,
+          Number.isFinite(Number(statut.progress)) ? Number(statut.progress) : null);
       }
     } while (statut && !statut.completed);
     if (!statut?.success || !statut.summary) {
@@ -15107,6 +15159,7 @@ async function lancerPreparationCorpus(revision, configuration) {
     }
     etatPreparationCorpus.statut = "erreur";
     etatPreparationCorpus.message = `Préparation impossible : ${message}`;
+    afficherDialogueTraitementImport("erreur", etatPreparationCorpus.message);
     afficherSynthesePreparationCorpus();
   }
 }
@@ -17900,6 +17953,9 @@ annotationDownloadCsvBtn?.addEventListener("click", async () => {
 });
 
 // Réactualiser seulement si une option agit sur le prétraitement, pas sur k ou mincl.
+importCorpusProgressClose?.addEventListener("click", () => {
+  afficherDialogueTraitementImport("masque", "");
+});
 validerImportCorpusBtn?.addEventListener("click", () => programmerPreparationCorpus(0));
 relancerPreparationCorpusBtn?.addEventListener("click", () => {
   etatPreparationCorpus.signature = "";
@@ -17967,6 +18023,7 @@ corpusFileInput.addEventListener("change", async () => {
   reinitialiserPreparationCorpus();
   appState.corpusLoading = true;
   appState.corpusFileName = selectedFile.name;
+  afficherDialogueTraitementImport("lecture", `Lecture du fichier ${selectedFile.name}…`);
   appState.corpusText = "";
   appState.afcStarredVariablesChoices = [];
   appState.corpusStarredDocs = [];
@@ -17982,10 +18039,13 @@ corpusFileInput.addEventListener("change", async () => {
   if (!loaded) {
     fileInfo.textContent = `Fichier illisible : ${selectedFile.name}`;
     synchroniserNomFichierCorpus();
+    afficherDialogueTraitementImport("erreur", `Lecture impossible : ${selectedFile.name}.`);
     return;
   }
   fileInfo.textContent = `Fichier: ${selectedFile.name} (${getFileSizeLabel(selectedFile)})`;
   synchroniserNomFichierCorpus();
+  afficherDialogueTraitementImport("termine",
+    "Lecture du fichier terminée. Validez les paramètres pour lancer les statistiques.", 100);
   if (annotationCorpusText) {
     annotationCorpusText.value = appState.corpusText;
   }
