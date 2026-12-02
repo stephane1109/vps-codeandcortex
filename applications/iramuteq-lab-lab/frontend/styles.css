@@ -4436,34 +4436,16 @@ code {
 }
 
 
-/* Paramètres d'importation du corpus séparés de la boîte de dialogue CHD. */
-.import-corpus-nav {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 0.65rem;
-  margin: 0.8rem 0 1.1rem;
-}
-
-.import-corpus-nav .secondary-button.is-active {
-  color: #fff;
-  border-color: var(--accent);
-  background: var(--accent);
-}
-
-.import-corpus-settings-panel {
+/* Tous les paramètres d'importation restent dans un panneau unique, vertical. */
+#parametresImportCorpus {
   min-width: 0;
 }
 
-/* Une seule option par ligne dans les sous-onglets Général et Nettoyage. */
+
 #parametresImportCorpus .fields-grid,
 #parametresImportCorpus .fields-grid--compact,
 #parametresImportCorpus .field-inline {
   grid-template-columns: minmax(0, 1fr);
-}
-
-.import-corpus-settings-panel[hidden] {
-  display: none !important;
 }
 
 #importCorpusTabFileInfo,
