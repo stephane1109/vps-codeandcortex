@@ -1,7 +1,7 @@
 # Indexation Aho-Corasick des expressions et substitutions selon les règles natives.
 # La CHD, les dictionnaires et le traitement classique ne sont pas modifiés.
 
-appliquer_dictionnaire_expressions_aho <- function(textes, expressions_df, script_python, appliquer_natif) {
+appliquer_dictionnaire_expressions_aho <- function(textes, expressions_df, script_python, appliquer_natif, traitement_historique = FALSE) {
   if (!is.function(appliquer_natif)) {
     stop("Aho-Corasick : fonction de substitution native indisponible.")
   }
@@ -20,9 +20,14 @@ appliquer_dictionnaire_expressions_aho <- function(textes, expressions_df, scrip
     stop("Aho-Corasick : le package jsonlite est requis.")
   }
 
-  # Reprendre strictement le même ordre que la fonction de substitution classique.
+  # En français, reprendre le tri lexicographique décroissant du logiciel IRaMuTeQ 3.0.
+  # L’ordre par longueur des autres langues reste inchangé.
   dic <- expressions_df
-  ord <- order(nchar(dic$dic_mot), decreasing = TRUE)
+  ord <- if (isTRUE(traitement_historique)) {
+    order(enc2utf8(as.character(dic$dic_mot)), decreasing = TRUE, method = "radix")
+  } else {
+    order(nchar(dic$dic_mot), decreasing = TRUE)
+  }
   dic <- dic[ord, , drop = FALSE]
 
   # Appliquer sur tous les documents la normalisation initiale du moteur classique.
@@ -114,10 +119,15 @@ appliquer_dictionnaire_expressions_aho <- function(textes, expressions_df, scrip
     if (length(indices_a_verifier)) {
       motif <- dic$dic_mot[[i]]
       remplacement <- dic$dic_norm[[i]]
-      motif_echappe <- construire_motif_regex_expression(motif)
-      regex <- paste0("(?i)(?<![[:alnum:]_])", motif_echappe, "(?![[:alnum:]_])")
       textes_a_verifier <- textes_sortie[indices_a_verifier]
-      matches <- gregexpr(regex, textes_a_verifier, perl = TRUE)
+      if (isTRUE(traitement_historique)) {
+        # Index Aho pour les candidats, mais remplacement littéral historique en R.
+        matches <- gregexpr(motif, textes_a_verifier, fixed = TRUE)
+      } else {
+        motif_echappe <- construire_motif_regex_expression(motif)
+        regex <- paste0("(?i)(?<![[:alnum:]_])", motif_echappe, "(?![[:alnum:]_])")
+        matches <- gregexpr(regex, textes_a_verifier, perl = TRUE)
+      }
       captures <- regmatches(textes_a_verifier, matches)
       captures_count <- sum(lengths(captures), na.rm = TRUE)
 
