@@ -13577,9 +13577,10 @@ function renderZipfChart(summary) {
     return;
   }
 
-  const width = 1000;
-  const height = 1000;
-  const padding = 84;
+  // Dimensions réelles et fixes du tracé SVG dans l'application.
+  const width = 600;
+  const height = 600;
+  const padding = 65;
   const points = zipf
     .map((item) => ({
       x: Number(item.log_rang),
