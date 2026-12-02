@@ -14,11 +14,10 @@ let simiCytoscapeRuntimePromise = null;
 let activeSimiCytoscape = null;
 
 const corpusFileInput = document.getElementById("corpusFile");
-const importCorpusBtn = document.getElementById("importCorpusBtn");
 const importCorpusTabBtn = document.getElementById("importCorpusTabBtn");
 const importCorpusTabFileInfo = document.getElementById("importCorpusTabFileInfo");
 const downloadResultsBtn = document.getElementById("downloadResultsBtn");
-const fileInfo = document.getElementById("fileInfo");
+const fileInfo = importCorpusTabFileInfo;
 const downloadResultsStatus = document.getElementById("downloadResultsStatus");
 const analysisHistory = document.getElementById("analysisHistory");
 const purgeAnalysisHistoryBtn = document.getElementById("purgeAnalysisHistoryBtn");
@@ -17434,12 +17433,7 @@ function ouvrirImportationCorpus() {
   corpusFileInput.click();
 }
 
-importCorpusBtn.addEventListener("click", ouvrirImportationCorpus);
 importCorpusTabBtn?.addEventListener("click", ouvrirImportationCorpus);
-
-function synchroniserNomFichierCorpus() {
-  if (importCorpusTabFileInfo) importCorpusTabFileInfo.textContent = fileInfo.textContent;
-}
 
 annotationImportBtn?.addEventListener("click", () => {
   annotationImportCsv?.click();
@@ -18122,8 +18116,7 @@ corpusFileInput.addEventListener("change", async () => {
     appState.corpusStarredModalitiesByVariable = {};
     resetSimiTermsState();
     fileInfo.textContent = "Aucun fichier sélectionné.";
-    synchroniserNomFichierCorpus();
-    setSidebarRuntimeStatus("");
+      setSidebarRuntimeStatus("");
     corpusPreview.textContent = "Importez un fichier texte pour afficher un extrait ici.";
     if (annotationCorpusText) annotationCorpusText.value = "";
     renderAnnotationPreview();
@@ -18145,7 +18138,6 @@ corpusFileInput.addEventListener("change", async () => {
   appState.corpusStarredModalitiesByVariable = {};
   corpusPreview.textContent = "Lecture du nouveau corpus...";
   fileInfo.textContent = `Lecture du fichier : ${selectedFile.name} (${getFileSizeLabel(selectedFile)})`;
-  synchroniserNomFichierCorpus();
   setSidebarRuntimeStatus("");
   if (annotationCorpusText) annotationCorpusText.value = "";
   const loaded = await loadCorpusPreview(selectedFile, loadToken);
@@ -18153,12 +18145,10 @@ corpusFileInput.addEventListener("change", async () => {
   appState.corpusLoading = false;
   if (!loaded) {
     fileInfo.textContent = `Fichier illisible : ${selectedFile.name}`;
-    synchroniserNomFichierCorpus();
-    afficherDialogueTraitementImport("erreur", `Lecture impossible : ${selectedFile.name}.`);
+      afficherDialogueTraitementImport("erreur", `Lecture impossible : ${selectedFile.name}.`);
     return;
   }
   fileInfo.textContent = `Fichier: ${selectedFile.name} (${getFileSizeLabel(selectedFile)})`;
-  synchroniserNomFichierCorpus();
   afficherDialogueTraitementImport("termine",
     "Lecture du fichier terminée. Validez les paramètres pour lancer les statistiques.", 100);
   if (annotationCorpusText) {
