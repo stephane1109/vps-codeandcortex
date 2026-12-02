@@ -14913,7 +14913,8 @@ const CHAMPS_PREPARATION_CORPUS = new Set([
 ]);
 const etatPreparationCorpus = {
   revision: 0, signature: "", signaturePrete: "", synthese: null,
-  cacheId: "", minuterie: null, statut: "vide"
+  cacheId: "", minuterie: null, statut: "vide",
+  horloge: null, debutHorloge: 0
 };
 
 function normaliserConfigurationImportCorpus(configuration) {
@@ -14941,10 +14942,30 @@ function afficherDialogueTraitementImport(etat, message, avancement = null) {
   if (!importCorpusProgressPanel) return;
   if (etat === "masque") {
     importCorpusProgressPanel.hidden = true;
+    if (etatPreparationCorpus.horloge) clearInterval(etatPreparationCorpus.horloge);
+    etatPreparationCorpus.horloge = null;
+    etatPreparationCorpus.debutHorloge = 0;
     return;
+  }
+  const traitementEnCours = etat === "calcul" || etat === "lecture";
+  if (traitementEnCours && !etatPreparationCorpus.debutHorloge) {
+    etatPreparationCorpus.debutHorloge = performance.now();
+    etatPreparationCorpus.horloge = setInterval(() => {
+      if (!importCorpusProgressPanel.hidden && importCorpusProgressValue) {
+        const secondes = Math.round((performance.now() - etatPreparationCorpus.debutHorloge) / 1000);
+        const valeur = importCorpusProgressValue.dataset.avancement || "Traitement en cours";
+        importCorpusProgressValue.textContent = `${valeur} · ${secondes} s écoulées`;
+      }
+    }, 1000);
+  }
+  if (!traitementEnCours && etatPreparationCorpus.horloge) {
+    clearInterval(etatPreparationCorpus.horloge);
+    etatPreparationCorpus.horloge = null;
+    etatPreparationCorpus.debutHorloge = 0;
   }
   importCorpusProgressPanel.hidden = false;
   importCorpusProgressPanel.dataset.state = etat;
+  if (importCorpusProgressClose) importCorpusProgressClose.hidden = traitementEnCours;
   if (importCorpusProgressTitle) {
     importCorpusProgressTitle.textContent = etat === "termine" ? "Importation terminée"
       : etat === "erreur" ? "Erreur d'importation" : "Importation du corpus";
@@ -14958,8 +14979,13 @@ function afficherDialogueTraitementImport(etat, message, avancement = null) {
     }
   }
   if (importCorpusProgressValue) {
-    importCorpusProgressValue.textContent = Number.isFinite(avancement)
+    const libelleAvancement = Number.isFinite(avancement)
       ? `${Math.round(avancement)} %` : "Traitement en cours";
+    importCorpusProgressValue.dataset.avancement = libelleAvancement;
+    const secondes = etatPreparationCorpus.debutHorloge
+      ? Math.round((performance.now() - etatPreparationCorpus.debutHorloge) / 1000) : null;
+    importCorpusProgressValue.textContent = secondes === null
+      ? libelleAvancement : `${libelleAvancement} · ${secondes} s écoulées`;
   }
 }
 
@@ -15129,7 +15155,8 @@ async function lancerPreparationCorpus(revision, configuration) {
     const debutTraitement = performance.now();
     let statut;
     do {
-      await waitMs(1500);
+      // Interroger immédiatement : un corpus déjà préparé répond sans nouveau calcul.
+      if (statut) await waitMs(1500);
       if (revision !== etatPreparationCorpus.revision) return;
       statut = await invoquer("read_corpus_preparation_status", { jobId });
       if (revision !== etatPreparationCorpus.revision) return;
