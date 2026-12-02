@@ -141,3 +141,17 @@ test("Importation : récapitulatif discret des paramètres réellement validés"
     assert.ok(bloc.includes(`configuration.${parametre}`), `Paramètre absent du récapitulatif : ${parametre}`);
   }
 });
+
+test("Importation : aucun doublon de sélection de corpus dans la colonne latérale", () => {
+  const colonneLaterale = page.slice(page.indexOf('<aside class="sidebar">'), page.indexOf('<main class="content">'));
+  assert.doesNotMatch(colonneLaterale, /id="importCorpusBtn"/);
+  assert.doesNotMatch(colonneLaterale, /id="corpusFile"/);
+  assert.doesNotMatch(colonneLaterale, /id="fileInfo"/);
+  assert.match(panneauImport, /id="importCorpusTabBtn"/);
+  assert.match(panneauImport, /id="corpusFile" type="file"/);
+  assert.match(panneauImport, /id="importCorpusTabFileInfo"/);
+  assert.match(script, /const fileInfo = importCorpusTabFileInfo;/);
+  assert.match(script, /importCorpusTabBtn\?\.addEventListener\("click", ouvrirImportationCorpus\)/);
+  assert.doesNotMatch(script, /importCorpusBtn\.addEventListener/);
+  assert.doesNotMatch(script, /synchroniserNomFichierCorpus\(/);
+});
