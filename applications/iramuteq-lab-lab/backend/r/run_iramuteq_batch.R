@@ -98,6 +98,13 @@ run_batch <- function() {
   chronometre$terminer("importation")
   log_info(paste0("Nombre de documents importés : ", quanteda::ndoc(corpus_importe)), progress = 10)
   log_info(sprintf("Durée importation : %.2f s.", proc.time()[["elapsed"]] - t_import), progress = 10)
+  # Préserver une copie exacte du fichier importé, avant tout nettoyage ou
+  # découpage. Elle permet de consulter les formulations authentiques.
+  chemin_corpus_original <- file.path(output_dir, "corpus_original_importe.txt")
+  if (!file.copy(input_path, chemin_corpus_original, overwrite = TRUE)) {
+    stop("Impossible de conserver une copie du corpus original importé.")
+  }
+  artifacts$corpus_original_importe <- relative_to_output(chemin_corpus_original)
 
   classif_mode <- scalar_chr(config$iramuteq_classif_mode, "simple")
   if (!classif_mode %in% c("simple", "double")) classif_mode <- "simple"
@@ -831,18 +838,53 @@ run_batch <- function() {
     artifacts$stats_par_classe <- relative_to_output(stats_file)
     chronometre$terminer("statistiques_chd")
 
-    segments_vec <- as.character(filtered_corpus_ok)
+    # Reproduire le stockage des UCE d'IRaMuTeQ : les segments affichés
+    # conservent leurs flexions. La version lemmatisée reste indexée par
+    # le même identifiant pour les recherches et les calculs.
     ids_segments <- as.character(quanteda::docnames(filtered_corpus_ok))
+    segments_vec <- as.character(filtered_corpus_ok)
     names(segments_vec) <- ids_segments
+    segments_analyse <- segments_vec
     idx_chd <- match(ids_segments, names(textes_indexation))
     ok_chd <- !is.na(idx_chd)
     if (any(ok_chd)) {
-      segments_vec[ok_chd] <- as.character(textes_indexation[idx_chd[ok_chd]])
+      segments_analyse[ok_chd] <- as.character(textes_indexation[idx_chd[ok_chd]])
     }
     segments_by_class <- split(segments_vec, classes_ok)
+    segments_analyses_by_class <- split(segments_analyse, classes_ok)
     segments_file <- file.path(output_dir, "segments_par_classe.txt")
     writeLines(unlist(lapply(names(segments_by_class), function(cl) c(paste0("Classe ", cl, ":"), unname(segments_by_class[[cl]]), ""))), segments_file)
     artifacts$segments_par_classe <- relative_to_output(segments_file)
+
+    fichier_segments_analyse <- file.path(output_dir, "segments_analyses_par_classe.txt")
+    writeLines(unlist(lapply(names(segments_analyses_by_class), function(cl) c(paste0("Classe ", cl, ":"), unname(segments_analyses_by_class[[cl]]), ""))), fichier_segments_analyse)
+    artifacts$segments_analyses_par_classe <- relative_to_output(fichier_segments_analyse)
+
+    # La table d'alignement n'altère ni la matrice DFM ni les classes.
+    # Elle conserve un lien vers le document du fichier source inchangé.
+    variables_segments <- quanteda::docvars(filtered_corpus_ok)
+    documents_source <- if ("segment_source" %in% names(variables_segments)) {
+      as.character(variables_segments$segment_source)
+    } else {
+      rep("", length(ids_segments))
+    }
+    documents_source[is.na(documents_source)] <- ""
+    table_segments_sources <- data.frame(
+      segment_id = ids_segments,
+      document_source = documents_source,
+      classe = as.character(classes_ok),
+      texte_avant_lemmatisation = unname(segments_vec),
+      texte_analyse = unname(segments_analyse),
+      stringsAsFactors = FALSE
+    )
+    fichier_correspondance <- file.path(output_dir, "correspondance_segments_chd.csv")
+    utils::write.csv(table_segments_sources, fichier_correspondance, row.names = FALSE, fileEncoding = "UTF-8")
+    artifacts$correspondance_segments_chd <- relative_to_output(fichier_correspondance)
+
+    dossier_interne <- file.path(output_dir, ".internal")
+    dir.create(dossier_interne, showWarnings = FALSE, recursive = TRUE)
+    saveRDS(table_segments_sources, file.path(dossier_interne, "segments_sources_chd.rds"), compress = "gzip")
+    log_info("Segments CHD : textes avant lemmatisation, textes analysés et correspondance avec le corpus original conservés.")
 
     dendrogram_width <- clamp_int(
       scalar_int(config$chd_dendrogram_width_px, 1400L, 1200L),
