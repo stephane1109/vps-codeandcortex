@@ -70,15 +70,31 @@ segment_contains_term <- function(segment, term) {
 # conservées avant lemmatisation. Les anciens exports restent compatibles.
 lire_table_segments_chd <- function(dossier_resultats, chemin_segments) {
   fichier <- file.path(dossier_resultats, ".internal", "segments_sources_chd.rds")
-  if (file.exists(fichier)) {
-    table <- tryCatch(readRDS(fichier), error = function(erreur) NULL)
-    colonnes <- c("segment_id", "classe", "texte_avant_lemmatisation",
-                  "texte_analyse", "document_source")
-    if (is.data.frame(table) && all(colonnes %in% names(table))) {
-      table$classe <- vapply(table$classe, normalize_class_value, character(1))
-      attr(table, "vue_originale") <- TRUE
-      return(table)
+  table <- if (file.exists(fichier)) {
+    tryCatch(readRDS(fichier), error = function(erreur) NULL)
+  } else {
+    NULL
+  }
+  colonnes <- c("segment_id", "classe", "texte_avant_lemmatisation",
+                "texte_analyse", "document_source")
+  if (!is.data.frame(table) || !all(colonnes %in% names(table))) {
+    # Le CSV est inclus dans les archives téléchargées, à la différence
+    # de l'index RDS interne. Sa lecture rétablit les mêmes recherches.
+    fichier_csv <- file.path(dossier_resultats, "correspondance_segments_chd.csv")
+    if (file.exists(fichier_csv)) {
+      table <- tryCatch(
+        utils::read.csv(fichier_csv, stringsAsFactors = FALSE,
+                        fileEncoding = "UTF-8", check.names = FALSE),
+        error = function(erreur) NULL
+      )
     }
+  }
+  if (is.data.frame(table) && all(colonnes %in% names(table))) {
+    table$classe <- vapply(table$classe, normalize_class_value, character(1))
+    attr(table, "vue_originale") <- TRUE
+    return(table)
+  }
+  if (file.exists(fichier)) {
     log_info("Index des segments incomplet : lecture de l'ancien export.")
   }
 
