@@ -11968,11 +11968,62 @@ function buildChi2Content(payload) {
   return wrapper;
 }
 
+function construireTableauFormesAssociees(payload) {
+  const conteneur = document.createElement("div");
+  const tableau = document.createElement("table");
+  tableau.className = "results-table";
+  const entete = document.createElement("thead");
+  const ligneEntete = document.createElement("tr");
+  ["Forme avant lemmatisation", "Occurrences dans la classe", "Occurrences dans les classes"].forEach((libelle) => {
+    const cellule = document.createElement("th");
+    cellule.textContent = libelle;
+    ligneEntete.appendChild(cellule);
+  });
+  entete.appendChild(ligneEntete);
+  tableau.appendChild(entete);
+  const corps = document.createElement("tbody");
+  (Array.isArray(payload?.formes) ? payload.formes : []).forEach((entree) => {
+    const ligne = document.createElement("tr");
+    [entree.forme, entree.classe, entree.total].forEach((valeur) => {
+      const cellule = document.createElement("td");
+      cellule.textContent = typeof valeur === "number"
+        ? new Intl.NumberFormat("fr-FR").format(valeur)
+        : String(valeur ?? "");
+      ligne.appendChild(cellule);
+    });
+    corps.appendChild(ligne);
+  });
+  const total = document.createElement("tr");
+  ["Total", payload?.totalClasse ?? 0, payload?.totalClasses ?? 0].forEach((valeur) => {
+    const cellule = document.createElement("td");
+    const fort = document.createElement("strong");
+    fort.textContent = typeof valeur === "number"
+      ? new Intl.NumberFormat("fr-FR").format(valeur)
+      : String(valeur);
+    cellule.appendChild(fort);
+    total.appendChild(cellule);
+  });
+  corps.appendChild(total);
+  tableau.appendChild(corps);
+  conteneur.appendChild(tableau);
+  return conteneur;
+}
+
 function renderChdActionResult(result) {
   const action = String(result?.action || "");
   const term = String(result?.term || "").trim();
   const title = result?.title || "Action CHD";
   const meta = result?.meta || "";
+
+  if (action === "formes-associees") {
+    openTermResultDialog({
+      kicker: "Formes associées",
+      title,
+      meta,
+      contentNode: construireTableauFormesAssociees(result.payload || {})
+    });
+    return;
+  }
 
   if (action === "chi2-class") {
     openTermResultDialog({
@@ -12067,14 +12118,15 @@ function openChdTermContextMenu({ event, term, classLabel }) {
 // Ouvrir la fenêtre avant le travail sur le corpus pour rendre l'attente visible.
 function afficherAttenteActionChd(action, selection) {
   const rechercheSegments = action === "segments-class" || action === "segments-all-classes";
+  const rechercheFormes = action === "formes-associees";
   const forme = String(selection?.term || "").trim();
   const classe = normalizeClassValue(selection?.classLabel || "");
 
   if (termSegmentsKicker) {
-    termSegmentsKicker.textContent = rechercheSegments ? "Recherche de segments" : "Calcul CHD";
+    termSegmentsKicker.textContent = rechercheFormes ? "Formes associées" : (rechercheSegments ? "Recherche de segments" : "Calcul CHD");
   }
   if (termSegmentsTitle) {
-    termSegmentsTitle.textContent = action === "segments-all-classes"
+    termSegmentsTitle.textContent = rechercheFormes ? `Formes associées — ${forme}` : action === "segments-all-classes"
       ? `Forme : ${forme} — toutes les classes`
       : `Classe ${classe} — forme : ${forme}`;
   }
@@ -12087,7 +12139,7 @@ function afficherAttenteActionChd(action, selection) {
   termSegmentsList?.replaceChildren();
 
   if (termSegmentsLoadingLabel) {
-    termSegmentsLoadingLabel.textContent = rechercheSegments
+    termSegmentsLoadingLabel.textContent = rechercheFormes ? "Chargement des formes associées…" : rechercheSegments
       ? "Chargement des segments…"
       : "Chargement des résultats…";
   }
