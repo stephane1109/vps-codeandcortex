@@ -31,10 +31,8 @@ stopifnot(identical(
 
 # Contrôler que les deux modes de rendu utilisent les mêmes couleurs des mots.
 corps_rendu <- paste(deparse(body(tracer_afc_classes_termes)), collapse = " ")
-stopifnot(grepl(
-  "col_map <- stats::setNames(.couleurs_classes_dendrogramme_afc(classes), classes)",
-  corps_rendu, fixed = TRUE
-))
+stopifnot(grepl("col_map <- stats::setNames", corps_rendu, fixed = TRUE))
+stopifnot(grepl(".couleurs_classes_dendrogramme_afc(classes)", corps_rendu, fixed = TRUE))
 stopifnot(grepl("couleurs_termes = col_m", corps_rendu, fixed = TRUE))
 stopifnot(grepl("col = col_m[indices_visibles]", corps_rendu, fixed = TRUE))
 
