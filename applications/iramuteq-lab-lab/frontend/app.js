@@ -15,6 +15,8 @@ let activeSimiCytoscape = null;
 
 const corpusFileInput = document.getElementById("corpusFile");
 const importCorpusBtn = document.getElementById("importCorpusBtn");
+const importCorpusTabBtn = document.getElementById("importCorpusTabBtn");
+const importCorpusTabFileInfo = document.getElementById("importCorpusTabFileInfo");
 const downloadResultsBtn = document.getElementById("downloadResultsBtn");
 const fileInfo = document.getElementById("fileInfo");
 const downloadResultsStatus = document.getElementById("downloadResultsStatus");
@@ -15256,8 +15258,9 @@ function openChdConfigDialog() {
   }
 
   try {
+    // La segmentation, le dictionnaire et le nettoyage sont réglés uniquement
+    // dans l'onglet « Importer le corpus ». La CHD conserve ses propres options.
     populateConfigDialog(chdConfigDialogContent, chdConfigSourceCards, "__dialog");
-    renderMorphoPickers(chdConfigDialogContent);
     renderAfcStarredVariablesPickers(chdConfigDialogContent);
     renderClassesModeCards(chdConfigDialogContent);
     renderClassificationModeCards(chdConfigDialogContent);
@@ -17181,10 +17184,18 @@ window.addEventListener("resize", () => {
   applyAfcTermsZoom();
 });
 
-importCorpusBtn.addEventListener("click", () => {
+function ouvrirImportationCorpus() {
+  activateTopTab("corpus");
   corpusFileInput.value = "";
   corpusFileInput.click();
-});
+}
+
+importCorpusBtn.addEventListener("click", ouvrirImportationCorpus);
+importCorpusTabBtn?.addEventListener("click", ouvrirImportationCorpus);
+
+function synchroniserNomFichierCorpus() {
+  if (importCorpusTabFileInfo) importCorpusTabFileInfo.textContent = fileInfo.textContent;
+}
 
 annotationImportBtn?.addEventListener("click", () => {
   annotationImportCsv?.click();
@@ -17862,6 +17873,7 @@ corpusFileInput.addEventListener("change", async () => {
     appState.corpusStarredModalitiesByVariable = {};
     resetSimiTermsState();
     fileInfo.textContent = "Aucun fichier sélectionné.";
+    synchroniserNomFichierCorpus();
     setSidebarRuntimeStatus("");
     corpusPreview.textContent = "Importez un fichier texte pour afficher un extrait ici.";
     if (annotationCorpusText) annotationCorpusText.value = "";
@@ -17883,6 +17895,7 @@ corpusFileInput.addEventListener("change", async () => {
   appState.corpusStarredModalitiesByVariable = {};
   corpusPreview.textContent = "Lecture du nouveau corpus...";
   fileInfo.textContent = `Lecture du fichier : ${selectedFile.name} (${getFileSizeLabel(selectedFile)})`;
+  synchroniserNomFichierCorpus();
   setSidebarRuntimeStatus("");
   if (annotationCorpusText) annotationCorpusText.value = "";
   const loaded = await loadCorpusPreview(selectedFile, loadToken);
@@ -17890,9 +17903,11 @@ corpusFileInput.addEventListener("change", async () => {
   appState.corpusLoading = false;
   if (!loaded) {
     fileInfo.textContent = `Fichier illisible : ${selectedFile.name}`;
+    synchroniserNomFichierCorpus();
     return;
   }
   fileInfo.textContent = `Fichier: ${selectedFile.name} (${getFileSizeLabel(selectedFile)})`;
+  synchroniserNomFichierCorpus();
   if (annotationCorpusText) {
     annotationCorpusText.value = appState.corpusText;
   }
