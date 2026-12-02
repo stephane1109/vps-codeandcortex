@@ -414,22 +414,9 @@ generer_concordancier_iramuteq_html <- function(
       }
     }
 
-    if (!has_hl) {
-      textes_keep_idx <- textes_filtrage[ids_keep]
-      if (length(textes_keep_idx) == 0) {
-        textes_keep_idx <- textes_filtrage[keep]
-      }
-      segments_hl_idx <- surligner_vecteur_html_unicode(
-        unname(textes_keep_idx),
-        motifs,
-        "<span class='highlight'>",
-        "</span>",
-        on_error = function(e, pat) {}
-      )
-      if (any(grepl("<span class='highlight'>", segments_hl_idx, fixed = TRUE))) {
-        segments_hl <- segments_hl_idx
-      }
-    }
+    # Ne jamais remplacer la version fléchie par le texte d'indexation
+    # lorsque le terme sélectionné n'est pas surligné. Les lemmes servent
+    # au filtrage, mais seuls les segments observés servent à la lecture.
 
     if (length(segments_hl) == 0 && length(segments_keep) > 0) {
       segments_hl <- unname(segments_keep)
