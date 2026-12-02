@@ -117,3 +117,27 @@ test("Importation : quatre carrés séparés, un indicateur par carré", () => {
   assert.equal((bloc.match(/\["Nombre /g) || []).length, 4);
   assert.match(script, /grille\.appendChild\(carte\);/);
 });
+
+test("Importation : récapitulatif discret des paramètres réellement validés", () => {
+  assert.match(panneauImport, /id="preparationCorpusParametres"[^>]*hidden/);
+  assert.match(panneauImport, /id="preparationCorpusParametresContenu"/);
+  assert.match(css, /\.import-corpus-recap-content\s*\{[^}]*font-size:\s*0\.76rem;/s);
+  assert.match(script, /function construireRecapitulatifParametresImport\(configuration\)/);
+  assert.match(script, /etatPreparationCorpus\.configurationValidee = etatPreparationCorpus\.configurationEnCours/);
+  assert.match(script, /etatPreparationCorpus\.configurationEnCours = configuration/);
+  for (const parametre of [
+    "mode_segmentation", "segment_size", "min_docfreq", "source_dictionnaire",
+    "lexique_utiliser_lemmes", "expression_utiliser_dictionnaire", "utiliser_add_expression",
+    "nettoyage_caracteres", "supprimer_ponctuation", "supprimer_chiffres",
+    "supprimer_apostrophes", "remplacer_tirets_espaces", "retirer_stopwords",
+    "filtrage_morpho", "pos_lexique_a_conserver", "pos_lexique_supplementaires",
+    "morpho_exclure_etre_verbe", "morpho_exclure_avoir_verbe",
+    "morpho_forcer_verbes_sup", "morpho_conserver_hors_lexique"
+  ]) {
+    const bloc = script.slice(
+      script.indexOf("function construireRecapitulatifParametresImport("),
+      script.indexOf("function afficherRecapitulatifParametresImport(")
+    );
+    assert.ok(bloc.includes(`configuration.${parametre}`), `Paramètre absent du récapitulatif : ${parametre}`);
+  }
+});
