@@ -126,6 +126,59 @@ sort_class_labels <- function(labels) {
   c(labels[numeric_idx][order(numeric_values[numeric_idx])], sort(labels[!numeric_idx]))
 }
 
+# Lire les catégories du dictionnaire pour les analyses antérieures qui ne
+# possèdent pas encore cette colonne dans formes_associees_par_classe.csv.
+# Cette lecture n'entraîne aucun nouveau calcul de classification.
+retrouver_categories_formes_anciennes <- function(formes, dossier_resultats) {
+  categories <- rep("", length(formes))
+  if (!length(formes)) return(categories)
+
+  fichier_configuration <- file.path(dossier_resultats, "configuration_chd.json")
+  configuration <- if (file.exists(fichier_configuration)) {
+    tryCatch(jsonlite::fromJSON(fichier_configuration, simplifyVector = FALSE),
+             error = function(erreur) NULL)
+  } else {
+    NULL
+  }
+  source_dictionnaire <- configuration$configuration_effective$source_dictionnaire %||%
+    configuration$configuration_demandee$source_dictionnaire %||% "lexique_fr"
+  source_dictionnaire <- as.character(source_dictionnaire)[[1]]
+  if (identical(source_dictionnaire, "spacy")) return(categories)
+
+  arguments_complets <- commandArgs(trailingOnly = FALSE)
+  chemin_script <- grep("^--file=", arguments_complets, value = TRUE)
+  if (!length(chemin_script)) return(categories)
+  dossier_scripts <- dirname(sub("^--file=", "", chemin_script[[1]]))
+  dossier_projet <- normalizePath(
+    file.path(dossier_scripts, "..", ".."), mustWork = FALSE
+  )
+  fichier_lexique_r <- file.path(dossier_scripts, "pipeline_pretraitement.R")
+  if (!file.exists(fichier_lexique_r) ||
+      !dir.exists(file.path(dossier_projet, "dictionnaires"))) {
+    return(categories)
+  }
+
+  # Charger exactement les mêmes fonctions et règles de priorité lexicale
+  # que celles utilisées pendant la préparation de la CHD.
+  lexique <- tryCatch(local({
+    .iramuteq_runtime_cache <- new.env(parent = emptyenv())
+    source(fichier_lexique_r, local = TRUE, encoding = "UTF-8")
+    charger_lexique(dossier_projet, source_dictionnaire)
+  }), error = function(erreur) {
+    log_info(paste0("Catégories grammaticales indisponibles : ", conditionMessage(erreur)))
+    NULL
+  })
+  if (!is.data.frame(lexique) ||
+      !all(c("c_mot", "c_morpho") %in% names(lexique))) {
+    return(categories)
+  }
+  indices <- match(normalize_text_token(formes), normalize_text_token(lexique$c_mot))
+  trouvees <- !is.na(indices)
+  categories[trouvees] <- as.character(lexique$c_morpho[indices[trouvees]])
+  categories[is.na(categories)] <- ""
+  categories
+}
+
 action <- enc2utf8(read_option(args, "action"))
 output_dir <- enc2utf8(read_option(args, "output-dir"))
 term <- trimws(enc2utf8(as.character(read_option(args, "term", ""))))
@@ -258,8 +311,20 @@ result <- tryCatch(
         data.frame(forme = character(0), occurrences = integer(0))
       }
       toutes_formes <- sort(unique(c(resume_total$forme, resume_classe$forme)))
+      if ("categorie_grammaticale" %in% names(correspondances)) {
+        premiers_indices <- match(toutes_formes, as.character(correspondances$forme))
+        categories_formes <- as.character(
+          correspondances$categorie_grammaticale[premiers_indices]
+        )
+        categories_formes[is.na(categories_formes)] <- ""
+      } else {
+        categories_formes <- retrouver_categories_formes_anciennes(
+          toutes_formes, output_dir
+        )
+      }
       donnees <- data.frame(
         forme = toutes_formes,
+        categorie_grammaticale = categories_formes,
         occurrences_classe = as.integer(resume_classe$occurrences[match(toutes_formes, resume_classe$forme)]),
         occurrences_classes = as.integer(resume_total$occurrences[match(toutes_formes, resume_total$forme)]),
         stringsAsFactors = FALSE
@@ -280,6 +345,7 @@ result <- tryCatch(
           formes = lapply(seq_len(nrow(donnees)), function(i) {
             list(
               forme = as.character(donnees$forme[[i]]),
+              categorie = as.character(donnees$categorie_grammaticale[[i]]),
               classe = as.integer(donnees$occurrences_classe[[i]]),
               total = as.integer(donnees$occurrences_classes[[i]])
             )
