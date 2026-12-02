@@ -102,6 +102,7 @@ const logs = document.getElementById("logs");
 const corpusPreview = document.getElementById("corpusPreview");
 const preparationCorpusSummary = document.getElementById("preparationCorpusSummary");
 const preparationCorpusStatus = document.getElementById("preparationCorpusStatus");
+const relancerPreparationCorpusBtn = document.getElementById("relancerPreparationCorpusBtn");
 const analysisSummary = document.getElementById("analysisSummary");
 const zipfChart = document.getElementById("zipfChart");
 const chdConfigDialog = document.getElementById("chdConfigDialog");
@@ -9948,6 +9949,9 @@ function setAnnotationEntries(entries, { imported = false, persist = true } = {}
   if (persist) {
     void persistAnnotationEntries();
   }
+  if (appState.corpusText && document.getElementById("useAnnotationExpressions")?.checked) {
+    programmerPreparationCorpus();
+  }
 }
 
 function parseAnnotationCsv(text) {
@@ -17822,6 +17826,11 @@ annotationDownloadCsvBtn?.addEventListener("click", async () => {
 });
 
 // Réactualiser seulement si une option agit sur le prétraitement, pas sur k ou mincl.
+relancerPreparationCorpusBtn?.addEventListener("click", () => {
+  etatPreparationCorpus.signature = "";
+  etatPreparationCorpus.signaturePrete = "";
+  programmerPreparationCorpus(0);
+});
 document.addEventListener("change", (event) => {
   const cible = event.target;
   const nom = cible?.dataset?.sourceId || cible?.id || "";
