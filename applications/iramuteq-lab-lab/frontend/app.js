@@ -105,6 +105,8 @@ const corpusPreview = document.getElementById("corpusPreview");
 const preparationCorpusSummary = document.getElementById("preparationCorpusSummary");
 const preparationCorpusStatus = document.getElementById("preparationCorpusStatus");
 const relancerPreparationCorpusBtn = document.getElementById("relancerPreparationCorpusBtn");
+const validerImportCorpusBtn = document.getElementById("validerImportCorpusBtn");
+const statutValidationImport = document.getElementById("statutValidationImport");
 const analysisSummary = document.getElementById("analysisSummary");
 const zipfChart = document.getElementById("zipfChart");
 const chdConfigDialog = document.getElementById("chdConfigDialog");
@@ -9953,7 +9955,7 @@ function setAnnotationEntries(entries, { imported = false, persist = true } = {}
     void persistAnnotationEntries();
   }
   if (appState.corpusText && document.getElementById("useAnnotationExpressions")?.checked) {
-    programmerPreparationCorpus();
+    invaliderImportationCorpus();
   }
 }
 
@@ -14891,7 +14893,7 @@ const CLES_PREPARATION_CORPUS = [
   "labbe_pretraitement_iramuteq"
 ];
 const CHAMPS_PREPARATION_CORPUS = new Set([
-  "segmentSize", "segmentMode", "classificationMode", "rst1", "rst2",
+  "segmentSize", "segmentMode",
   "minFreq", "dictionarySource", "spacyModel", "useLemmas", "useExpressions",
   "expressionMethod", "useAnnotationExpressions", "cleanChars",
   "removePunctuation", "removeDigits", "removeApostrophes",
@@ -14903,9 +14905,23 @@ const etatPreparationCorpus = {
   cacheId: "", minuterie: null, statut: "vide"
 };
 
+function normaliserConfigurationImportCorpus(configuration) {
+  // L'importation constitue des segments indépendamment du mode CHD.
+  // La CHD double conserve ses options et recalculera les unités RST si nécessaire.
+  return {
+    ...configuration,
+    iramuteq_classif_mode: "simple",
+    iramuteq_rst1: 12,
+    iramuteq_rst2: 14
+  };
+}
+
 function signaturePreparationLocale(configuration) {
+  const importation = normaliserConfigurationImportCorpus(configuration);
   const champs = {};
-  CLES_PREPARATION_CORPUS.forEach((nom) => { champs[nom] = configuration[nom] ?? null; });
+  CLES_PREPARATION_CORPUS.forEach((nom) => {
+    champs[nom] = importation[nom] ?? null;
+  });
   return JSON.stringify(champs);
 }
 
@@ -14948,6 +14964,26 @@ function afficherSynthesePreparationCorpus() {
           ? "Statistiques à actualiser après une modification des paramètres de préparation."
           : "Importez un corpus pour calculer sa synthèse avant la CHD.";
   }
+  if (statutValidationImport) {
+    statutValidationImport.textContent = valide
+      ? "Corpus importé et préparé : paramètres validés. Vous pouvez lancer la CHD."
+      : etatPreparationCorpus.statut === "calcul"
+        ? "Validation en cours : le corpus est préparé avant toute classification."
+        : etatPreparationCorpus.statut === "erreur"
+          ? "Échec de préparation : vérifiez le message ci-dessous, puis validez à nouveau."
+          : appState.corpusText
+            ? "Importation non validée. Vérifiez les paramètres « Général » et « Nettoyage », puis cliquez sur « Valider et préparer le corpus »."
+            : "Sélectionnez un fichier, puis validez les paramètres d'importation.";
+  }
+  if (validerImportCorpusBtn) {
+    validerImportCorpusBtn.disabled = !appState.corpusText || appState.corpusLoading || etatPreparationCorpus.statut === "calcul";
+    validerImportCorpusBtn.textContent = etatPreparationCorpus.statut === "calcul"
+      ? "Préparation en cours..."
+      : valide ? "Valider de nouveau les paramètres" : "Valider et préparer le corpus";
+  }
+  if (relancerPreparationCorpusBtn) {
+    relancerPreparationCorpusBtn.disabled = !appState.corpusText || appState.corpusLoading || etatPreparationCorpus.statut === "calcul";
+  }
   document.querySelectorAll("[data-preparation-corpus-dialog-summary]").forEach((element) => {
     if (!valide) {
       element.textContent = preparationCorpusStatus.textContent;
@@ -14976,11 +15012,24 @@ function reinitialiserPreparationCorpus() {
   afficherSynthesePreparationCorpus();
 }
 
-function programmerPreparationCorpus(delai = 600) {
+function invaliderImportationCorpus() {
+  // Une modification des paramètres n'entraîne pas de calcul avant validation.
+  etatPreparationCorpus.revision += 1;
+  if (etatPreparationCorpus.minuterie) clearTimeout(etatPreparationCorpus.minuterie);
+  etatPreparationCorpus.minuterie = null;
+  etatPreparationCorpus.signature = "";
+  etatPreparationCorpus.signaturePrete = "";
+  etatPreparationCorpus.cacheId = "";
+  etatPreparationCorpus.synthese = null;
+  etatPreparationCorpus.statut = "a_valider";
+  afficherSynthesePreparationCorpus();
+}
+
+function programmerPreparationCorpus(delai = 0) {
   if (!appState.corpusText || appState.corpusLoading) return;
   let configuration;
   try {
-    configuration = buildJobConfig("chd");
+    configuration = normaliserConfigurationImportCorpus(buildJobConfig("chd"));
   } catch (error) {
     etatPreparationCorpus.statut = "erreur";
     etatPreparationCorpus.message = `Configuration incomplète : ${error.message}`;
@@ -15256,6 +15305,14 @@ function openChdConfigDialog() {
     log("[error] Boîte de dialogue CHD introuvable dans l'interface.");
     return;
   }
+  if (!appState.corpusText || etatPreparationCorpus.statut !== "pret" ||
+      !etatPreparationCorpus.synthese ||
+      etatPreparationCorpus.signaturePrete !== signaturePreparationLocale(buildJobConfig("chd"))) {
+    activateTopTab("corpus");
+    afficherSynthesePreparationCorpus();
+    log("[info] Validez d'abord l'importation et la préparation du corpus avant de choisir les paramètres CHD.");
+    return;
+  }
 
   try {
     // La segmentation, le dictionnaire et le nettoyage sont réglés uniquement
@@ -15264,7 +15321,6 @@ function openChdConfigDialog() {
     renderAfcStarredVariablesPickers(chdConfigDialogContent);
     renderClassesModeCards(chdConfigDialogContent);
     renderClassificationModeCards(chdConfigDialogContent);
-    programmerPreparationCorpus();
     afficherSynthesePreparationCorpus();
 
     if (typeof chdConfigDialog.showModal === "function") {
@@ -17840,11 +17896,29 @@ annotationDownloadCsvBtn?.addEventListener("click", async () => {
 });
 
 // Réactualiser seulement si une option agit sur le prétraitement, pas sur k ou mincl.
+validerImportCorpusBtn?.addEventListener("click", () => programmerPreparationCorpus(0));
 relancerPreparationCorpusBtn?.addEventListener("click", () => {
   etatPreparationCorpus.signature = "";
   etatPreparationCorpus.signaturePrete = "";
   programmerPreparationCorpus(0);
 });
+
+document.querySelectorAll("[data-import-settings-target]").forEach((bouton) => {
+  bouton.addEventListener("click", () => {
+    const selection = bouton.dataset.importSettingsTarget;
+    document.querySelectorAll("[data-import-settings-target]").forEach((entree) => {
+      const actif = entree.dataset.importSettingsTarget === selection;
+      entree.classList.toggle("is-active", actif);
+      entree.setAttribute("aria-pressed", String(actif));
+    });
+    document.querySelectorAll("[data-import-settings-panel]").forEach((panneau) => {
+      const actif = panneau.dataset.importSettingsPanel === selection;
+      panneau.hidden = !actif;
+      panneau.classList.toggle("is-active", actif);
+    });
+  });
+});
+
 document.addEventListener("change", (event) => {
   const cible = event.target;
   const nom = cible?.dataset?.sourceId || cible?.id || "";
@@ -17854,7 +17928,7 @@ document.addEventListener("change", (event) => {
     if (note) note.textContent = "Paramètres de préparation modifiés : les effectifs seront recalculés après validation.";
     return;
   }
-  programmerPreparationCorpus();
+  invaliderImportationCorpus();
 });
 document.getElementById("iramuteqMaxFormes")?.addEventListener("input", afficherSynthesePreparationCorpus);
 
@@ -17914,8 +17988,8 @@ corpusFileInput.addEventListener("change", async () => {
   renderAnnotationPreview();
   resetSimiTermsState();
   renderSimiTermsPickers(document);
-  programmerPreparationCorpus(100);
-  log(`[info] Corpus sélectionné : ${selectedFile.name}`);
+  invaliderImportationCorpus();
+  log(`[info] Corpus sélectionné : ${selectedFile.name}. Paramètres d'importation à valider.`);
 });
 
 document.addEventListener("click", (event) => {
@@ -17983,6 +18057,24 @@ async function startAnalysis(analysisKind = "chd") {
     activateTopTab("corpus");
     log("[error] Veuillez importer un corpus avant de lancer l'analyse.");
     return;
+  }
+
+  if (analysisKind === "chd") {
+    let actuelle;
+    try {
+      actuelle = signaturePreparationLocale(buildJobConfig("chd"));
+    } catch (erreur) {
+      activateTopTab("corpus");
+      log(`[error] Vérifiez les paramètres d'importation : ${erreur.message}`);
+      return;
+    }
+    if (etatPreparationCorpus.statut !== "pret" || !etatPreparationCorpus.synthese ||
+        etatPreparationCorpus.signaturePrete !== actuelle) {
+      activateTopTab("corpus");
+      afficherSynthesePreparationCorpus();
+      log("[error] L'importation du corpus doit être validée avant le lancement de la CHD.");
+      return;
+    }
   }
 
   const analysis = document.getElementById("analysisType").value;
@@ -18143,8 +18235,8 @@ async function startAnalysis(analysisKind = "chd") {
     progression.set(10, "Dépendances prêtes. Réservation de l'accès serveur...");
 
     const config = buildJobConfig(analysisKind);
-    if (analysisKind === "chd" && etatPreparationCorpus.statut === "pret" &&
-        etatPreparationCorpus.cacheId &&
+    if (analysisKind === "chd" && config.iramuteq_classif_mode === "simple" &&
+        etatPreparationCorpus.statut === "pret" && etatPreparationCorpus.cacheId &&
         etatPreparationCorpus.signaturePrete === signaturePreparationLocale(config)) {
       // Le backend vérifie aussi l'empreinte du texte, des options et du propriétaire.
       config.preparation_cache_id = etatPreparationCorpus.cacheId;
