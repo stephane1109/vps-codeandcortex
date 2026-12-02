@@ -4455,6 +4455,13 @@ code {
   min-width: 0;
 }
 
+/* Une seule option par ligne dans les sous-onglets Général et Nettoyage. */
+#parametresImportCorpus .fields-grid,
+#parametresImportCorpus .fields-grid--compact,
+#parametresImportCorpus .field-inline {
+  grid-template-columns: minmax(0, 1fr);
+}
+
 .import-corpus-settings-panel[hidden] {
   display: none !important;
 }
