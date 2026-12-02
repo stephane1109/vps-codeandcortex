@@ -163,3 +163,26 @@ test("Journal debug : nom IRaMuTeQ-lab dans les messages anciens et nouveaux", (
   assert.doesNotMatch(script, /Lancement du job IRaMuTeQ Lite/);
   assert.match(script, /RUNNING_ANALYSIS_STORAGE_KEY = "iramuteq-lite-running-analysis"/);
 });
+
+test("Journal debug : les anciennes graphies sont normalisées sans altérer les chemins techniques", () => {
+  const debut = script.indexOf("function normaliserNomApplicationJournal(");
+  const fin = script.indexOf("function log(", debut);
+  assert.ok(debut >= 0 && fin > debut);
+  const fonction = new Function(
+    script.slice(debut, fin) + "\nreturn normaliserNomApplicationJournal;"
+  )();
+  assert.equal(
+    fonction("Statistiques CHD : calcul IRaMuTeQ-lite (contingence classe x terme)."),
+    "Statistiques CHD : calcul IRaMuTeQ-lab (contingence classe x terme)."
+  );
+  assert.equal(
+    fonction("[info] Ticket utilisateur actif. Lancement du job IRaMuTeQ Lite."),
+    "[info] Ticket utilisateur actif. Lancement du job IRaMuTeQ-lab."
+  );
+  assert.equal(
+    fonction("Mode IRAMUTEQ-LITE : nuages."),
+    "Mode IRaMuTeQ-lab : nuages."
+  );
+  assert.equal(fonction("/tmp/iramuteq-lite-data"), "/tmp/iramuteq-lite-data");
+  assert.equal(fonction("iramuteq-lite-running-analysis"), "iramuteq-lite-running-analysis");
+});
