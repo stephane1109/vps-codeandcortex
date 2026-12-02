@@ -13,7 +13,8 @@ stopifnot(identical(brut$dic_norm[brut$dic_mot == "états-majors"], "état_major
 stopifnot(identical(brut$dic_norm[brut$dic_mot == "à leur encontre"], "à_leur_encontre"))
 stopifnot(identical(brut$dic_norm[brut$dic_mot == "être-là"], "être_là"))
 charge <- charger_expressions(getwd(), "lexique_fr")
-stopifnot(nrow(charge) == 4591L)
+# Le lecteur conserve la première des 19 entrées homographes, comme avant.
+stopifnot(nrow(charge) == 4572L)
 stopifnot(identical(names(charge), c("dic_mot", "dic_norm")))
 stopifnot(identical(basename(attr(charge, "source_file")), "expression_fr.txt"))
 exemples <- c("Un raisonnement a fortiori est pertinent.", "Les états-majors ont parlé.", "Cette décision est prise à leur encontre.")
