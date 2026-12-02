@@ -4503,7 +4503,12 @@ code {
   overflow-wrap: anywhere;
   margin: 0 0 0.6rem;
 }
-#preparationCorpusCard .summary-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-@media (max-width: 720px) {
-  #preparationCorpusCard .summary-grid { grid-template-columns: 1fr; }
+#preparationCorpusCard .summary-grid { grid-template-columns: minmax(0, 1fr); }
+#preparationCorpusCard .summary-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.6rem;
 }
+#preparationCorpusCard .summary-label { margin: 0; }
