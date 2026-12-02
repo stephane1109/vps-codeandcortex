@@ -136,6 +136,13 @@
               </div>
             </div>
 
+            <article class="card" id="preparationCorpusCard">
+              <h3>Synthèse du corpus avant CHD</h3>
+              <p id="preparationCorpusStatus" class="field-help" role="status" aria-live="polite">Importez un corpus pour calculer sa synthèse avant la CHD.</p>
+              <div id="preparationCorpusSummary" class="result-pane"></div>
+              <p class="field-help">Les quatre premiers indicateurs décrivent le corpus avant lemmatisation et filtrage grammatical. Les formes actives et les formes de la matrice CHD dépendent des paramètres de préparation. Modifier k, mincl ou la limite maximale des formes ne modifie pas ces comptes.</p>
+            </article>
+
             <article class="card">
               <h3>Prévisualisation</h3>
               <pre id="corpusPreview" class="preview-box">Importez un fichier texte pour afficher un extrait ici.</pre>
@@ -786,6 +793,9 @@
             </div>
           </div>
 
+          <div class="field">
+            <p class="field-help" data-preparation-corpus-dialog-summary aria-live="polite">Importez un corpus : les formes disponibles seront calculées avant la CHD.</p>
+          </div>
           <div class="field">
             <label for="iramuteqMaxFormes">Nombre maximum de formes analysées</label>
             <input id="iramuteqMaxFormes" type="number" min="1" step="100" value="20000" />
