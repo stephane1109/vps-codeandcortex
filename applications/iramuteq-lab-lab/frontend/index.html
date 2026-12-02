@@ -75,15 +75,6 @@
                 <option value="en">English</option>
               </select>
             </div>
-            <button id="importCorpusBtn" class="primary-button" type="button">
-              Importer un fichier texte
-            </button>
-            <input id="corpusFile" type="file" accept=".txt,.csv,.tsv" hidden />
-            <p class="muted sidebar-import-help">
-              Le corpus doit être au format IRaMuTeQ, avec une première ligne
-              commençant par <code>****</code>.
-            </p>
-            <p id="fileInfo" class="muted sidebar-file-info">Aucun fichier sélectionné.</p>
             <p id="downloadResultsStatus" class="muted sidebar-note"></p>
             <section class="sidebar-history-block" aria-labelledby="analysisHistoryTitle">
               <div class="sidebar-history-heading">
@@ -139,6 +130,7 @@
             <article class="card section-card corpus-import-file-card">
               <h3>Fichier du corpus</h3>
               <button id="importCorpusTabBtn" class="primary-button" type="button">Importer un fichier texte</button>
+              <input id="corpusFile" type="file" accept=".txt,.csv,.tsv" hidden />
               <p id="importCorpusTabFileInfo" class="field-help">Aucun fichier sélectionné.</p>
             </article>
 
