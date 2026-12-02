@@ -78,3 +78,11 @@ test("Importation : trois indicateurs essentiels, nom et suivi du traitement", (
   assert.equal((bloc.match(/\["Nombre /g) || []).length, 3);
   assert.match(script, /if \(panneauAnnotation\?\.hidden\) return;/);
 });
+
+test("Importation : séparation visuelle entre titre, bouton, fichier et aide", () => {
+  assert.match(panneauImport, /class="card section-card corpus-import-file-card"/);
+  assert.match(panneauImport, /id="importCorpusTabFileInfo"/);
+  assert.match(panneauImport, /class="field-help corpus-import-instructions"/);
+  assert.match(css, /\.corpus-import-file-card\s*\{[^}]*display:\s*grid;[^}]*row-gap:\s*0\.9rem;/s);
+  assert.match(css, /\.corpus-import-instructions\s*\{[^}]*margin:\s*1\.25rem 0 1\.5rem;/s);
+});
