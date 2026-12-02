@@ -12198,7 +12198,8 @@ async function invokeChdAction(action) {
   } catch (error) {
     if (identifiantRequete !== identifiantRequeteActionChd || !termSegmentsDialog?.open) return;
     masquerAttenteActionChd();
-    if (termSegmentsMeta) termSegmentsMeta.textContent = "Impossible de charger les résultats.";
+    const messageErreur = String(error?.message || error || "Erreur inconnue").trim();
+    if (termSegmentsMeta) termSegmentsMeta.textContent = `Impossible de charger les résultats : ${messageErreur}`;
     termSegmentsList?.replaceChildren(
       createEmptyState(`Erreur de chargement : ${error?.message || String(error)}`)
     );
