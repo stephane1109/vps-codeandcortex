@@ -864,6 +864,10 @@ preparer_pipeline_chd <- function(segmented_corpus, config, preparation_initiale
     ), progress = 34)
   }
 
+  # Conserver les formes effectivement observées avant la lemmatisation.
+  # Ce jeu de jetons sert uniquement à l'audit des formes associées, sans modifier la CHD.
+  tokens_avant_lemmatisation <- tok
+
   if (!isTRUE(utiliser_spacy) && scalar_bool(config$lexique_utiliser_lemmes, TRUE) && !is.null(lexique_df)) {
     vocabulaire <- quanteda::featnames(quanteda::dfm(tok))
     idx <- match(vocabulaire, lexique_df$c_mot)
@@ -1181,6 +1185,8 @@ preparer_pipeline_chd <- function(segmented_corpus, config, preparation_initiale
   list(
     filtered_corpus = cleaned$filtered_corpus,
     tok = cleaned$tok,
+    tokens_avant_lemmatisation = tokens_avant_lemmatisation[quanteda::docnames(cleaned$dfm_obj)],
+    lemmatisation_appliquee = scalar_bool(config$lexique_utiliser_lemmes, TRUE),
     dfm_obj = cleaned$dfm_obj,
     textes_indexation = textes_indexation,
     lexique_df = lexique_df,
