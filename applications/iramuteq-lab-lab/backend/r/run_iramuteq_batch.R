@@ -630,6 +630,61 @@ run_batch <- function() {
     dfm_ok <- dfm_obj[idx_ok, ]
     classes_ok <- as.integer(quanteda::docvars(filtered_corpus_ok)$Classes)
 
+    # Exporter les occurrences des formes originales regroupées sous chaque lemme.
+    # Les effectifs sont calculés dans les segments réellement classés, avant lemmatisation.
+    tryCatch({
+      tokens_originaux <- pipeline$tokens_avant_lemmatisation
+      if (is.null(tokens_originaux)) {
+        log_info("Formes associées : anciens paramètres de préparation sans jetons originaux.")
+      } else {
+        ids_classes <- as.character(quanteda::docnames(dfm_ok))
+        tokens_classes <- tokens_originaux[ids_classes]
+        dfm_originel <- quanteda::dfm(tokens_classes)
+        formes_origine <- quanteda::featnames(dfm_originel)
+        lexique_associe <- pipeline$lexique_df
+        lemmes_associes <- formes_origine
+        if (isTRUE(pipeline$lemmatisation_appliquee) &&
+            is.data.frame(lexique_associe) &&
+            all(c("c_mot", "c_lemme") %in% names(lexique_associe))) {
+          indices_lexique <- match(formes_origine, as.character(lexique_associe$c_mot))
+          reconnues <- !is.na(indices_lexique)
+          lemmes_associes[reconnues] <- as.character(lexique_associe$c_lemme[indices_lexique[reconnues]])
+        }
+        lemmes_associes[is.na(lemmes_associes) | !nzchar(lemmes_associes)] <-
+          formes_origine[is.na(lemmes_associes) | !nzchar(lemmes_associes)]
+        matrice_origine <- methods::as(dfm_originel, "dgCMatrix")
+        classes_ordre <- sort(unique(classes_ok))
+        tableaux_formes <- lapply(classes_ordre, function(numero_classe) {
+          compte <- as.numeric(Matrix::colSums(
+            matrice_origine[classes_ok == numero_classe, , drop = FALSE]
+          ))
+          indices <- which(compte > 0)
+          if (!length(indices)) return(NULL)
+          data.frame(
+            classe = rep(as.character(numero_classe), length(indices)),
+            lemme = lemmes_associes[indices],
+            forme = formes_origine[indices],
+            occurrences = as.integer(compte[indices]),
+            stringsAsFactors = FALSE
+          )
+        })
+        tableaux_formes <- Filter(Negate(is.null), tableaux_formes)
+        if (length(tableaux_formes)) {
+          chemin_formes_associees <- file.path(output_dir, "formes_associees_par_classe.csv")
+          utils::write.csv(
+            do.call(rbind, tableaux_formes),
+            chemin_formes_associees,
+            row.names = FALSE,
+            fileEncoding = "UTF-8"
+          )
+          artifacts$formes_associees_par_classe <- relative_to_output(chemin_formes_associees)
+          log_info("Formes associées : fréquences originales par lemme et classe exportées.")
+        }
+      }
+    }, error = function(erreur) {
+      log_info(paste0("Formes associées indisponibles : ", conditionMessage(erreur)))
+    })
+
     if (quanteda::ndoc(dfm_ok) < 2) stop("Apres classification, il reste moins de 2 segments classes (hors NA).")
     if (quanteda::nfeat(dfm_ok) < 2) stop("Apres classification, le DFM classe est trop pauvre (moins de 2 termes).")
 
