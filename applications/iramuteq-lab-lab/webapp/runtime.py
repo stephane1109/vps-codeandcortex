@@ -967,12 +967,10 @@ def nettoyer_anciennes_preparations(owner_hash: str) -> None:
 
 def start_corpus_preparation(
     corpus_name: str, corpus_text: str, config: dict[str, Any], owner_hash: str
-) -> dict[str, str]:
+) -> dict[str, Any]:
     """Lancer un prétraitement séparé, sans réserver ni démarrer de CHD."""
     if not str(corpus_text or "").strip():
         raise ValueError("Le corpus importé est vide.")
-    if current_analysis_lock():
-        raise RuntimeError("Une analyse est déjà en cours : préparation différée.")
     signature = preparation_signature(corpus_text, config)
     nettoyer_anciennes_preparations(owner_hash)
     # Réutiliser une préparation achevée de même propriétaire et mêmes paramètres.
@@ -991,7 +989,13 @@ def start_corpus_preparation(
             cache_existant.is_file() and isinstance(resultat_existant, dict)
             and resultat_existant.get("success") and isinstance(resultat_existant.get("summary"), dict)
         ):
-            return {"jobId": identifiant_existant, "reused": "completed"}
+            return {
+                "jobId": identifiant_existant,
+                "reused": "completed",
+                "summary": resultat_existant["summary"],
+            }
+    if current_analysis_lock():
+        raise RuntimeError("Une analyse est déjà en cours : préparation différée.")
     lock = app_data_root() / "preparation-corpus-active.json"
     if lock.is_file():
         running = try_read_json_file(lock)
