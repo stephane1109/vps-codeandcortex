@@ -86,3 +86,18 @@ test("Importation : séparation visuelle entre titre, bouton, fichier et aide", 
   assert.match(css, /\.corpus-import-file-card\s*\{[^}]*display:\s*grid;[^}]*row-gap:\s*0\.9rem;/s);
   assert.match(css, /\.corpus-import-instructions\s*\{[^}]*margin:\s*1\.25rem 0 1\.5rem;/s);
 });
+
+test("Importation : la réussite et le cache terminent réellement la progression", () => {
+  const section = script.slice(
+    script.indexOf("function programmerPreparationCorpus("),
+    script.indexOf("async function loadCorpusPreview(")
+  );
+  assert.match(section, /function terminerPreparationCorpus\(/);
+  assert.match(section, /afficherDialogueTraitementImport\("termine"/);
+  assert.match(section, /session\?\.reused === "completed" && session\.summary/);
+  assert.match(section, /terminerPreparationCorpus\(revision, jobId, session\.summary, true\)/);
+  assert.match(section, /terminerPreparationCorpus\(revision, jobId, statut\.summary, depuisCache, debutTraitement\)/);
+  assert.doesNotMatch(section, /performance\.now\(\) - debutTraitement[\s\S]*?return;[\s\S]*?const signature/);
+  assert.match(script, /if \(etat === "termine"\) \{\s*\/\/ Une confirmation de fin/);
+  assert.match(script, /afficherDialogueTraitementImport\("masque", ""\)/);
+});
