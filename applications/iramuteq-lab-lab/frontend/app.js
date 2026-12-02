@@ -14997,6 +14997,9 @@ function afficherSynthesePreparationCorpus() {
       `${formatSummaryValue(formesDisponibles)} formes dans la matrice CHD. ` +
       `Limite sélectionnée : ${formatSummaryValue(limite)} formes. ` +
       "La limite ne modifie pas le vocabulaire disponible.";
+    if (document.getElementById("classificationMode")?.value === "double") {
+      element.textContent += " En classification double, les unités RST sont reconstruites lors de la CHD : les effectifs de segments peuvent différer.";
+    }
   });
 }
 
@@ -15305,16 +15308,17 @@ function openChdConfigDialog() {
     log("[error] Boîte de dialogue CHD introuvable dans l'interface.");
     return;
   }
-  if (!appState.corpusText || etatPreparationCorpus.statut !== "pret" ||
-      !etatPreparationCorpus.synthese ||
-      etatPreparationCorpus.signaturePrete !== signaturePreparationLocale(buildJobConfig("chd"))) {
-    activateTopTab("corpus");
-    afficherSynthesePreparationCorpus();
-    log("[info] Validez d'abord l'importation et la préparation du corpus avant de choisir les paramètres CHD.");
-    return;
-  }
-
   try {
+    const importationValidee = Boolean(appState.corpusText) &&
+      etatPreparationCorpus.statut === "pret" &&
+      Boolean(etatPreparationCorpus.synthese) &&
+      etatPreparationCorpus.signaturePrete === signaturePreparationLocale(buildJobConfig("chd"));
+    if (!importationValidee) {
+      activateTopTab("corpus");
+      afficherSynthesePreparationCorpus();
+      log("[info] Validez d'abord l'importation et la préparation du corpus avant de choisir les paramètres CHD.");
+      return;
+    }
     // La segmentation, le dictionnaire et le nettoyage sont réglés uniquement
     // dans l'onglet « Importer le corpus ». La CHD conserve ses propres options.
     populateConfigDialog(chdConfigDialogContent, chdConfigSourceCards, "__dialog");
