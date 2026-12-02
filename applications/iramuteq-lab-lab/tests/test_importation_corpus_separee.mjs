@@ -14,16 +14,15 @@ const finImport = page.indexOf('<section class="panel" data-panel="annotation_ex
 const panneauImport = page.slice(debutImport, finImport);
 const zoneCHD = page.slice(page.indexOf('<section class="visually-hidden"'));
 
-test("Importation : panneaux Général et Nettoyage séparés", () => {
+test("Importation : tous les réglages sont visibles sans sous-onglets", () => {
   assert.ok(debutImport >= 0);
   assert.ok(finImport > debutImport);
-  assert.match(panneauImport, /data-import-settings-target="general"/);
-  assert.match(panneauImport, /data-import-settings-target="nettoyage"/);
-  assert.match(panneauImport, /data-import-settings-panel="general"/);
-  assert.match(panneauImport, /data-import-settings-panel="nettoyage"/);
+  assert.match(panneauImport, /id="parametresImportCorpus" class="section-stack"/);
+  assert.doesNotMatch(panneauImport, /data-import-settings-target=/);
+  assert.doesNotMatch(panneauImport, /data-import-settings-panel=/);
+  assert.doesNotMatch(script, /querySelectorAll\("\[data-import-settings-target\]"\)/);
   assert.match(panneauImport, /id="validerImportCorpusBtn"/);
   assert.match(panneauImport, /id="preparationCorpusSummary"/);
-  assert.match(css, /\.import-corpus-settings-panel\[hidden\]/);
 });
 
 test("Importation : segmentation, dictionnaire et nettoyage hors du dialogue CHD", () => {
@@ -55,13 +54,16 @@ test("Importation : les paramètres de classification double restent autonomes",
   assert.match(script, /function openChdConfigDialog\(\)/);
 });
 
-test("Importation : chaque option occupe une ligne dans Général et Nettoyage", () => {
-  assert.match(css, /#parametresImportCorpus\\s+\\.fields-grid\\s*,/);
-  assert.match(css, /#parametresImportCorpus\\s+\\.fields-grid--compact\\s*,/);
-  assert.match(css, /#parametresImportCorpus\\s+\\.field-inline\\s*\\{\\s*grid-template-columns:\\s*minmax\\(0,\\s*1fr\\)/);
-  for (const sousOnglet of ["general", "nettoyage"]) {
-    assert.match(panneau, new RegExp('data-import-settings-panel="' + sousOnglet + '"'));
-  }
+test("Importation : tous les paramètres conservent une disposition verticale", () => {
+  assert.match(css, /#parametresImportCorpus \.fields-grid,/);
+  assert.match(css, /#parametresImportCorpus \.fields-grid--compact,/);
+  assert.match(css, /#parametresImportCorpus \.field-inline \{/);
+  assert.match(css, /grid-template-columns: minmax\(0, 1fr\);/);
+  const positionSegmentation = panneauImport.indexOf('id="segmentSize"');
+  const positionDictionnaire = panneauImport.indexOf('id="dictionarySource"');
+  const positionNettoyage = panneauImport.indexOf('id="cleanChars"');
+  assert.ok(positionSegmentation >= 0 && positionDictionnaire > positionSegmentation);
+  assert.ok(positionNettoyage > positionDictionnaire);
 });
 
 test("Importation : trois indicateurs essentiels, nom et suivi du traitement", () => {
