@@ -196,3 +196,12 @@ test("Importation : le bouton de validation est rouge et affiche Importer", () =
   assert.doesNotMatch(script, /"Valider de nouveau les paramètres"/);
   assert.doesNotMatch(script, /"Valider et préparer le corpus"/);
 });
+
+test("Corpus importé : aucun bouton Recalculer, importation conservée", () => {
+  assert.doesNotMatch(panneauImport, /id="relancerPreparationCorpusBtn"/);
+  assert.doesNotMatch(panneauImport, />Recalculer<\/button>/);
+  assert.doesNotMatch(script, /relancerPreparationCorpusBtn/);
+  assert.match(panneauImport, /<h3>Corpus importé<\/h3>/);
+  assert.match(panneauImport, /id="validerImportCorpusBtn"/);
+  assert.match(script, /validerImportCorpusBtn\?\.addEventListener\("click", \(\) => programmerPreparationCorpus\(0\)\)/);
+});
