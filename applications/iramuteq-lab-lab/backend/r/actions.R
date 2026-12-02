@@ -63,6 +63,65 @@ segment_contains_term <- function(segment, term) {
   any(tokens == term_norm)
 }
 
+# Les recherches portent sur les lemmes ; l'affichage reprend les formes
+# conservées avant lemmatisation. Les anciens exports restent compatibles.
+lire_table_segments_chd <- function(dossier_resultats, chemin_segments) {
+  fichier <- file.path(dossier_resultats, ".internal", "segments_sources_chd.rds")
+  if (file.exists(fichier)) {
+    table <- tryCatch(readRDS(fichier), error = function(erreur) NULL)
+    colonnes <- c("segment_id", "classe", "texte_avant_lemmatisation",
+                  "texte_analyse", "document_source")
+    if (is.data.frame(table) && all(colonnes %in% names(table))) {
+      table$classe <- vapply(table$classe, normalize_class_value, character(1))
+      attr(table, "vue_originale") <- TRUE
+      return(table)
+    }
+    log_info("Index des segments incomplet : lecture de l'ancien export.")
+  }
+
+  groupes <- parse_segments_by_class(chemin_segments)
+  classes <- rep(names(groupes), lengths(groupes))
+  textes <- unlist(groupes, use.names = FALSE)
+  table <- data.frame(
+    segment_id = paste0("ancien_", seq_along(textes)),
+    classe = classes,
+    texte_avant_lemmatisation = textes,
+    texte_analyse = textes,
+    document_source = rep("", length(textes)),
+    stringsAsFactors = FALSE
+  )
+  attr(table, "vue_originale") <- FALSE
+  table
+}
+
+# Fournir l'identifiant et le document source sans répéter le corpus complet.
+construire_details_segments <- function(tableau) {
+  lapply(seq_len(nrow(tableau)), function(i) {
+    list(
+      id = as.character(tableau$segment_id[[i]]),
+      sourceDocument = as.character(tableau$document_source[[i]]),
+      texteAnalyse = as.character(tableau$texte_analyse[[i]])
+    )
+  })
+}
+
+# Les formes fléchies permettent de surligner un lemme dans le texte lu.
+lire_flexions_lemme <- function(dossier_resultats, lemme) {
+  chemin <- file.path(dossier_resultats, "formes_associees_par_classe.csv")
+  if (!file.exists(chemin)) return(unname(as.list(lemme)))
+  table <- tryCatch(utils::read.csv(chemin, stringsAsFactors = FALSE,
+                                    check.names = FALSE, fileEncoding = "UTF-8"),
+                    error = function(erreur) NULL)
+  if (is.null(table) || !all(c("lemme", "forme") %in% names(table))) {
+    return(unname(as.list(lemme)))
+  }
+  formes <- unique(as.character(
+    table$forme[normalize_text_token(table$lemme) == normalize_text_token(lemme)]
+  ))
+  formes <- unique(c(lemme, formes[!is.na(formes) & nzchar(formes)]))
+  unname(as.list(formes))
+}
+
 parse_segments_by_class <- function(path) {
   if (!file.exists(path)) {
     stop("Le fichier segments_par_classe.txt est introuvable.")
@@ -356,10 +415,11 @@ result <- tryCatch(
         logs = unname(as.list(logs))
       )
     } else if (identical(action, "segments-class")) {
-      groups <- parse_segments_by_class(segments_path)
-      segments <- groups[[class_label]] %||% character(0)
-      segments <- segments[vapply(segments, segment_contains_term, logical(1), term = term)]
-      segments <- utils::head(segments, max_segments)
+      tableau <- lire_table_segments_chd(output_dir, segments_path)
+      selection <- tableau[tableau$classe == class_label, , drop = FALSE]
+      selection <- selection[vapply(selection$texte_analyse, segment_contains_term,
+                                    logical(1), term = term), , drop = FALSE]
+      selection <- utils::head(selection, max_segments)
 
       list(
         success = TRUE,
@@ -367,29 +427,35 @@ result <- tryCatch(
         term = term,
         classLabel = class_label,
         title = paste0("Classe ", class_label, " - forme : ", term),
-        meta = if (length(segments)) {
-          paste0("Segments trouvés : ", length(segments))
+        meta = if (nrow(selection)) {
+          paste0("Segments trouvés : ", nrow(selection))
         } else {
           "Aucun segment trouvé pour cette forme dans la classe sélectionnée."
         },
         payload = list(
           classLabel = class_label,
-          count = length(segments),
-          segments = unname(as.list(segments))
+          count = nrow(selection),
+          segments = unname(as.list(selection$texte_avant_lemmatisation)),
+          details = construire_details_segments(selection),
+          formesAssociees = lire_flexions_lemme(output_dir, term),
+          texteAvantLemmatisation = isTRUE(attr(tableau, "vue_originale"))
         ),
         logs = unname(as.list(logs))
       )
     } else if (identical(action, "segments-all-classes")) {
-      groups <- parse_segments_by_class(segments_path)
-      class_labels <- sort_class_labels(names(groups))
+      tableau <- lire_table_segments_chd(output_dir, segments_path)
+      selection <- tableau[vapply(tableau$texte_analyse, segment_contains_term,
+                                  logical(1), term = term), , drop = FALSE]
+      class_labels <- sort_class_labels(unique(selection$classe))
       grouped_results <- lapply(class_labels, function(label) {
-        segments <- groups[[label]] %||% character(0)
-        segments <- segments[vapply(segments, segment_contains_term, logical(1), term = term)]
-        if (!length(segments)) return(NULL)
+        par_classe <- selection[selection$classe == label, , drop = FALSE]
+        if (!nrow(par_classe)) return(NULL)
+        affiches <- utils::head(par_classe, max_segments)
         list(
           classLabel = label,
-          count = length(segments),
-          segments = unname(as.list(utils::head(segments, max_segments)))
+          count = nrow(par_classe),
+          segments = unname(as.list(affiches$texte_avant_lemmatisation)),
+          details = construire_details_segments(affiches)
         )
       })
       grouped_results <- Filter(Negate(is.null), grouped_results)
@@ -411,7 +477,9 @@ result <- tryCatch(
         payload = list(
           totalClasses = total_classes,
           totalSegments = total_segments,
-          classes = grouped_results
+          classes = grouped_results,
+          formesAssociees = lire_flexions_lemme(output_dir, term),
+          texteAvantLemmatisation = isTRUE(attr(tableau, "vue_originale"))
         ),
         logs = unname(as.list(logs))
       )
