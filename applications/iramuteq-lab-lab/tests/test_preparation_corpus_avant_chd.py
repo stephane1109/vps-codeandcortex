@@ -122,6 +122,36 @@ class TestPreparationCorpusAvantCHD(unittest.TestCase):
         with self.assertRaises(FileNotFoundError):
             runtime.read_corpus_preparation_status(identifiant, "autre")
 
+    def test_importation_identique_reutilise_une_preparation_deja_terminee(self) -> None:
+        # Une validation répétée ne doit pas relancer la tokenisation du corpus.
+        import time
+
+        identifiant = "prep-test-reutilisable"
+        dossier = runtime.job_root_for_id(identifiant)
+        (dossier / "exports").mkdir(parents=True)
+        (dossier / "exports" / "preparation_corpus.rds").write_bytes(b"cache de test")
+        parametres = {"min_docfreq": 2, "mode_segmentation": "iramuteq_3"}
+        runtime.write_json_file(dossier / "preparation-meta.json", {
+            "type": "preparation_corpus",
+            "ownerHash": "proprietaire-1",
+            "createdAt": time.time(),
+            "signature": runtime.preparation_signature(self.corpus, parametres),
+        })
+        runtime.write_json_file(dossier / "results.json", {
+            "success": True,
+            "summary": {"n_segments": 2, "n_tokens": 7, "n_formes": 7},
+        })
+        with patch.object(runtime, "current_analysis_lock", return_value=None), (
+            patch.object(runtime, "resolve_rscript", side_effect=AssertionError(
+                "Le moteur R ne devrait pas être relancé"
+            ))
+        ):
+            retour = runtime.start_corpus_preparation(
+                "exemple.txt", self.corpus, parametres, "proprietaire-1"
+            )
+        self.assertEqual(retour["jobId"], identifiant)
+        self.assertEqual(retour["reused"], "completed")
+
 
 if __name__ == "__main__":
     unittest.main()
