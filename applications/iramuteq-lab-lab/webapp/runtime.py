@@ -943,6 +943,22 @@ def preparation_metadata(job_id: str) -> dict[str, Any]:
     return payload
 
 
+def nettoyer_anciennes_preparations(owner_hash: str) -> None:
+    """Limiter l'espace occupé par les matrices RDS préparatoires du serveur."""
+    preparations = []
+    for metadata_file in jobs_root().glob("prep-*/preparation-meta.json"):
+        metadata = try_read_json_file(metadata_file)
+        if not isinstance(metadata, dict) or metadata.get("ownerHash") != owner_hash:
+            continue
+        if process_is_running(metadata.get("pid")):
+            continue
+        preparations.append((float(metadata.get("createdAt") or 0), metadata_file.parent))
+    preparations.sort(key=lambda item: item[0], reverse=True)
+    for position, (created_at, dossier) in enumerate(preparations):
+        if position >= 2 or time.time() - created_at > 24 * 3600:
+            shutil.rmtree(dossier, ignore_errors=True)
+
+
 def start_corpus_preparation(
     corpus_name: str, corpus_text: str, config: dict[str, Any], owner_hash: str
 ) -> dict[str, str]:
@@ -952,10 +968,16 @@ def start_corpus_preparation(
     if current_analysis_lock():
         raise RuntimeError("Une analyse est déjà en cours : préparation différée.")
     signature = preparation_signature(corpus_text, config)
+    nettoyer_anciennes_preparations(owner_hash)
     lock = app_data_root() / "preparation-corpus-active.json"
     if lock.is_file():
         running = try_read_json_file(lock)
-        if isinstance(running, dict) and process_is_running(running.get("pid")):
+        running_job = str(running.get("jobId") or "") if isinstance(running, dict) else ""
+        donnees_finies = (
+            (job_root_for_id(running_job) / "results.json").is_file()
+            if running_job else False
+        )
+        if isinstance(running, dict) and not donnees_finies and process_is_running(running.get("pid")):
             if running.get("signature") == signature and running.get("ownerHash") == owner_hash:
                 return {"jobId": str(running["jobId"]), "reused": "running"}
             raise RuntimeError("Une autre préparation du corpus est déjà en cours.")
@@ -1032,6 +1054,28 @@ def read_corpus_preparation_status(job_id: str, owner_hash: str) -> dict[str, An
             "message": str(status.get("message") or "Préparation du corpus en cours."),
         }
     return payload
+
+
+def interrompre_preparation_pour_analyse() -> None:
+    """Éviter deux gros prétraitements R simultanés sur le serveur partagé."""
+    verrou = app_data_root() / "preparation-corpus-active.json"
+    active = try_read_json_file(verrou)
+    if not isinstance(active, dict):
+        return
+    job_id = str(active.get("jobId") or "")
+    if job_id and (job_root_for_id(job_id) / "results.json").is_file():
+        verrou.unlink(missing_ok=True)
+        return
+    pid = active.get("pid")
+    if process_is_running(pid):
+        try:
+            # La commande du processus doit correspondre au prétraitement attendu.
+            commande = Path(f"/proc/{int(pid)}/cmdline").read_bytes()
+            if b"run_iramuteq_batch.R" in commande and b"prepare_corpus" in commande:
+                os.kill(int(pid), signal.SIGTERM)
+        except (OSError, ValueError, TypeError):
+            pass
+    verrou.unlink(missing_ok=True)
 
 
 def config_with_preparation_cache(
@@ -1117,6 +1161,8 @@ def start_python_analysis(
 ) -> dict[str, str]:
     try:
         config = config_with_preparation_cache(corpus_text, config, owner_hash)
+        # La CHD prioritaire ne s'exécute pas en parallèle d'une préparation exploratoire.
+        interrompre_preparation_pour_analyse()
         job_id, job_root, input_path, config_path = create_job_inputs(corpus_name, corpus_text, config)
         reserve_analysis_slot(corpus_name, job_id=job_id)
         active_lock = current_analysis_lock()
