@@ -861,18 +861,6 @@ textarea {
   color: var(--ink-faint);
 }
 
-.sidebar-file-info {
-  font-size: 0.76rem;
-  line-height: 1.18;
-}
-
-.sidebar-import-help {
-  margin: 0.55rem 0 0.5rem;
-  font-size: 0.72rem;
-  line-height: 1.24;
-  color: var(--accent);
-}
-
 .sidebar-note {
   margin-top: 0.8rem;
   font-size: 0.74rem;
