@@ -1,0 +1,56 @@
+// Vérifier la séparation entre importation du corpus et classification CHD.
+// Exécuter depuis la racine du projet avec node --test tests/test_importation_corpus_separee.mjs.
+
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import test from "node:test";
+
+const page = readFileSync("frontend/index.html", "utf8");
+const script = readFileSync("frontend/app.js", "utf8");
+const css = readFileSync("frontend/styles.css", "utf8");
+
+const debutImport = page.indexOf('<section class="panel" data-panel="corpus"');
+const finImport = page.indexOf('<section class="panel" data-panel="annotation_expressions"');
+const panneauImport = page.slice(debutImport, finImport);
+const zoneCHD = page.slice(page.indexOf('<section class="visually-hidden"'));
+
+test("Importation : panneaux Général et Nettoyage séparés", () => {
+  assert.ok(debutImport >= 0);
+  assert.ok(finImport > debutImport);
+  assert.match(panneauImport, /data-import-settings-target="general"/);
+  assert.match(panneauImport, /data-import-settings-target="nettoyage"/);
+  assert.match(panneauImport, /data-import-settings-panel="general"/);
+  assert.match(panneauImport, /data-import-settings-panel="nettoyage"/);
+  assert.match(panneauImport, /id="validerImportCorpusBtn"/);
+  assert.match(panneauImport, /id="preparationCorpusSummary"/);
+  assert.match(css, /\.import-corpus-settings-panel\[hidden\]/);
+});
+
+test("Importation : segmentation, dictionnaire et nettoyage hors du dialogue CHD", () => {
+  for (const id of ["segmentMode", "segmentSize", "dictionarySource", "useExpressions",
+                    "expressionMethod", "useLemmas", "cleanChars", "removePunctuation",
+                    "morphoFilter", "posKeep", "minFreq"]) {
+    assert.ok(panneauImport.includes(`id="${id}"`), `Option d'importation manquante : ${id}`);
+    assert.ok(!zoneCHD.includes(`id="${id}"`), `Option dupliquée dans la CHD : ${id}`);
+  }
+  for (const id of ["iramuteqMaxFormes", "kIramuteq", "minclMode", "classificationMode"]) {
+    assert.ok(zoneCHD.includes(`id="${id}"`), `Option CHD manquante : ${id}`);
+    assert.ok(!panneauImport.includes(`id="${id}"`), `Option CHD placée à l'import : ${id}`);
+  }
+});
+
+test("Importation : un fichier ou un paramètre modifié exige validation", () => {
+  assert.match(script, /validerImportCorpusBtn\?\.addEventListener\("click", \(\) => programmerPreparationCorpus\(0\)\)/);
+  assert.ok(!script.includes("programmerPreparationCorpus(100);"));
+  assert.match(script, /function invaliderImportationCorpus\(\)/);
+  assert.match(script, /etatPreparationCorpus\.statut = "a_valider"/);
+  assert.match(script, /invaliderImportationCorpus\(\);\n  log\(`\[info\] Corpus sélectionné/);
+  assert.match(script, /if \(analysisKind === "chd"\) \{\n    let actuelle;/);
+});
+
+test("Importation : les paramètres de classification double restent autonomes", () => {
+  assert.match(script, /iramuteq_classif_mode: "simple"/);
+  assert.match(script, /config\.iramuteq_classif_mode === "simple"/);
+  assert.match(script, /En classification double, les unités RST sont reconstruites/);
+  assert.match(script, /function openChdConfigDialog\(\)/);
+});
