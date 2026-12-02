@@ -12085,6 +12085,13 @@ function construireVueSegmentsChd({ classes, terme, formesAssociees, texteAvantL
 
   const zoneSegments = document.createElement("div");
   zoneSegments.className = "segments-popup-list";
+  const nombreSegments = listes.reduce(
+    (total, entree) => total + (Array.isArray(entree?.segments) ? entree.segments.length : 0), 0
+  );
+  if (!nombreSegments) {
+    conteneur.appendChild(createEmptyState("Aucun segment trouvé."));
+    return conteneur;
+  }
 
   const nomFichier = String(nomExport || "segments_chd.txt");
   function mettreAJourExport() {
