@@ -17990,22 +17990,6 @@ relancerPreparationCorpusBtn?.addEventListener("click", () => {
   programmerPreparationCorpus(0);
 });
 
-document.querySelectorAll("[data-import-settings-target]").forEach((bouton) => {
-  bouton.addEventListener("click", () => {
-    const selection = bouton.dataset.importSettingsTarget;
-    document.querySelectorAll("[data-import-settings-target]").forEach((entree) => {
-      const actif = entree.dataset.importSettingsTarget === selection;
-      entree.classList.toggle("is-active", actif);
-      entree.setAttribute("aria-pressed", String(actif));
-    });
-    document.querySelectorAll("[data-import-settings-panel]").forEach((panneau) => {
-      const actif = panneau.dataset.importSettingsPanel === selection;
-      panneau.hidden = !actif;
-      panneau.classList.toggle("is-active", actif);
-    });
-  });
-});
-
 document.addEventListener("change", (event) => {
   const cible = event.target;
   const nom = cible?.dataset?.sourceId || cible?.id || "";
