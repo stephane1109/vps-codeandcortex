@@ -644,13 +644,24 @@ run_batch <- function() {
         formes_origine <- quanteda::featnames(dfm_originel)
         lexique_associe <- pipeline$lexique_df
         lemmes_associes <- formes_origine
-        if (isTRUE(pipeline$lemmatisation_appliquee) &&
-            is.data.frame(lexique_associe) &&
-            all(c("c_mot", "c_lemme") %in% names(lexique_associe))) {
+        # Le code grammatical est celui de la forme originale dans le lexique.
+        # Il ne constitue pas un étiquetage morphosyntaxique en contexte.
+        categories_formes <- rep("", length(formes_origine))
+        if (is.data.frame(lexique_associe) &&
+            all(c("c_mot", "c_morpho") %in% names(lexique_associe))) {
           indices_lexique <- match(formes_origine, as.character(lexique_associe$c_mot))
           reconnues <- !is.na(indices_lexique)
-          lemmes_associes[reconnues] <- as.character(lexique_associe$c_lemme[indices_lexique[reconnues]])
+          categories_formes[reconnues] <- as.character(
+            lexique_associe$c_morpho[indices_lexique[reconnues]]
+          )
+          if (isTRUE(pipeline$lemmatisation_appliquee) &&
+              "c_lemme" %in% names(lexique_associe)) {
+            lemmes_associes[reconnues] <- as.character(
+              lexique_associe$c_lemme[indices_lexique[reconnues]]
+            )
+          }
         }
+        categories_formes[is.na(categories_formes)] <- ""
         lemmes_associes[is.na(lemmes_associes) | !nzchar(lemmes_associes)] <-
           formes_origine[is.na(lemmes_associes) | !nzchar(lemmes_associes)]
         matrice_origine <- methods::as(dfm_originel, "dgCMatrix")
@@ -665,6 +676,7 @@ run_batch <- function() {
             classe = rep(as.character(numero_classe), length(indices)),
             lemme = lemmes_associes[indices],
             forme = formes_origine[indices],
+            categorie_grammaticale = categories_formes[indices],
             occurrences = as.integer(compte[indices]),
             stringsAsFactors = FALSE
           )
