@@ -58,8 +58,11 @@ segment_contains_term <- function(segment, term) {
   term_norm <- normalize_text_token(term)
   if (!nzchar(term_norm)) return(FALSE)
 
-  segment_norm <- normalize_text_token(gsub("[[:punct:]]+", " ", enc2utf8(as.character(segment)), perl = TRUE))
+  # Les expressions lexicales avec un souligné sont des tokens à part
+  # entière dans la CHD : ne pas les scinder sur la ponctuation.
+  segment_norm <- normalize_text_token(enc2utf8(as.character(segment)))
   tokens <- unlist(strsplit(segment_norm, "\\s+", perl = TRUE), use.names = FALSE)
+  tokens <- gsub("^[[:punct:]]+|[[:punct:]]+$", "", tokens, perl = TRUE)
   any(tokens == term_norm)
 }
 
