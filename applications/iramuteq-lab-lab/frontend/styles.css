@@ -4434,3 +4434,32 @@ code {
     padding: 0.42rem 0.46rem;
   }
 }
+
+
+/* Paramètres d'importation du corpus séparés de la boîte de dialogue CHD. */
+.import-corpus-nav {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.65rem;
+  margin: 0.8rem 0 1.1rem;
+}
+
+.import-corpus-nav .secondary-button.is-active {
+  color: #fff;
+  border-color: var(--accent);
+  background: var(--accent);
+}
+
+.import-corpus-settings-panel {
+  min-width: 0;
+}
+
+.import-corpus-settings-panel[hidden] {
+  display: none !important;
+}
+
+#importCorpusTabFileInfo,
+#statutValidationImport {
+  overflow-wrap: anywhere;
+}
