@@ -252,6 +252,8 @@ ecrire_graph_interactif_leaflet_afc <- function(
   }
   carte <- carte |>
     htmlwidgets::onRender("function(el, x) {
+      // Appliquer au plan AFC Leaflet le même fond que les graphiques PNG.
+      el.style.backgroundColor = '#F2F3F5';
       var map = this;
       var group = map.layerManager.getLayerGroup('Termes significatifs', true);
       if (!group) return;
