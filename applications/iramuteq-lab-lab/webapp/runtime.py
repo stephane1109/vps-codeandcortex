@@ -975,6 +975,23 @@ def start_corpus_preparation(
         raise RuntimeError("Une analyse est déjà en cours : préparation différée.")
     signature = preparation_signature(corpus_text, config)
     nettoyer_anciennes_preparations(owner_hash)
+    # Réutiliser une préparation achevée de même propriétaire et mêmes paramètres.
+    # Cela évite de relancer la tokenisation lorsque le corpus est réimporté.
+    for dossier_meta in jobs_root().glob("prep-*/preparation-meta.json"):
+        donnees = try_read_json_file(dossier_meta)
+        if not isinstance(donnees, dict):
+            continue
+        if donnees.get("ownerHash") != owner_hash or donnees.get("signature") != signature:
+            continue
+        dossier = dossier_meta.parent
+        identifiant_existant = dossier.name
+        cache_existant = dossier / "exports" / "preparation_corpus.rds"
+        resultat_existant = try_read_json_file(dossier / "results.json")
+        if (
+            cache_existant.is_file() and isinstance(resultat_existant, dict)
+            and resultat_existant.get("success") and isinstance(resultat_existant.get("summary"), dict)
+        ):
+            return {"jobId": identifiant_existant, "reused": "completed"}
     lock = app_data_root() / "preparation-corpus-active.json"
     if lock.is_file():
         running = try_read_json_file(lock)
