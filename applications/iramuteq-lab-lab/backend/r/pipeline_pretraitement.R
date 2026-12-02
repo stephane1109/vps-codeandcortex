@@ -230,14 +230,30 @@ charger_lexique <- function(repo_root, source_dictionnaire = "lexique_fr") {
   lexique
 }
 
+# Lecture du dictionnaire historique d'expressions françaises.
+# Trois champs lexicaux sont extraits ; genre et fréquences restent dans le TXT.
+# Deux lignes historiques peuvent comporter moins de dix champs.
+lire_expressions_fr_original_iramuteq3 <- function(chemin) {
+  lignes <- readLines(chemin, encoding = "UTF-8", warn = FALSE)
+  lignes <- lignes[nzchar(trimws(lignes))]
+  champs <- strsplit(lignes, "\t", fixed = TRUE)
+  longueurs <- lengths(champs)
+  if (any(longueurs < 3L)) {
+    stop(paste0("Expression française invalide à la ligne ", which(longueurs < 3L)[[1L]], " : trois champs minimum attendus."))
+  }
+  data.frame(
+    dic_mot = vapply(champs, `[[`, character(1), 1L),
+    dic_norm = vapply(champs, `[[`, character(1), 2L),
+    dic_morpho = vapply(champs, `[[`, character(1), 3L),
+    stringsAsFactors = FALSE
+  )
+}
+
 charger_expressions <- function(repo_root, source_dictionnaire = "lexique_fr") {
   source_dictionnaire <- normaliser_source_dictionnaire(source_dictionnaire)
   chemins_candidats <- switch(
     source_dictionnaire,
-    lexique_fr = c(
-      file.path(repo_root, "dictionnaires", "expression_fr.csv"),
-      file.path(repo_root, "dictionnaires", "expressions.csv")
-    ),
+    lexique_fr = file.path(repo_root, "dictionnaires", "expression_fr.txt"),
     lexique_en = file.path(repo_root, "dictionnaires", "expression_en.txt"),
     character(0)
   )
@@ -260,7 +276,7 @@ charger_expressions <- function(repo_root, source_dictionnaire = "lexique_fr") {
   }
 
   expressions <- if (identical(source_dictionnaire, "lexique_fr")) {
-    utils::read.csv2(path, stringsAsFactors = FALSE, encoding = "UTF-8")
+    lire_expressions_fr_original_iramuteq3(path)
   } else {
     utils::read.delim(
       path,
