@@ -297,13 +297,16 @@ charger_expressions <- function(repo_root, source_dictionnaire = "lexique_fr") {
   expressions$dic_mot <- gsub("[’`´ʼʹ]", "'", expressions$dic_mot, perl = TRUE)
   expressions$dic_norm <- tolower(trimws(as.character(expressions$dic_norm)))
   expressions <- expressions[nzchar(expressions$dic_mot) & nzchar(expressions$dic_norm), c("dic_mot", "dic_norm"), drop = FALSE]
-  expressions <- expressions[!duplicated(expressions$dic_mot), , drop = FALSE]
+  # IRaMuTeQ 3.0 construit un dictionnaire Python : la dernière entrée homographe prévaut.
+  # Les autres dictionnaires conservent leur priorité de première occurrence.
+  garder_derniere <- identical(source_dictionnaire, "lexique_fr")
+  expressions <- expressions[!duplicated(expressions$dic_mot, fromLast = garder_derniere), , drop = FALSE]
   attr(expressions, "source_file") <- path
   assign(cache_key, expressions, envir = .iramuteq_runtime_cache)
   expressions
 }
 
-appliquer_dictionnaire_expressions <- function(textes, expressions_df) {
+appliquer_dictionnaire_expressions <- function(textes, expressions_df, traitement_historique = FALSE) {
   if (is.null(textes) || length(textes) == 0 ||
       is.null(expressions_df) || !is.data.frame(expressions_df) || nrow(expressions_df) == 0) {
     return(list(textes = as.character(textes), n_patterns = 0L, n_occurrences = 0L))
@@ -311,7 +314,13 @@ appliquer_dictionnaire_expressions <- function(textes, expressions_df) {
   textes_out <- as.character(textes)
   textes_out <- gsub("[’`´ʼʹ]", "'", textes_out, perl = TRUE)
   dic <- expressions_df
-  ord <- order(nchar(dic$dic_mot), decreasing = TRUE)
+  # IRaMuTeQ 3.0 trie les clés par ordre lexicographique décroissant (Unicode).
+  # Les autres langues conservent le tri initial par longueur décroissante.
+  ord <- if (isTRUE(traitement_historique)) {
+    order(enc2utf8(as.character(dic$dic_mot)), decreasing = TRUE, method = "radix")
+  } else {
+    order(nchar(dic$dic_mot), decreasing = TRUE)
+  }
   dic <- dic[ord, , drop = FALSE]
   n_occurrences <- 0L
 
@@ -348,9 +357,15 @@ appliquer_dictionnaire_expressions <- function(textes, expressions_df) {
   for (i in seq_len(nrow(dic))) {
     motif <- dic$dic_mot[[i]]
     remplacement <- dic$dic_norm[[i]]
-    motif_echappe <- construire_motif_regex_expression(motif)
-    regex <- paste0("(?i)(?<![[:alnum:]_])", motif_echappe, "(?![[:alnum:]_])")
-    matches <- gregexpr(regex, textes_out, perl = TRUE)
+    # L’équivalent de Python txt.replace() est une substitution littérale
+    # sensible à la casse, y compris au milieu d’un mot, sans frontière regex.
+    if (isTRUE(traitement_historique)) {
+      matches <- gregexpr(motif, textes_out, fixed = TRUE)
+    } else {
+      motif_echappe <- construire_motif_regex_expression(motif)
+      regex <- paste0("(?i)(?<![[:alnum:]_])", motif_echappe, "(?![[:alnum:]_])")
+      matches <- gregexpr(regex, textes_out, perl = TRUE)
+    }
     captures <- regmatches(textes_out, matches)
     captures_count <- sum(lengths(captures), na.rm = TRUE)
     if (captures_count > 0L) {
@@ -477,6 +492,16 @@ appliquer_expressions_configurees <- function(textes_orig, config,
     )
 
     if (nrow(expressions_actives_df) > 0) {
+      # Le comportement historique est réservé aux expressions françaises.
+      traitement_historique <- identical(source_dictionnaire, "lexique_fr")
+      appliquer_natif <- function(textes, expressions_df) {
+        appliquer_dictionnaire_expressions(
+          textes, expressions_df, traitement_historique = traitement_historique
+        )
+      }
+      if (isTRUE(traitement_historique)) {
+        log_info("IRaMuTeQ 3.0 : dernière entrée homographe, tri lexicographique décroissant et remplacement littéral.", progress = 27)
+      }
       if (identical(scalar_chr(config$methode_dictionnaire_expressions, "classique"), "aho_corasick")) {
         source(file.path(repo_root, "backend", "r", "methodeAho.R"), local = TRUE)
         log_info("Dictionnaire d'expressions : méthode Aho-Corasick (présélection) et substitutions natives.", progress = 27)
@@ -485,7 +510,8 @@ appliquer_expressions_configurees <- function(textes_orig, config,
             textes = textes_orig,
             expressions_df = expressions_actives_df,
             script_python = file.path(repo_root, "backend", "r", "methodeAho.py"),
-            appliquer_natif = appliquer_dictionnaire_expressions
+            appliquer_natif = appliquer_natif,
+            traitement_historique = traitement_historique
           ),
           error = function(e) {
             # Si l'indexation rapide échoue, appliquer le traitement classique
@@ -494,11 +520,11 @@ appliquer_expressions_configurees <- function(textes_orig, config,
               "Présélection Aho-Corasick indisponible : ", conditionMessage(e),
               ". Repli sur la méthode classique."
             ))
-            appliquer_dictionnaire_expressions(textes_orig, expressions_actives_df)
+            appliquer_natif(textes_orig, expressions_actives_df)
           }
         )
       } else {
-        remplacements_expr <- appliquer_dictionnaire_expressions(textes_orig, expressions_actives_df)
+        remplacements_expr <- appliquer_natif(textes_orig, expressions_actives_df)
       }
       textes_orig <- remplacements_expr$textes
       log_info(
