@@ -1034,7 +1034,7 @@ async function waitForAnalysisTicket(progressionController, logger) {
 
   setSidebarTicketStatus("Ticket actif : analyse en cours", "active");
   progressionController.set(10, "Accès serveur obtenu. Lancement de l'analyse...");
-  logger("[info] Ticket utilisateur actif. Lancement du job IRaMuTeQ Lite.");
+  logger("[info] Ticket utilisateur actif. Lancement du job IRaMuTeQ-lab.");
   return snapshot;
 }
 
@@ -1682,13 +1682,13 @@ async function activateAnalysisHistoryEntry(entryId) {
   );
 
   if (entry.navigationTarget === "multimodale") {
-    log("[error] Cet historique provient de l'ancien module multimodal, retiré de cette version d'IRaMuTeQ Lite.");
+    log("[error] Cet historique provient de l'ancien module multimodal, retiré de cette version d'IRaMuTeQ-lab.");
     renderAnalysisHistory();
     return;
   }
 
   if (entry.navigationTarget === "suivi_longitudinal") {
-    log("[error] Cet historique provient de l'ancien module de trajectoire longitudinale, retire de cette version d'IRaMuTeQ Lite.");
+    log("[error] Cet historique provient de l'ancien module de trajectoire longitudinale, retire de cette version d'IRaMuTeQ-lab.");
     renderAnalysisHistory();
     return;
   }
@@ -3491,8 +3491,13 @@ async function ensureDependenciesReady({
   return appState.bootstrapPromise;
 }
 
+function normaliserNomApplicationJournal(message) {
+  // Harmoniser les anciens journaux sans modifier les noms techniques des fichiers.
+  return String(message ?? "").replace(/IRaMuTeQ(?:-|\\s+)Lite(?=$|[\\s:;,)!?])/gi, "IRaMuTeQ-lab");
+}
+
 function log(message) {
-  logs.textContent += `\n${message}`;
+  logs.textContent += `\n${normaliserNomApplicationJournal(message)}`;
   logs.scrollTop = logs.scrollHeight;
 }
 
@@ -18209,7 +18214,7 @@ async function startAnalysis(analysisKind = "chd") {
 
   if (!["chd", "simi", "suivi"].includes(analysisKind)) {
     activateTopTab("analyse");
-    log("[error] Ce module a été retiré de cette version d'IRaMuTeQ Lite.");
+    log("[error] Ce module a été retiré de cette version d'IRaMuTeQ-lab.");
     return;
   }
 
@@ -18256,7 +18261,7 @@ async function startAnalysis(analysisKind = "chd") {
   const isSuiviMode = analysisKind === "suivi";
 
   if (isSuiviMode) {
-    log("[error] Le module de trajectoire longitudinale a été retiré de cette version d'IRaMuTeQ Lite.");
+    log("[error] Le module de trajectoire longitudinale a été retiré de cette version d'IRaMuTeQ-lab.");
     return;
   }
 
