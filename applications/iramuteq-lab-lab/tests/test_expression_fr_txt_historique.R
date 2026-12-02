@@ -1,6 +1,7 @@
 # Tests du dictionnaire historique des expressions françaises.
 # Exécution : Rscript tests/test_expression_fr_txt_historique.R
-source(file.path("backend", "r", "pipeline_pretraitement.R"), local = TRUE)
+source(file.path("backend", "r", "pipeline_utilitaires.R"))
+source(file.path("backend", "r", "pipeline_pretraitement.R"))
 chemin <- file.path(getwd(), "dictionnaires", "expression_fr.txt")
 stopifnot(file.exists(chemin))
 brut <- lire_expressions_fr_original_iramuteq3(chemin)
