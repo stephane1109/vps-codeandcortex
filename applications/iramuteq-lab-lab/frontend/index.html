@@ -417,12 +417,12 @@
 
             <article class="card" id="preparationCorpusCard">
               <div class="section-head">
-                <h3>Synthèse du corpus avant CHD</h3>
-                <button id="relancerPreparationCorpusBtn" class="secondary-button" type="button">Recalculer avec les paramètres validés</button>
+                <h3>Corpus importé</h3>
+                <button id="relancerPreparationCorpusBtn" class="secondary-button" type="button">Recalculer</button>
               </div>
-              <p id="preparationCorpusStatus" class="field-help" role="status" aria-live="polite">Importez un corpus pour calculer sa synthèse avant la CHD.</p>
+              <p id="nomCorpusImporte" class="import-corpus-name">Aucun corpus sélectionné</p>
+              <p id="preparationCorpusStatus" class="field-help" role="status" aria-live="polite">Importez un corpus pour afficher ses statistiques générales.</p>
               <div id="preparationCorpusSummary" class="result-pane"></div>
-              <p class="field-help">Les quatre premiers indicateurs décrivent le corpus avant lemmatisation et filtrage grammatical. Les formes actives et les formes de la matrice CHD dépendent des paramètres de préparation. Modifier k, mincl ou la limite maximale des formes ne modifie pas ces comptes.</p>
             </article>
 
             <article class="card">
@@ -1329,6 +1329,16 @@
         </footer>
       </form>
     </dialog>
+
+    <aside id="importCorpusProgressPanel" class="import-corpus-progress" role="status" aria-live="polite" aria-atomic="true" hidden>
+      <div class="import-corpus-progress-header">
+        <strong id="importCorpusProgressTitle">Importation du corpus</strong>
+        <button id="importCorpusProgressClose" class="secondary-button" type="button" aria-label="Masquer le suivi de l'importation">Fermer</button>
+      </div>
+      <p id="importCorpusProgressMessage">Initialisation du traitement.</p>
+      <progress id="importCorpusProgressBar" max="100"></progress>
+      <p id="importCorpusProgressValue" class="field-help">Traitement en cours</p>
+    </aside>
 
     <dialog id="runProgressDialog" class="progress-dialog">
       <div class="progress-dialog-card">
