@@ -54,6 +54,22 @@ class TestPreparationCorpusAvantCHD(unittest.TestCase):
             runtime.preparation_signature(self.corpus + " ailleurs", original),
         )
 
+        # Les tailles RST sont sans effet sur une importation en mode simple.
+        rst_simple = {
+            **original, "iramuteq_classif_mode": "simple",
+            "iramuteq_rst1": 60, "iramuteq_rst2": 70
+        }
+        self.assertEqual(
+            runtime.preparation_signature(self.corpus, original),
+            runtime.preparation_signature(self.corpus, rst_simple),
+        )
+        # La classification double segmente autrement et ne réutilise pas ce cache.
+        rst_double = {**rst_simple, "iramuteq_classif_mode": "double"}
+        self.assertNotEqual(
+            runtime.preparation_signature(self.corpus, original),
+            runtime.preparation_signature(self.corpus, rst_double),
+        )
+
     def test_reutilisation_uniquement_avec_le_meme_proprietaire(self) -> None:
         parametres = {"min_docfreq": 2, "mode_segmentation": "iramuteq_3"}
         identifiant = "prep-test-auth"
