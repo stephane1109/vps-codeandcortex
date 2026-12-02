@@ -4486,10 +4486,10 @@ code {
   overflow-wrap: anywhere;
   margin: 0 0 0.6rem;
 }
-/* Trois indicateurs dans trois carrés distincts. */
+/* Quatre indicateurs dans quatre carrés distincts. */
 #preparationCorpusCard .summary-grid {
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  width: min(100%, 720px);
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  width: min(100%, 850px);
 }
 #preparationCorpusCard .summary-card {
   aspect-ratio: 1 / 1;
@@ -4510,7 +4510,13 @@ code {
   font-size: clamp(1.45rem, 2.4vw, 2rem);
   font-weight: 700;
 }
-@media (max-width: 640px) {
+@media (max-width: 700px) {
+  #preparationCorpusCard .summary-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    max-width: 500px;
+  }
+}
+@media (max-width: 390px) {
   #preparationCorpusCard .summary-grid {
     grid-template-columns: minmax(0, 240px);
   }
