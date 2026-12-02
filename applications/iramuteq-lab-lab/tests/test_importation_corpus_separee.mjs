@@ -66,7 +66,7 @@ test("Importation : tous les paramètres conservent une disposition verticale", 
   assert.ok(positionNettoyage > positionDictionnaire);
 });
 
-test("Importation : trois indicateurs essentiels, nom et suivi du traitement", () => {
+test("Importation : quatre indicateurs essentiels, nom et suivi du traitement", () => {
   assert.match(panneauImport, /id="nomCorpusImporte"/);
   assert.match(page, /id="importCorpusProgressPanel"/);
   assert.match(page, /id="importCorpusProgressBar"/);
@@ -74,8 +74,9 @@ test("Importation : trois indicateurs essentiels, nom et suivi du traitement", (
   assert.match(script, /"Nombre de segments de texte", resume\.n_segments/);
   assert.match(script, /"Nombre d'occurrences", resume\.n_tokens/);
   assert.match(script, /"Nombre de formes", resume\.n_formes/);
+  assert.match(script, /"Nombre d'hapax", resume\.n_hapax/);
   const bloc = script.slice(script.indexOf("const statistiques = ["), script.indexOf("statistiques.forEach"));
-  assert.equal((bloc.match(/\["Nombre /g) || []).length, 3);
+  assert.equal((bloc.match(/\["Nombre /g) || []).length, 4);
   assert.match(script, /if \(panneauAnnotation\?\.hidden\) return;/);
 });
 
@@ -107,12 +108,12 @@ test("Importation : les trois résultats statistiques sont affichés en rouge", 
   assert.match(script, /nombre\.className = "summary-value"/);
 });
 
-test("Importation : trois carrés séparés, un indicateur par carré", () => {
-  assert.match(css, /#preparationCorpusCard \.summary-grid\s*\{\s*grid-template-columns: repeat\(3, minmax\(0, 1fr\)\);/);
+test("Importation : quatre carrés séparés, un indicateur par carré", () => {
+  assert.match(css, /#preparationCorpusCard \.summary-grid\s*\{\s*grid-template-columns: repeat\(4, minmax\(0, 1fr\)\);/);
   assert.match(css, /#preparationCorpusCard \.summary-card\s*\{\s*aspect-ratio: 1 \/ 1;/);
   assert.match(css, /flex-direction: column;/);
   assert.match(css, /#preparationCorpusCard \.summary-value\s*\{\s*color: #9f1d20;/);
   const bloc = script.slice(script.indexOf("const statistiques = ["), script.indexOf("statistiques.forEach"));
-  assert.equal((bloc.match(/\["Nombre /g) || []).length, 3);
+  assert.equal((bloc.match(/\["Nombre /g) || []).length, 4);
   assert.match(script, /grille\.appendChild\(carte\);/);
 });
