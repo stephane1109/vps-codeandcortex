@@ -100,6 +100,8 @@ const runDistanceLabbeBtn = document.getElementById("runDistanceLabbeBtn");
 const closeDistanceLabbeBtn = document.getElementById("closeDistanceLabbeBtn");
 const logs = document.getElementById("logs");
 const corpusPreview = document.getElementById("corpusPreview");
+const preparationCorpusSummary = document.getElementById("preparationCorpusSummary");
+const preparationCorpusStatus = document.getElementById("preparationCorpusStatus");
 const analysisSummary = document.getElementById("analysisSummary");
 const zipfChart = document.getElementById("zipfChart");
 const chdConfigDialog = document.getElementById("chdConfigDialog");
@@ -14867,6 +14869,189 @@ async function renderLongitudinalExports(index) {
   );
 }
 
+
+const CLES_PREPARATION_CORPUS = [
+  "segment_size", "mode_segmentation", "segmenter_sur_ponctuation_forte",
+  "iramuteq_classif_mode", "iramuteq_rst1", "iramuteq_rst2",
+  "min_docfreq", "source_dictionnaire", "spacy_model", "spacy_batch_size",
+  "lexique_utiliser_lemmes", "expression_utiliser_dictionnaire",
+  "methode_dictionnaire_expressions", "utiliser_add_expression",
+  "expression_annotations", "nettoyage_caracteres", "supprimer_ponctuation",
+  "supprimer_chiffres", "supprimer_apostrophes", "remplacer_tirets_espaces",
+  "retirer_stopwords", "filtrage_morpho", "pos_lexique_a_conserver",
+  "morpho_exclure_etre_verbe", "morpho_exclure_avoir_verbe",
+  "morpho_forcer_verbes_sup", "morpho_conserver_hors_lexique",
+  "labbe_pretraitement_iramuteq"
+];
+const CHAMPS_PREPARATION_CORPUS = new Set([
+  "segmentSize", "segmentMode", "classificationMode", "rst1", "rst2",
+  "minFreq", "dictionarySource", "spacyModel", "useLemmas", "useExpressions",
+  "expressionMethod", "useAnnotationExpressions", "cleanChars",
+  "removePunctuation", "removeDigits", "removeApostrophes",
+  "replaceHyphen", "removeStopwords", "morphoFilter", "posKeep", "posKeepSpacy",
+  "excludeEtre", "excludeAvoir", "forceVerSup", "keepUnknownForms"
+]);
+const etatPreparationCorpus = {
+  revision: 0, signature: "", signaturePrete: "", synthese: null,
+  cacheId: "", minuterie: null, statut: "vide"
+};
+
+function signaturePreparationLocale(configuration) {
+  const champs = {};
+  CLES_PREPARATION_CORPUS.forEach((nom) => { champs[nom] = configuration[nom] ?? null; });
+  return JSON.stringify(champs);
+}
+
+function afficherSynthesePreparationCorpus() {
+  if (!preparationCorpusSummary || !preparationCorpusStatus) return;
+  clearContainer(preparationCorpusSummary);
+  const resume = etatPreparationCorpus.synthese;
+  const valide = etatPreparationCorpus.statut === "pret" && Boolean(resume);
+  if (valide) {
+    const grille = document.createElement("div");
+    grille.className = "summary-grid";
+    const statistiques = [
+      ["Nombre de segments de texte", resume.n_segments],
+      ["Nombre d'occurrences", resume.n_tokens],
+      ["Nombre de formes", resume.n_formes],
+      ["Nombre d'hapax", resume.n_hapax],
+      ["Nombre de formes actives", resume.n_formes_actives],
+      ["Nombre de formes retenues CHD", resume.n_formes_chd]
+    ];
+    statistiques.forEach(([libelle, valeur]) => {
+      const carte = document.createElement("article");
+      carte.className = "summary-card";
+      const titre = document.createElement("p");
+      titre.className = "summary-label";
+      titre.textContent = libelle;
+      const nombre = document.createElement("strong");
+      nombre.className = "summary-value";
+      nombre.textContent = formatSummaryValue(valeur);
+      carte.append(titre, nombre);
+      grille.appendChild(carte);
+    });
+    preparationCorpusSummary.appendChild(grille);
+    preparationCorpusStatus.textContent = "Préparation terminée. Ces effectifs correspondent aux paramètres de traitement actuellement sélectionnés.";
+  } else {
+    preparationCorpusStatus.textContent = etatPreparationCorpus.statut === "calcul"
+      ? "Préparation lexicale en cours : segmentation, dictionnaire et comptages avant la CHD..."
+      : etatPreparationCorpus.statut === "erreur"
+        ? etatPreparationCorpus.message || "Préparation indisponible : relancez le calcul."
+        : appState.corpusText
+          ? "Statistiques à actualiser après une modification des paramètres de préparation."
+          : "Importez un corpus pour calculer sa synthèse avant la CHD.";
+  }
+  document.querySelectorAll("[data-preparation-corpus-dialog-summary]").forEach((element) => {
+    if (!valide) {
+      element.textContent = preparationCorpusStatus.textContent;
+      return;
+    }
+    const limite = Number(document.getElementById("iramuteqMaxFormes")?.value) || 20000;
+    const formesDisponibles = Number(resume.n_formes_chd || 0);
+    element.textContent =
+      `Corpus : ${formatSummaryValue(resume.n_formes)} formes totales, ` +
+      `${formatSummaryValue(resume.n_formes_actives)} formes actives, ` +
+      `${formatSummaryValue(formesDisponibles)} formes dans la matrice CHD. ` +
+      `Limite sélectionnée : ${formatSummaryValue(limite)} formes. ` +
+      "La limite ne modifie pas le vocabulaire disponible.";
+  });
+}
+
+function reinitialiserPreparationCorpus() {
+  etatPreparationCorpus.revision += 1;
+  if (etatPreparationCorpus.minuterie) clearTimeout(etatPreparationCorpus.minuterie);
+  etatPreparationCorpus.minuterie = null;
+  etatPreparationCorpus.signature = "";
+  etatPreparationCorpus.signaturePrete = "";
+  etatPreparationCorpus.synthese = null;
+  etatPreparationCorpus.cacheId = "";
+  etatPreparationCorpus.statut = "vide";
+  afficherSynthesePreparationCorpus();
+}
+
+function programmerPreparationCorpus(delai = 600) {
+  if (!appState.corpusText || appState.corpusLoading) return;
+  let configuration;
+  try {
+    configuration = buildJobConfig("chd");
+  } catch (error) {
+    etatPreparationCorpus.statut = "erreur";
+    etatPreparationCorpus.message = `Configuration incomplète : ${error.message}`;
+    afficherSynthesePreparationCorpus();
+    return;
+  }
+  const signature = signaturePreparationLocale(configuration);
+  if (signature === etatPreparationCorpus.signaturePrete && etatPreparationCorpus.synthese) {
+    etatPreparationCorpus.statut = "pret";
+    afficherSynthesePreparationCorpus();
+    return;
+  }
+  if (signature === etatPreparationCorpus.signature && etatPreparationCorpus.statut === "calcul") return;
+  etatPreparationCorpus.signature = signature;
+  etatPreparationCorpus.signaturePrete = "";
+  etatPreparationCorpus.cacheId = "";
+  etatPreparationCorpus.synthese = null;
+  etatPreparationCorpus.statut = "calcul";
+  etatPreparationCorpus.revision += 1;
+  const revision = etatPreparationCorpus.revision;
+  if (etatPreparationCorpus.minuterie) clearTimeout(etatPreparationCorpus.minuterie);
+  etatPreparationCorpus.minuterie = setTimeout(
+    () => { void lancerPreparationCorpus(revision, configuration); }, delai
+  );
+  afficherSynthesePreparationCorpus();
+}
+
+async function lancerPreparationCorpus(revision, configuration) {
+  if (revision !== etatPreparationCorpus.revision || !appState.corpusText) return;
+  const invoquer = getTauriInvoke();
+  if (!invoquer) {
+    etatPreparationCorpus.statut = "erreur";
+    etatPreparationCorpus.message = "Le moteur R n'est pas accessible pour cette préparation.";
+    afficherSynthesePreparationCorpus();
+    return;
+  }
+  try {
+    const session = await invoquer("start_corpus_preparation", {
+      corpusName: appState.corpusFileName || "corpus.txt",
+      corpusText: appState.corpusText,
+      config: configuration
+    });
+    if (revision !== etatPreparationCorpus.revision) return;
+    const jobId = String(session?.jobId || "");
+    if (!jobId) throw new Error("Identifiant de préparation absent.");
+    let statut;
+    do {
+      await waitMs(1500);
+      if (revision !== etatPreparationCorpus.revision) return;
+      statut = await invoquer("read_corpus_preparation_status", { jobId });
+      if (revision !== etatPreparationCorpus.revision) return;
+      if (statut && !statut.completed && statut.message) {
+        preparationCorpusStatus.textContent = statut.message;
+      }
+    } while (statut && !statut.completed);
+    if (!statut?.success || !statut.summary) {
+      throw new Error(statut?.message || "La préparation du corpus a échoué.");
+    }
+    etatPreparationCorpus.cacheId = jobId;
+    etatPreparationCorpus.signaturePrete = etatPreparationCorpus.signature;
+    etatPreparationCorpus.synthese = statut.summary;
+    etatPreparationCorpus.statut = "pret";
+    afficherSynthesePreparationCorpus();
+  } catch (error) {
+    if (revision !== etatPreparationCorpus.revision) return;
+    const message = String(error?.message || error);
+    if (/préparation.*déjà en cours|préparation différée/i.test(message)) {
+      // Un seul calcul préparatoire à la fois sur le serveur.
+      etatPreparationCorpus.signature = "";
+      etatPreparationCorpus.minuterie = setTimeout(() => programmerPreparationCorpus(0), 4000);
+      return;
+    }
+    etatPreparationCorpus.statut = "erreur";
+    etatPreparationCorpus.message = `Préparation impossible : ${message}`;
+    afficherSynthesePreparationCorpus();
+  }
+}
+
 async function loadCorpusPreview(file, loadToken) {
   try {
     const text = await file.text();
@@ -15071,6 +15256,8 @@ function openChdConfigDialog() {
     renderAfcStarredVariablesPickers(chdConfigDialogContent);
     renderClassesModeCards(chdConfigDialogContent);
     renderClassificationModeCards(chdConfigDialogContent);
+    programmerPreparationCorpus();
+    afficherSynthesePreparationCorpus();
 
     if (typeof chdConfigDialog.showModal === "function") {
       chdConfigDialog.showModal();
@@ -17634,12 +17821,27 @@ annotationDownloadCsvBtn?.addEventListener("click", async () => {
   }
 });
 
+// Réactualiser seulement si une option agit sur le prétraitement, pas sur k ou mincl.
+document.addEventListener("change", (event) => {
+  const cible = event.target;
+  const nom = cible?.dataset?.sourceId || cible?.id || "";
+  if (!appState.corpusText || !CHAMPS_PREPARATION_CORPUS.has(nom)) return;
+  if (cible?.closest?.("#chdConfigDialogContent")) {
+    const note = chdConfigDialogContent?.querySelector("[data-preparation-corpus-dialog-summary]");
+    if (note) note.textContent = "Paramètres de préparation modifiés : les effectifs seront recalculés après validation.";
+    return;
+  }
+  programmerPreparationCorpus();
+});
+document.getElementById("iramuteqMaxFormes")?.addEventListener("input", afficherSynthesePreparationCorpus);
+
 corpusFileInput.addEventListener("change", async () => {
   const selectedFile = corpusFileInput.files?.[0];
   const loadToken = appState.corpusLoadToken + 1;
   appState.corpusLoadToken = loadToken;
 
   if (!selectedFile) {
+    reinitialiserPreparationCorpus();
     appState.corpusLoading = false;
     appState.corpusFileName = null;
     appState.corpusText = "";
@@ -17660,6 +17862,7 @@ corpusFileInput.addEventListener("change", async () => {
   }
 
   resetResultPanes();
+  reinitialiserPreparationCorpus();
   appState.corpusLoading = true;
   appState.corpusFileName = selectedFile.name;
   appState.corpusText = "";
@@ -17684,6 +17887,7 @@ corpusFileInput.addEventListener("change", async () => {
   renderAnnotationPreview();
   resetSimiTermsState();
   renderSimiTermsPickers(document);
+  programmerPreparationCorpus(100);
   log(`[info] Corpus sélectionné : ${selectedFile.name}`);
 });
 
@@ -17912,6 +18116,13 @@ async function startAnalysis(analysisKind = "chd") {
     progression.set(10, "Dépendances prêtes. Réservation de l'accès serveur...");
 
     const config = buildJobConfig(analysisKind);
+    if (analysisKind === "chd" && etatPreparationCorpus.statut === "pret" &&
+        etatPreparationCorpus.cacheId &&
+        etatPreparationCorpus.signaturePrete === signaturePreparationLocale(config)) {
+      // Le backend vérifie aussi l'empreinte du texte, des options et du propriétaire.
+      config.preparation_cache_id = etatPreparationCorpus.cacheId;
+      log("[info] Prétraitement déjà calculé : cache réutilisable pour la CHD.");
+    }
     let streamedLogCount = 0;
     let lastTicketHeartbeatAt = 0;
     let ticketHeartbeatWarningLogged = false;
