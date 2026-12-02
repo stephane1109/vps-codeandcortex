@@ -15068,7 +15068,7 @@ function construireRecapitulatifParametresImport(configuration) {
     ? (valeurs.length ? valeurs.join(", ") : "aucune")
     : String(valeurs || "aucune");
   const modesSegmentation = {
-    iramuteq_3: "IRaMuTeQ 3.0 (ponctuation pondérée)",
+    iramuteq_3: "IRaMuTeQ",
     ponctuation_prioritaire: "ponctuation prioritaire",
     taille_fixe: "taille fixe"
   };
