@@ -4548,6 +4548,44 @@ code {
   }
 }
 
+
+/* La synthèse CHD reprend les sept cartes de l'importation et les classes
+   réellement obtenues, soit deux rangées de quatre cartes. */
+#analysisSummary .summary-grid--corpus-chd {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  width: min(100%, 850px);
+}
+#analysisSummary .summary-grid--corpus-chd .summary-card {
+  aspect-ratio: 1 / 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1rem;
+  text-align: center;
+}
+#analysisSummary .summary-grid--corpus-chd .summary-label {
+  margin: 0;
+  font-weight: 600;
+}
+#analysisSummary .summary-grid--corpus-chd .summary-value {
+  color: #9f1d20;
+  font-size: clamp(1.45rem, 2.4vw, 2rem);
+  font-weight: 700;
+}
+@media (max-width: 700px) {
+  #analysisSummary .summary-grid--corpus-chd {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    max-width: 500px;
+  }
+}
+@media (max-width: 390px) {
+  #analysisSummary .summary-grid--corpus-chd {
+    grid-template-columns: minmax(0, 240px);
+  }
+}
+
 /* Espacement vertical explicite des étapes de sélection du corpus. */
 .corpus-import-file-card {
   display: grid;
