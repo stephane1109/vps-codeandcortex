@@ -119,7 +119,15 @@ preparer_arbre_divisions_chd <- function(chd_obj, terminales) {
 # Afficher son identifiant sur ce noeud, une seule fois, et réserver 0
 # aux seules feuilles sans classe finale. Ne pas dupliquer une classe
 # sur toutes les feuilles descendantes du même noeud terminal.
-tracer_etiquettes_terminaux_arbre_chd <- function(donnees) {
+tracer_etiquettes_terminaux_arbre_chd <- function(donnees, x_etiquette = NULL) {
+  # Les classes et les feuilles non retenues partagent une abscisse
+  # identique, indépendamment de la profondeur de leur noeud.
+  if (is.null(x_etiquette)) {
+    x_etiquette <- max(donnees$profondeurs) + 0.20
+  }
+  if (length(x_etiquette) != 1L || !is.finite(x_etiquette)) {
+    stop("Arbre des divisions CHD : abscisse des étiquettes invalide.")
+  }
   couleurs <- c(
     "#ef3028", "#3da535", "#18a3b8", "#7952c7",
     "#2452ce", "#c18718", "#ad4876", "#36786d"
@@ -131,7 +139,7 @@ tracer_etiquettes_terminaux_arbre_chd <- function(donnees) {
       classe <- as.integer(terminales[[cle]])
       couleur <- couleurs[((classe - 1L) %% length(couleurs)) + 1L]
       graphics::text(
-        donnees$profondeurs[[cle]] + 0.12, donnees$ordonnees[[cle]],
+        x_etiquette, donnees$ordonnees[[cle]],
         labels = as.character(classe), adj = c(0, 0.5),
         col = couleur, font = 2L, cex = 1.0
       )
@@ -141,7 +149,7 @@ tracer_etiquettes_terminaux_arbre_chd <- function(donnees) {
     cle <- as.character(feuille)
     if (as.integer(donnees$etiquettes[[cle]]) != 0L) next
     graphics::text(
-      donnees$profondeurs[[cle]] + 0.12, donnees$ordonnees[[cle]],
+      x_etiquette, donnees$ordonnees[[cle]],
       labels = "0", adj = c(0, 0.5),
       col = "#808080", font = 1L, cex = 1.0
     )
@@ -155,13 +163,14 @@ tracer_arbre_divisions_chd <- function(chd_obj, terminales, donnees = NULL) {
   }
   ancien_par <- graphics::par(no.readonly = TRUE)
   on.exit(graphics::par(ancien_par), add = TRUE)
-  graphics::par(mar = c(3.1, 2.2, 3.2, 2.2), xaxs = "i", yaxs = "i")
+  graphics::par(mar = c(3.1, 2.2, 3.2, 4.2), xaxs = "i", yaxs = "i")
 
   profondeur_max <- max(donnees$profondeurs)
+  x_etiquette <- profondeur_max + 0.20
   nombre_feuilles <- length(donnees$feuilles)
   graphics::plot.new()
   graphics::plot.window(
-    xlim = c(-0.3, profondeur_max + 0.75),
+    xlim = c(-0.3, x_etiquette + 0.60),
     ylim = c(nombre_feuilles + 0.6, 0.4)
   )
   graphics::title(main = "Arbre des divisions CHD", cex.main = 1.15)
@@ -188,7 +197,7 @@ tracer_arbre_divisions_chd <- function(chd_obj, terminales, donnees = NULL) {
     )
   }
 
-  tracer_etiquettes_terminaux_arbre_chd(donnees)
+  tracer_etiquettes_terminaux_arbre_chd(donnees, x_etiquette = x_etiquette)
   graphics::mtext(
     "0 : feuille non attribuée à une classe finale",
     side = 1, line = 1.5, cex = 0.78, col = "#555555"
@@ -304,12 +313,13 @@ tracer_arbre_divisions_depuis_diagnostics <- function(donnees) {
   }
   ancien_par <- graphics::par(no.readonly = TRUE)
   on.exit(graphics::par(ancien_par), add = TRUE)
-  graphics::par(mar = c(3.1, 2.2, 3.2, 2.2), xaxs = "i", yaxs = "i")
+  graphics::par(mar = c(3.1, 2.2, 3.2, 4.2), xaxs = "i", yaxs = "i")
   profondeur_max <- max(donnees$profondeurs)
+  x_etiquette <- profondeur_max + 0.20
   nombre_feuilles <- length(donnees$feuilles)
   graphics::plot.new()
   graphics::plot.window(
-    xlim = c(-0.3, profondeur_max + 0.75),
+    xlim = c(-0.3, x_etiquette + 0.60),
     ylim = c(nombre_feuilles + 0.6, 0.4)
   )
   graphics::title(main = "Arbre des divisions CHD", cex.main = 1.15)
@@ -331,7 +341,7 @@ tracer_arbre_divisions_depuis_diagnostics <- function(donnees) {
       )
     }
   }
-  tracer_etiquettes_terminaux_arbre_chd(donnees)
+  tracer_etiquettes_terminaux_arbre_chd(donnees, x_etiquette = x_etiquette)
   graphics::mtext(
     "0 : feuille non attribuée à une classe finale",
     side = 1, line = 1.5, cex = 0.78, col = "#555555"
