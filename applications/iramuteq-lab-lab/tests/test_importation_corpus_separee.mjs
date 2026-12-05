@@ -283,6 +283,25 @@ test("CHD : les sept statistiques de l'importation et le nombre de classes sont 
   assert.match(bloc, /creerGrilleIndicateurs\(indicateurs, estSyntheseChd\)/);
   assert.match(bloc, /summary-grid--corpus-chd/);
   assert.match(css, /#analysisSummary \.summary-grid--corpus-chd\s*\{\s*grid-template-columns: repeat\(4, minmax\(0, 1fr\)\);/);
-  assert.match(css, /#analysisSummary \.summary-grid--corpus-chd \.summary-card\s*\{\s*aspect-ratio: 1 \/ 1;/);
+  assert.match(css, /#analysisSummary \.summary-grid--corpus-chd \.summary-card\s*\{[\s\S]*?min-height: 92px;/);
+  assert.match(css, /#analysisSummary \.summary-grid--corpus-chd \.summary-card\s*\{[\s\S]*?animation: chd-damier-pulsation 5s ease-in-out infinite;/);
   assert.match(css, /#analysisSummary \.summary-grid--corpus-chd \.summary-value\s*\{\s*color: #9f1d20;/);
+});
+
+test("Synthèse CHD : damier coloré compact et mouvement réduit", () => {
+  const section = css.slice(
+    css.indexOf("/* La synthèse CHD conserve huit indicateurs"),
+    css.indexOf("/* Espacement vertical explicite des étapes", css.indexOf("/* La synthèse CHD conserve huit indicateurs"))
+  );
+  assert.ok(section.length > 0);
+  assert.match(section, /width: min\(100%, 680px\);/);
+  assert.match(section, /min-height: 92px;/);
+  assert.doesNotMatch(section, /aspect-ratio: 1 \/ 1;/);
+  assert.match(section, /@keyframes chd-damier-pulsation/);
+  assert.match(section, /animation-delay: -2\.5s;/);
+  assert.match(section, /background-color: var\(--couleur-damier\);/);
+  assert.match(section, /@media \(prefers-reduced-motion: reduce\)/);
+  assert.match(section, /animation: none;/);
+  assert.match(section, /grid-template-columns: repeat\(2, minmax\(0, 1fr\)\);/);
+  assert.match(section, /grid-template-columns: minmax\(0, 240px\);/);
 });
