@@ -1116,6 +1116,35 @@ preparer_pipeline_chd <- function(segmented_corpus, config, preparation_initiale
   formes_verbes_sup_forcees <- identifier_formes_verbes_sup_cochees(
     lexique_df, config, source_dictionnaire
   )
+
+  # Après lemmatisation, le DFM contient des lemmes, pas des flexions.
+  # Comparer ces lemmes à toutes les flexions des verbes supplémentaires
+  # excluait à tort un homonyme actif : "faits" -> "fait" (NOM),
+  # car "fait" est aussi la flexion de "faire" (VER_SUP).
+  # Sans lemmatisation, conserver le filtrage historique des formes brutes.
+  if (!isTRUE(utiliser_spacy) &&
+      scalar_bool(config$lexique_utiliser_lemmes, TRUE) &&
+      identical(source_dictionnaire, "lexique_fr")) {
+    formes_auxiliaires_forcees <- intersect(
+      formes_auxiliaires_forcees, c("être", "etre", "avoir")
+    )
+    formes_verbes_sup_forcees <- intersect(
+      formes_verbes_sup_forcees,
+      c("croire", "devoir", "dire", "faire",
+        "falloir", "pouvoir", "savoir", "vouloir")
+    )
+    # Respecter le statut de la première forme observée dans IRaMuTeQ 3.0.
+    # Une graphie nominale homonyme ne doit pas devenir VER_SUP par défaut.
+    if (!is.null(statuts_lemmes_historiques) &&
+        length(formes_verbes_sup_forcees)) {
+      codes_verbes <- unname(
+        statuts_lemmes_historiques[formes_verbes_sup_forcees]
+      )
+      formes_verbes_sup_forcees <- formes_verbes_sup_forcees[
+        is.na(codes_verbes) | codes_verbes == "VER_SUP"
+      ]
+    }
+  }
   formes_grammaticales_forcees <- unique(c(
     formes_auxiliaires_forcees, formes_verbes_sup_forcees
   ))
