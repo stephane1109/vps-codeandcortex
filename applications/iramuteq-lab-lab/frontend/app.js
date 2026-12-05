@@ -13521,6 +13521,7 @@ function renderDiscriminationSimpleSummary(container, payload) {
       setValue("expressionMethod", manualReplayConfig.methode_dictionnaire_expressions);
       setValue("spacyModel", manualReplayConfig.spacy_model);
       setChecked("useLemmas", manualReplayConfig.lexique_utiliser_lemmes);
+      setChecked("cleanChars", manualReplayConfig.nettoyage_caracteres);
       setChecked("removePunctuation", manualReplayConfig.supprimer_ponctuation);
       setChecked("removeDigits", manualReplayConfig.supprimer_chiffres);
       setChecked("removeApostrophes", manualReplayConfig.supprimer_apostrophes);
