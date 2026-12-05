@@ -820,6 +820,29 @@ preparer_pipeline_chd <- function(segmented_corpus, config, preparation_initiale
   quanteda::docnames(tok) <- ids_docs
   tok <- quanteda::tokens_tolower(tok)
 
+  # En mode IRaMuTeQ 3.0, les six séparateurs servent à calculer les
+  # frontières des segments mais ne sont pas des formes lexicales.
+  # corpus.py::make_uces() les exclut quand keep_ponct = 0 (valeur par défaut).
+  # Ne pas modifier le découpage ni les autres modes de segmentation.
+  if (isTRUE(est_segmentation_officielle)) {
+    separateurs_historiques <- c(".", ",", ";", ":", "?", "!", "£$£")
+    nombre_avant <- sum(quanteda::ntoken(tok))
+    tok <- quanteda::tokens_remove(
+      tok,
+      pattern = separateurs_historiques,
+      valuetype = "fixed",
+      case_insensitive = FALSE
+    )
+    nombre_retires <- nombre_avant - sum(quanteda::ntoken(tok))
+    log_info(
+      paste0(
+        "IRaMuTeQ 3.0 : ", format(nombre_retires, big.mark = " ", scientific = FALSE),
+        " séparateurs de ponctuation exclus du lexique et de la matrice CHD."
+      ),
+      progress = 34
+    )
+  }
+
   # Compter toutes les formes avant lemmatisation, stopwords et morphologie.
   stats_corpus <- calculer_statistiques_generales_corpus(tok)
   log_info(

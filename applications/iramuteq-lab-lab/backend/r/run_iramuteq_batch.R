@@ -60,6 +60,7 @@ source(file.path(runner_dir, "pipeline_pretraitement.R"), local = TRUE)
 source(file.path(runner_dir, "pipeline_exports.R"), local = TRUE)
 source(file.path(runner_dir, "pipeline_diagnostic_chd.R"), local = TRUE)
 source(file.path(runner_dir, "pipeline_chronometrage.R"), local = TRUE)
+VERSION_PRETRAITEMENT_IRAMUTEQ_LAB <- "20261205-separateurs-historiques-v1"
 args <- parse_args(commandArgs(trailingOnly = TRUE))
 input_path <- normalizePath(scalar_chr(args$input), winslash = "/", mustWork = TRUE)
 config_path <- normalizePath(scalar_chr(args$config), winslash = "/", mustWork = TRUE)
@@ -154,6 +155,7 @@ run_batch <- function() {
   if (nzchar(chemin_cache) && file.exists(chemin_cache)) {
     cache_lu <- tryCatch(readRDS(chemin_cache), error = function(e) NULL)
     if (is.list(cache_lu) &&
+        identical(cache_lu$version_pretraitement, VERSION_PRETRAITEMENT_IRAMUTEQ_LAB) &&
         identical(as.character(cache_lu$corpus_md5), as.character(corpus_md5)) &&
         !is.null(cache_lu$segmented_corpus) && !is.null(cache_lu$pipeline) &&
         !is.null(cache_lu$pipeline$tokens_avant_lemmatisation)) {
@@ -1932,6 +1934,7 @@ preparer_resume_corpus_batch <- function() {
   saveRDS(
     list(
       corpus_md5 = unname(tools::md5sum(input_path)),
+      version_pretraitement = VERSION_PRETRAITEMENT_IRAMUTEQ_LAB,
       preparation_initiale = preparation_initiale,
       segmented_corpus = segmented_corpus,
       pipeline = pipeline
