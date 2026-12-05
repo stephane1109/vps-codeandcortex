@@ -938,6 +938,8 @@ def preparation_signature(corpus_text: str, config: dict[str, Any]) -> str:
             if dictionary_file.is_file() else ""
         )
     empreinte = hashlib.sha256()
+    # Invalider les préparations antérieures sans statistiques lexicales détaillées.
+    empreinte.update(b"statistiques-lexicales-v2\0")
     empreinte.update(str(corpus_text).encode("utf-8"))
     empreinte.update(b"\\0")
     empreinte.update(json.dumps(options, sort_keys=True, ensure_ascii=False).encode("utf-8"))
