@@ -13264,9 +13264,10 @@ function renderAnalysisSummary(summary) {
   }
 
   // Conserver les mêmes cartes et les mêmes données pour toutes les analyses.
-  const creerGrilleIndicateurs = (indicateurs) => {
+  const creerGrilleIndicateurs = (indicateurs, styleCorpusChd = false) => {
     const grille = document.createElement("div");
     grille.className = "summary-grid";
+    if (styleCorpusChd) grille.classList.add("summary-grid--corpus-chd");
 
     indicateurs.forEach(([libelle, valeur]) => {
       const carte = document.createElement("article");
@@ -13301,15 +13302,25 @@ function renderAnalysisSummary(summary) {
     return;
   }
 
-  // Synthèse de corpus conforme aux quatre indicateurs visibles dans IRaMuTeQ.
-  // Les effectifs intermédiaires restent disponibles dans les exports et le
-  // résultat de l'analyse, mais ne surchargent plus le tableau de bord.
-  analysisSummary.appendChild(creerGrilleIndicateurs([
+  // Reprendre dans la CHD les sept indicateurs de l'importation.
+  // La huitième carte indique les classes réellement obtenues par le calcul.
+  // Les synthèses d'autres analyses conservent leur présentation antérieure.
+  const indicateurs = [
     ["Nombre de segments de texte", summary.n_segments],
     ["Nombre d'occurrences", summary.n_tokens],
     ["Nombre de formes", summary.n_formes],
     ["Nombre d'hapax", summary.n_hapax]
-  ]));
+  ];
+  const estSyntheseChd = Object.prototype.hasOwnProperty.call(summary, "n_classes");
+  if (estSyntheseChd) {
+    indicateurs.push(
+      ["Nombre de lemmes", summary.n_lemmes],
+      ["Nombre de formes actives", summary.n_formes_actives],
+      ["Nombre de formes supplémentaires", summary.n_formes_supplementaires],
+      ["Nombre de classes", summary.n_classes]
+    );
+  }
+  analysisSummary.appendChild(creerGrilleIndicateurs(indicateurs, estSyntheseChd));
 }
 
 function appendDiscriminationConfigurationDetails(container, configSource) {
