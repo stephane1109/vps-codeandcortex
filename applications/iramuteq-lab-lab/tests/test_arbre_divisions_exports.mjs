@@ -20,6 +20,11 @@ assert.match(moteur, /tracer_etiquettes_terminaux_arbre_chd <- function\\(donnee
 assert.match(moteur, /x_etiquette <- profondeur_max \\+ 0\\.20/g);
 assert.match(moteur, /xlim = c\\(-0\\.3, x_etiquette \\+ 0\\.60\\)/g);
 assert.match(moteur, /tracer_etiquettes_terminaux_arbre_chd\\(donnees, x_etiquette = x_etiquette\\)/g);
+assert.match(moteur, /calculer_prolongements_terminaux_arbre_chd <- function/);
+assert.match(moteur, /graphics::segments\(\s*x0 = prolongements\$x_debut,\s*y0 = prolongements\$ordonnee,\s*x1 = prolongements\$x_fin,\s*y1 = prolongements\$ordonnee,/);
+assert.match(moteur, /x_fin <- as.numeric\(x_etiquette - 0\.08\)/);
+assert.match(moteur, /noeuds_zero <- as.character\(donnees\$feuilles\[feuilles_zero\]\)/);
+assert.match(moteur, /noeuds_classes <- names\(donnees\$classes_terminales\)/);
 assert.match(moteur, /preparer_arbre_divisions_chd <- function/);
 assert.match(moteur, /tracer_arbre_divisions_chd <- function/);
 
