@@ -982,53 +982,43 @@ run_batch <- function() {
       largeur_profils <- as.integer(max(1800L, dendrogram_width))
       hauteur_profils <- as.integer(min(3600L, max(1700L, 750L + 46L * nombre_mots)))
 
-      for (format_profils in c("png", "svg")) {
-        chemin_profils <- file.path(
-          output_dir, paste0("dendrogramme_chd_profils.", format_profils)
+      # Un seul export lexical : PNG. Effacer l'éventuel SVG résiduel.
+      chemin_profils_svg <- file.path(output_dir, "dendrogramme_chd_profils.svg")
+      if (file.exists(chemin_profils_svg)) unlink(chemin_profils_svg)
+      chemin_profils_png <- file.path(output_dir, "dendrogramme_chd_profils.png")
+      succes_profils <- tryCatch({
+        grDevices::png(
+          chemin_profils_png,
+          width = largeur_profils,
+          height = hauteur_profils,
+          res = 150,
+          bg = "white"
         )
-        succes_profils <- tryCatch({
-          if (identical(format_profils, "png")) {
-            grDevices::png(
-              chemin_profils,
-              width = largeur_profils,
-              height = hauteur_profils,
-              res = 150,
-              bg = "white"
-            )
-          } else {
-            grDevices::svg(
-              chemin_profils,
-              width = largeur_profils / 150,
-              height = hauteur_profils / 150,
-              bg = "white"
-            )
-          }
-          tryCatch(
-            tracer_dendrogramme_profils_iramuteq(
-              chd_obj = chd,
-              terminales = classes_info$terminales,
-              classes = classes,
-              res_stats_df = res_stats_df,
-              nb_mots = 60L,
-              donnees = donnees_profils
-            ),
-            finally = grDevices::dev.off()
-          )
-          isTRUE(file.exists(chemin_profils) &&
-                   file.info(chemin_profils)$size > 0L)
-        }, error = function(e) {
-          log_info(paste0(
-            "Dendrogramme lexical IRaMuTeQ (", format_profils,
-            ") indisponible : ", conditionMessage(e)
-          ))
-          FALSE
-        })
-        if (isTRUE(succes_profils)) {
-          artifacts[[paste0("dendrogramme_chd_profils_", format_profils)]] <-
-            relative_to_output(chemin_profils)
-        }
+        tryCatch(
+          tracer_dendrogramme_profils_iramuteq(
+            chd_obj = chd,
+            terminales = classes_info$terminales,
+            classes = classes,
+            res_stats_df = res_stats_df,
+            nb_mots = 60L,
+            donnees = donnees_profils
+          ),
+          finally = grDevices::dev.off()
+        )
+        isTRUE(file.exists(chemin_profils_png) &&
+                 file.info(chemin_profils_png)$size > 0L)
+      }, error = function(e) {
+        log_info(paste0(
+          "Dendrogramme lexical IRaMuTeQ (png) indisponible : ",
+          conditionMessage(e)
+        ))
+        FALSE
+      })
+      if (isTRUE(succes_profils)) {
+        artifacts$dendrogramme_chd_profils_png <-
+          relative_to_output(chemin_profils_png)
       }
-      log_info("Dendrogramme lexical IRaMuTeQ : exports PNG et SVG traités.")
+      log_info("Dendrogramme lexical IRaMuTeQ : export PNG traité.")
     }, error = function(e) {
       log_info(paste0(
         "Dendrogramme lexical IRaMuTeQ indisponible : ", conditionMessage(e)

@@ -762,6 +762,9 @@ def collect_artifact_files(output_dir: Path) -> list[dict[str, str]]:
         relative_path = path.relative_to(root).as_posix()
         if ".internal" in Path(relative_path).parts:
             continue
+        # Exclure le SVG lexical y compris des analyses déjà enregistrées.
+        if relative_path == "dendrogramme_chd_profils.svg":
+            continue
         mime_type = mime_type_for_path(path)
         if is_text_path(path):
             data = path.read_text(encoding="utf-8", errors="replace")
@@ -1942,6 +1945,8 @@ def build_results_archive(output_dir: Path) -> bytes:
                 continue
             relative_path = path.relative_to(output_dir).as_posix()
             if ".internal" in Path(relative_path).parts:
+                continue
+            if relative_path == "dendrogramme_chd_profils.svg":
                 continue
             archive_path = f"{root_prefix}/{relative_path}"
             archive.write(path, archive_path)

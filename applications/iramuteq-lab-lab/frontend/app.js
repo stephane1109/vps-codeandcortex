@@ -10419,7 +10419,6 @@ function afficherArbreDivisionsChd() {
 
 function afficherDendrogrammeProfilsIramuteq() {
   const fichierPng = appState.chdDendrogramFiles.get("profils_png") || null;
-  const fichierSvg = appState.chdDendrogramFiles.get("profils_svg") || null;
 
   renderImage(
     resultContainers.chdProfilsIramuteq,
@@ -10437,15 +10436,13 @@ function afficherDendrogrammeProfilsIramuteq() {
   if (!(conteneurExports instanceof HTMLElement)) return;
   conteneurExports.replaceChildren();
 
-  for (const [fichier, format] of [[fichierPng, "PNG"], [fichierSvg, "SVG"]]) {
+  for (const fichier of [fichierPng]) {
     if (!fichier) continue;
     const lien = document.createElement("a");
     lien.className = "secondary-button";
     lien.href = createObjectUrl(fichier);
-    lien.download = format === "PNG"
-      ? "dendrogramme_chd_profils.png"
-      : "dendrogramme_chd_profils.svg";
-    lien.textContent = "Télécharger " + format;
+    lien.download = "dendrogramme_chd_profils.png";
+    lien.textContent = "Télécharger PNG";
     lien.style.display = "inline-flex";
     lien.style.alignItems = "center";
     lien.style.justifyContent = "center";
@@ -16471,8 +16468,7 @@ async function renderExports(entries, index) {
     ["iramuteq", findFile(index, [(path) => path.endsWith("dendrogramme_chd.png")])],
     ["divisions_png", findFile(index, [(path) => path.endsWith("arbre_divisions_chd.png")])],
     ["divisions_svg", findFile(index, [(path) => path.endsWith("arbre_divisions_chd.svg")])],
-    ["profils_png", findFile(index, [(path) => path.endsWith("dendrogramme_chd_profils.png")])],
-    ["profils_svg", findFile(index, [(path) => path.endsWith("dendrogramme_chd_profils.svg")])]
+    ["profils_png", findFile(index, [(path) => path.endsWith("dendrogramme_chd_profils.png")])]
   ]);
   try {
     renderSelectableChdDendrogram();
