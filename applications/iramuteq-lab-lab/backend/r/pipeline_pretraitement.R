@@ -711,6 +711,30 @@ determiner_statuts_lemmes_iramuteq3 <- function(tokens_avant_lemmatisation,
   stats::setNames(categories[premieres_occurrences], cles[premieres_occurrences])
 }
 
+# Reprendre les mots déjà délimités par la segmentation, sans appliquer
+# une nouvelle tokenisation linguistique quand la lemmatisation est désactivée.
+# L'objet tokens conserve les traitements aval : filtres, DFM et statistiques.
+tokeniser_uce_sans_lemmatisation <- function(textes, ids_docs,
+                                             supprimer_ponctuation = FALSE,
+                                             supprimer_chiffres = FALSE) {
+  if (length(textes) != length(ids_docs)) {
+    stop("Tokenisation sans lemmatisation : nombre d'UCE et d'identifiants différent.")
+  }
+  liste_mots <- lapply(as.character(textes), function(texte) {
+    if (is.na(texte) || !nzchar(trimws(texte))) return(character(0))
+    mots <- strsplit(trimws(texte), "[[:space:]]+", perl = TRUE)[[1L]]
+    if (isTRUE(supprimer_ponctuation)) {
+      mots <- mots[!grepl("^[[:punct:]]+$", mots)]
+    }
+    if (isTRUE(supprimer_chiffres)) {
+      mots <- mots[!grepl("^[0-9]+$", mots)]
+    }
+    mots
+  })
+  names(liste_mots) <- as.character(ids_docs)
+  quanteda::as.tokens(liste_mots)
+}
+
 preparer_pipeline_chd <- function(segmented_corpus, config, preparation_initiale = NULL) {
   ids_docs <- as.character(quanteda::docnames(segmented_corpus))
   textes_orig <- as.character(segmented_corpus)
@@ -811,12 +835,32 @@ preparer_pipeline_chd <- function(segmented_corpus, config, preparation_initiale
     ),
     "iramuteq_3"
   )
-  tok <- quanteda::tokens(
-    textes_tok,
-    # En mode officiel, les séparateurs sont déjà éliminés après découpage.
-    remove_punct = scalar_bool(config$supprimer_ponctuation, FALSE) && !est_segmentation_officielle,
-    remove_numbers = scalar_bool(config$supprimer_chiffres, FALSE)
-  )
+  # Le tokenizer de quanteda n'intervient que si la lemmatisation
+  # par dictionnaire est demandée. Sinon, respecter les mots déjà délimités
+  # par la segmentation, sans seconde tokenisation linguistique.
+  lemmatisation_dictionnaire <- !isTRUE(utiliser_spacy) &&
+    scalar_bool(config$lexique_utiliser_lemmes, TRUE)
+  if (isTRUE(lemmatisation_dictionnaire)) {
+    tok <- quanteda::tokens(
+      textes_tok,
+      # En mode officiel, les séparateurs sont déjà éliminés après découpage.
+      remove_punct = scalar_bool(config$supprimer_ponctuation, FALSE) &&
+        !est_segmentation_officielle,
+      remove_numbers = scalar_bool(config$supprimer_chiffres, FALSE)
+    )
+  } else {
+    tok <- tokeniser_uce_sans_lemmatisation(
+      textes = textes_tok,
+      ids_docs = ids_docs,
+      supprimer_ponctuation = scalar_bool(config$supprimer_ponctuation, FALSE) &&
+        !est_segmentation_officielle,
+      supprimer_chiffres = scalar_bool(config$supprimer_chiffres, FALSE)
+    )
+    log_info(
+      "Lemmatisation désactivée : UCE reprises sans seconde tokenisation quanteda.",
+      progress = 33
+    )
+  }
   quanteda::docnames(tok) <- ids_docs
   tok <- quanteda::tokens_tolower(tok)
 
