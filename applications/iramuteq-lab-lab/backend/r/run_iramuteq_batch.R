@@ -921,9 +921,10 @@ run_batch <- function() {
     log_info("Export du dendrogramme IRaMuTeQ terminé.", progress = 63)
     chronometre$terminer("dendrogramme")
 
-    # Export automatique de l'arbre complet, y compris les branches notées 0.
-    # Priorité aux diagnostics des bipartitions, déjà exportés avec la CHD.
-    # Aucun échec du PNG n'est dissimulé derrière un succès de l'analyse.
+    # Export technique de l'arbre complet, y compris les branches notées 0.
+    # Ce rendu n'est plus affiché dans l'interface et ne doit pas bloquer
+    # les résultats CHD lorsque son export graphique rencontre une erreur.
+    tryCatch({
     diagnostics_arbre <- chd$diagnostics_divisions
     mode_arbre_diagnostic <- is.data.frame(diagnostics_arbre) &&
       nrow(diagnostics_arbre) > 0L
@@ -983,10 +984,16 @@ run_batch <- function() {
             paste0(" : ", erreur_arbre)
         )
         log_info(message_arbre)
-        # Le PNG demandé est obligatoire : ne plus masquer son absence.
-        if (identical(format_arbre, "png")) stop(message_arbre)
+        # L'échec est signalé, mais les autres résultats CHD restent disponibles.
       }
     }
+    }, error = function(e) {
+      log_info(paste0(
+        "Arbre des divisions CHD : export technique indisponible : ",
+        conditionMessage(e),
+        ". La classification et les autres sorties sont conservées."
+      ))
+    })
 
 
     # Le graphique lexical reprend la disposition de plot.dendro.prof()
