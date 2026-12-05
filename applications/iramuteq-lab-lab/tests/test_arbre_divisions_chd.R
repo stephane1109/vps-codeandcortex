@@ -56,3 +56,19 @@ grDevices::dev.off()
 stopifnot(file.exists(fichier_png_diagnostic),
           file.info(fichier_png_diagnostic)$size > 0L)
 unlink(fichier_png_diagnostic)
+
+# Régression : une feuille sans ancêtre dans les terminales atteint la racine.
+# Le parent de la racine est absent du vecteur nommé, sans erreur d'indexation.
+arbre_sans_classe <- preparer_arbre_divisions_chd(objet, c(4L, 5L))
+stopifnot(identical(as.integer(arbre_sans_classe$etiquettes[["7"]]), 0L))
+stopifnot(identical(as.integer(arbre_sans_classe$etiquettes[["8"]]), 0L))
+stopifnot(identical(as.integer(arbre_sans_classe$etiquettes[["10"]]), 0L))
+
+arbre_diagnostic_sans_classe <- preparer_arbre_divisions_depuis_diagnostics(
+  diagnostics_test, c(4L, 5L)
+)
+stopifnot(identical(as.integer(arbre_diagnostic_sans_classe$etiquettes[["7"]]), 0L))
+stopifnot(identical(as.integer(arbre_diagnostic_sans_classe$etiquettes[["8"]]), 0L))
+stopifnot(identical(as.integer(arbre_diagnostic_sans_classe$etiquettes[["10"]]), 0L))
+
+cat("Feuilles CHD non retenues : ascension jusqu'à la racine sans erreur.\n")
