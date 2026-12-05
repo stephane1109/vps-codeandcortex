@@ -15,8 +15,11 @@ assert.doesNotMatch(html, /id="chdArbreDivisions"/);
 assert.doesNotMatch(html, /id="chdArbreDivisionsExports"/);
 assert.doesNotMatch(js, /afficherArbreDivisionsChd/);
 assert.doesNotMatch(js, /chdArbreDivisions/);
-assert.match(moteur, /donnees\$profondeurs\[\[cle\]\] \+ 0\.12/g);
-assert.doesNotMatch(moteur, /x_etiquette <- profondeur_max/);
+assert.doesNotMatch(moteur, /donnees\\$profondeurs\\[\\[cle\\]\\] \\+ 0\\.12/);
+assert.match(moteur, /tracer_etiquettes_terminaux_arbre_chd <- function\\(donnees, x_etiquette = NULL\\)/);
+assert.match(moteur, /x_etiquette <- profondeur_max \\+ 0\\.20/g);
+assert.match(moteur, /xlim = c\\(-0\\.3, x_etiquette \\+ 0\\.60\\)/g);
+assert.match(moteur, /tracer_etiquettes_terminaux_arbre_chd\\(donnees, x_etiquette = x_etiquette\\)/g);
 assert.match(moteur, /preparer_arbre_divisions_chd <- function/);
 assert.match(moteur, /tracer_arbre_divisions_chd <- function/);
 
