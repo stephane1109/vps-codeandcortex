@@ -148,13 +148,19 @@ run_batch <- function() {
     config$mode_segmentation,
     scalar_bool(config$segmenter_sur_ponctuation_forte, TRUE)
   )
-  # Le cache n'est utilisé que s'il provient du même corpus.
+  # Une matrice RDS issue d'un ancien pipeline lexical ne doit jamais être
+  # réutilisée après une correction de filtrage ou de lemmatisation.
+  empreinte_pipeline_lexical <- unname(tools::md5sum(
+    file.path(repo_root, "backend", "r", "pipeline_pretraitement.R")
+  ))
+  # Le cache n'est utilisé que s'il provient du même corpus et du même moteur.
   cache_preparation <- NULL
   chemin_cache <- scalar_chr(config$preparation_cache_fichier, "")
   if (nzchar(chemin_cache) && file.exists(chemin_cache)) {
     cache_lu <- tryCatch(readRDS(chemin_cache), error = function(e) NULL)
     if (is.list(cache_lu) &&
         identical(as.character(cache_lu$corpus_md5), as.character(corpus_md5)) &&
+        identical(as.character(cache_lu$pipeline_md5), as.character(empreinte_pipeline_lexical)) &&
         !is.null(cache_lu$segmented_corpus) && !is.null(cache_lu$pipeline) &&
         !is.null(cache_lu$pipeline$tokens_avant_lemmatisation)) {
       cache_preparation <- cache_lu
@@ -1959,6 +1965,9 @@ preparer_resume_corpus_batch <- function() {
   saveRDS(
     list(
       corpus_md5 = unname(tools::md5sum(input_path)),
+      pipeline_md5 = unname(tools::md5sum(
+        file.path(repo_root, "backend", "r", "pipeline_pretraitement.R")
+      )),
       preparation_initiale = preparation_initiale,
       segmented_corpus = segmented_corpus,
       pipeline = pipeline
