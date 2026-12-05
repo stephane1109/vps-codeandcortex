@@ -85,8 +85,10 @@ preparer_arbre_divisions_chd <- function(chd_obj, terminales) {
     while (is.finite(courant) && !is.na(courant)) {
       position <- match(courant, terminaux)
       if (!is.na(position)) return(as.integer(position))
-      mere <- parents[[as.character(courant)]]
-      if (is.null(mere)) break
+      # Un noeud racine ne possède pas de parent. L'indexation simple
+      # renvoie NA au lieu de déclencher « subscript out of bounds ».
+      mere <- parents[as.character(courant)]
+      if (!length(mere) || is.na(mere)) break
       courant <- as.integer(mere)
     }
     0L
@@ -247,8 +249,10 @@ preparer_arbre_divisions_depuis_diagnostics <- function(diagnostics, terminales)
     repeat {
       classe <- match(courant, terminaux)
       if (!is.na(classe)) return(as.integer(classe))
-      parent <- parents[[as.character(courant)]]
-      if (is.null(parent)) break
+      # La racine n'est pas présente dans le vecteur des parents :
+      # une recherche absente doit arrêter l'ascension sans erreur.
+      parent <- parents[as.character(courant)]
+      if (!length(parent) || is.na(parent)) break
       courant <- as.integer(parent)
     }
     0L
