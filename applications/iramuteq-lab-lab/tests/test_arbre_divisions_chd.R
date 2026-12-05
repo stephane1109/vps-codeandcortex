@@ -72,3 +72,10 @@ stopifnot(identical(as.integer(arbre_diagnostic_sans_classe$etiquettes[["8"]]), 
 stopifnot(identical(as.integer(arbre_diagnostic_sans_classe$etiquettes[["10"]]), 0L))
 
 cat("Feuilles CHD non retenues : ascension jusqu'à la racine sans erreur.\n")
+
+# Les classes terminales ne doivent pas être répétées sur leurs descendants.
+stopifnot(identical(as.integer(arbre$classes_terminales[["9"]]), 4L))
+stopifnot(identical(as.integer(arbre_diagnostic$classes_terminales[["9"]]), 4L))
+stopifnot(length(arbre$classes_terminales) == 4L)
+stopifnot(length(arbre_diagnostic$classes_terminales) == 4L)
+cat("Étiquetage des noeuds terminaux CHD : OK\n")
