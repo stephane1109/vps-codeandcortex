@@ -38,6 +38,7 @@ source(file.path(repo_root, "iramuteqlite", "discriminationsimple.R"), local = T
 source(file.path(repo_root, "iramuteqlite", "chd_engine_iramuteq.R"), local = TRUE)
 source(file.path(repo_root, "iramuteqlite", "iramuteq_bars.R"), local = TRUE)
 source(file.path(repo_root, "iramuteqlite", "dendrogramme_iramuteq.R"), local = TRUE)
+source(file.path(repo_root, "iramuteqlite", "dendrogramme_profils_iramuteq.R"), local = TRUE)
 source(file.path(repo_root, "iramuteqlite", "arbre_divisions_chd.R"), local = TRUE)
 source(file.path(repo_root, "iramuteqlite", "afc_helpers_iramuteq.R"), local = TRUE)
 source(file.path(repo_root, "iramuteqlite", "variables_etoilees.R"), local = TRUE)
@@ -959,6 +960,79 @@ run_batch <- function() {
       log_info("Arbre des divisions CHD : exports PNG et SVG traités.")
     }, error = function(e) {
       log_info(paste0("Arbre des divisions CHD indisponible : ", conditionMessage(e)))
+    })
+
+
+    # Le graphique lexical reprend la disposition de plot.dendro.prof()
+    # dans IRaMuTeQ 3.0, à partir de la CHD et des chi-deux déjà calculés.
+    # Il ne remplace ni le dendrogramme actuel ni l'arbre des divisions.
+    tryCatch({
+      donnees_profils <- preparer_dendrogramme_profils_iramuteq(
+        chd_obj = chd,
+        terminales = classes_info$terminales,
+        classes = classes,
+        res_stats_df = res_stats_df,
+        nb_mots = 60L
+      )
+      nombre_mots <- max(vapply(
+        donnees_profils$mots_par_classe,
+        function(x) if (is.data.frame(x)) nrow(x) else 0L,
+        integer(1)
+      ))
+      largeur_profils <- as.integer(max(1800L, dendrogram_width))
+      hauteur_profils <- as.integer(min(3600L, max(1700L, 750L + 46L * nombre_mots)))
+
+      for (format_profils in c("png", "svg")) {
+        chemin_profils <- file.path(
+          output_dir, paste0("dendrogramme_chd_profils.", format_profils)
+        )
+        succes_profils <- tryCatch({
+          if (identical(format_profils, "png")) {
+            grDevices::png(
+              chemin_profils,
+              width = largeur_profils,
+              height = hauteur_profils,
+              res = 150,
+              bg = "white"
+            )
+          } else {
+            grDevices::svg(
+              chemin_profils,
+              width = largeur_profils / 150,
+              height = hauteur_profils / 150,
+              bg = "white"
+            )
+          }
+          tryCatch(
+            tracer_dendrogramme_profils_iramuteq(
+              chd_obj = chd,
+              terminales = classes_info$terminales,
+              classes = classes,
+              res_stats_df = res_stats_df,
+              nb_mots = 60L,
+              donnees = donnees_profils
+            ),
+            finally = grDevices::dev.off()
+          )
+          isTRUE(file.exists(chemin_profils) &&
+                   file.info(chemin_profils)$size > 0L)
+        }, error = function(e) {
+          log_info(paste0(
+            "Dendrogramme lexical IRaMuTeQ (", format_profils,
+            ") indisponible : ", conditionMessage(e)
+          ))
+          FALSE
+        })
+        if (isTRUE(succes_profils)) {
+          artifacts[[paste0("dendrogramme_chd_profils_", format_profils)]] <-
+            relative_to_output(chemin_profils)
+        }
+      }
+      log_info("Dendrogramme lexical IRaMuTeQ : exports PNG et SVG traités.")
+    }, error = function(e) {
+      log_info(paste0(
+        "Dendrogramme lexical IRaMuTeQ indisponible : ", conditionMessage(e)
+      ))
     })
 
     # Le dendrogramme factoextra n'est plus calculé ni exporté.

@@ -356,6 +356,7 @@ const afcAxisMarkersCard = document.getElementById("afcAxisMarkersCard");
 const resultContainers = {
   chdDendrogramme: document.getElementById("chdDendrogramme"),
   chdArbreDivisions: document.getElementById("chdArbreDivisions"),
+  chdProfilsIramuteq: document.getElementById("chdProfilsIramuteq"),
   discriminationSimpleSummary: document.getElementById("discriminationSimpleSummary"),
   discriminationSimpleTable: document.getElementById("discriminationSimpleTable"),
   chdStatsTable: document.getElementById("chdStatsTable"),
@@ -10415,6 +10416,45 @@ function afficherArbreDivisionsChd() {
   }
 }
 
+
+function afficherDendrogrammeProfilsIramuteq() {
+  const fichierPng = appState.chdDendrogramFiles.get("profils_png") || null;
+  const fichierSvg = appState.chdDendrogramFiles.get("profils_svg") || null;
+
+  renderImage(
+    resultContainers.chdProfilsIramuteq,
+    fichierPng,
+    "Dendrogramme lexical IRaMuTeQ",
+    "Aucun dendrogramme lexical disponible. Relancez une CHD pour générer cet export."
+  );
+  makeResultImagePreviewable(
+    resultContainers.chdProfilsIramuteq,
+    "Dendrogramme lexical IRaMuTeQ",
+    "Arbre, pourcentages et termes caractéristiques"
+  );
+
+  const conteneurExports = document.getElementById("chdProfilsIramuteqExports");
+  if (!(conteneurExports instanceof HTMLElement)) return;
+  conteneurExports.replaceChildren();
+
+  for (const [fichier, format] of [[fichierPng, "PNG"], [fichierSvg, "SVG"]]) {
+    if (!fichier) continue;
+    const lien = document.createElement("a");
+    lien.className = "secondary-button";
+    lien.href = createObjectUrl(fichier);
+    lien.download = format === "PNG"
+      ? "dendrogramme_chd_profils.png"
+      : "dendrogramme_chd_profils.svg";
+    lien.textContent = "Télécharger " + format;
+    lien.style.display = "inline-flex";
+    lien.style.alignItems = "center";
+    lien.style.justifyContent = "center";
+    lien.style.padding = "0.65rem 1rem";
+    lien.style.textDecoration = "none";
+    conteneurExports.appendChild(lien);
+  }
+}
+
 function openImagePreview(title, src, kicker = "Résultat", options = {}) {
   const fallbackItem = {
     title: String(title || "Image"),
@@ -16430,7 +16470,9 @@ async function renderExports(entries, index) {
   appState.chdDendrogramFiles = new Map([
     ["iramuteq", findFile(index, [(path) => path.endsWith("dendrogramme_chd.png")])],
     ["divisions_png", findFile(index, [(path) => path.endsWith("arbre_divisions_chd.png")])],
-    ["divisions_svg", findFile(index, [(path) => path.endsWith("arbre_divisions_chd.svg")])]
+    ["divisions_svg", findFile(index, [(path) => path.endsWith("arbre_divisions_chd.svg")])],
+    ["profils_png", findFile(index, [(path) => path.endsWith("dendrogramme_chd_profils.png")])],
+    ["profils_svg", findFile(index, [(path) => path.endsWith("dendrogramme_chd_profils.svg")])]
   ]);
   try {
     renderSelectableChdDendrogram();
@@ -16449,6 +16491,16 @@ async function renderExports(entries, index) {
     setContainerEmptyState(
       resultContainers.chdArbreDivisions,
       "L'arbre des divisions n'a pas pu être affiché. Les autres résultats restent disponibles."
+    );
+  }
+
+  try {
+    afficherDendrogrammeProfilsIramuteq();
+  } catch (error) {
+    log("[error] Rendu du dendrogramme lexical IRaMuTeQ impossible : " + (error?.message || String(error)));
+    setContainerEmptyState(
+      resultContainers.chdProfilsIramuteq,
+      "Le dendrogramme lexical n'a pas pu être affiché. Les autres résultats restent disponibles."
     );
   }
 
