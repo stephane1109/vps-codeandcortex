@@ -33,3 +33,26 @@ stopifnot(file.exists(fichier_svg), file.info(fichier_svg)$size > 0L)
 unlink(c(fichier_png, fichier_svg))
 
 cat("Arbre complet CHD et exports PNG/SVG : OK\n")
+
+
+# Voie de production indépendante à partir des neuf divisions exportées.
+diagnostics_test <- data.frame(
+  phase = seq_len(5L),
+  noeud_parent = c(1L, 2L, 3L, 6L, 9L),
+  noeud_gauche = c(2L, 4L, 6L, 8L, 10L),
+  noeud_droit = c(3L, 5L, 7L, 9L, 11L)
+)
+arbre_diagnostic <- preparer_arbre_divisions_depuis_diagnostics(
+  diagnostics_test, c(4L, 5L, 8L, 9L)
+)
+stopifnot(nrow(arbre_diagnostic$aretes) == 10L)
+stopifnot(setequal(arbre_diagnostic$feuilles, c(4L, 5L, 7L, 8L, 10L, 11L)))
+stopifnot(identical(as.integer(arbre_diagnostic$etiquettes[["7"]]), 0L))
+stopifnot(identical(as.integer(arbre_diagnostic$etiquettes[["10"]]), 4L))
+fichier_png_diagnostic <- tempfile(fileext = ".png")
+grDevices::png(fichier_png_diagnostic, width = 1200, height = 750, res = 120)
+tracer_arbre_divisions_depuis_diagnostics(arbre_diagnostic)
+grDevices::dev.off()
+stopifnot(file.exists(fichier_png_diagnostic),
+          file.info(fichier_png_diagnostic)$size > 0L)
+unlink(fichier_png_diagnostic)

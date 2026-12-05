@@ -173,3 +173,158 @@ tracer_arbre_divisions_chd <- function(chd_obj, terminales, donnees = NULL) {
   )
   invisible(donnees)
 }
+
+
+# Reconstruction indépendante à partir du diagnostic des bipartitions CHD.
+# Le diagnostic est calculé par CHD.R pendant les neuf divisions historiques.
+# Cette voie de tracé évite de dépendre de la structure interne de list_fille.
+preparer_arbre_divisions_depuis_diagnostics <- function(diagnostics, terminales) {
+  colonnes <- c("noeud_parent", "noeud_gauche", "noeud_droit")
+  if (!is.data.frame(diagnostics) || !nrow(diagnostics) ||
+      !all(colonnes %in% names(diagnostics))) {
+    stop("Arbre des divisions CHD : diagnostic des filiations absent ou incomplet.")
+  }
+
+  meres <- suppressWarnings(as.integer(diagnostics$noeud_parent))
+  gauches <- suppressWarnings(as.integer(diagnostics$noeud_gauche))
+  droites <- suppressWarnings(as.integer(diagnostics$noeud_droit))
+  if (anyNA(c(meres, gauches, droites)) ||
+      any(c(meres, gauches, droites) < 1L) ||
+      any(gauches == droites) || anyDuplicated(meres)) {
+    stop("Arbre des divisions CHD : identifiants de bipartition invalides.")
+  }
+
+  noeuds_fils <- as.integer(as.vector(t(cbind(gauches, droites))))
+  noeuds_meres <- rep.int(meres, each = 2L)
+  if (anyDuplicated(noeuds_fils)) {
+    stop("Arbre des divisions CHD : un noeud possède plusieurs parents.")
+  }
+  racines <- setdiff(unique(meres), unique(noeuds_fils))
+  if (length(racines) != 1L) {
+    stop("Arbre des divisions CHD : racine absente ou multiple.")
+  }
+
+  enfants <- stats::setNames(
+    lapply(seq_along(meres), function(i) c(gauches[[i]], droites[[i]])),
+    as.character(meres)
+  )
+  parents <- stats::setNames(noeuds_meres, as.character(noeuds_fils))
+  ordonnees <- new.env(parent = emptyenv())
+  profondeurs <- new.env(parent = emptyenv())
+  en_cours <- new.env(parent = emptyenv())
+  feuilles <- integer(0)
+
+  parcourir <- function(noeud, profondeur) {
+    cle <- as.character(noeud)
+    if (exists(cle, envir = en_cours, inherits = FALSE)) {
+      stop("Arbre des divisions CHD : cycle de filiations détecté.")
+    }
+    assign(cle, TRUE, envir = en_cours)
+    filles <- enfants[[cle]]
+    if (is.null(filles) || !length(filles)) {
+      feuilles <<- c(feuilles, noeud)
+      position <- as.numeric(length(feuilles))
+    } else {
+      position <- mean(vapply(
+        filles, function(fille) parcourir(fille, profondeur + 1L), numeric(1)
+      ))
+    }
+    assign(cle, position, envir = ordonnees)
+    assign(cle, as.numeric(profondeur), envir = profondeurs)
+    rm(list = cle, envir = en_cours)
+    position
+  }
+  parcourir(as.integer(racines[[1L]]), 0L)
+  noeuds <- unique(c(meres, noeuds_fils))
+  if (length(ls(envir = ordonnees)) != length(noeuds)) {
+    stop("Arbre des divisions CHD : toutes les branches ne sont pas reliées.")
+  }
+
+  terminaux <- unique(suppressWarnings(as.integer(terminales)))
+  terminaux <- terminaux[!is.na(terminaux) & terminaux > 0L]
+  classes <- vapply(feuilles, function(feuille) {
+    courant <- as.integer(feuille)
+    repeat {
+      classe <- match(courant, terminaux)
+      if (!is.na(classe)) return(as.integer(classe))
+      parent <- parents[[as.character(courant)]]
+      if (is.null(parent)) break
+      courant <- as.integer(parent)
+    }
+    0L
+  }, integer(1))
+
+  liste_noeuds <- as.character(noeuds)
+  list(
+    aretes = data.frame(mere = noeuds_meres, fille = noeuds_fils),
+    enfants = enfants,
+    feuilles = feuilles,
+    etiquettes = stats::setNames(classes, as.character(feuilles)),
+    ordonnees = stats::setNames(
+      vapply(liste_noeuds, get, numeric(1), envir = ordonnees, inherits = FALSE),
+      liste_noeuds
+    ),
+    profondeurs = stats::setNames(
+      vapply(liste_noeuds, get, numeric(1), envir = profondeurs, inherits = FALSE),
+      liste_noeuds
+    )
+  )
+}
+
+# Tracer le même arbre complet, y compris les feuilles sans classe finale.
+# La géométrie provient ici des effectifs et filiations enregistrés par CHD.R.
+tracer_arbre_divisions_depuis_diagnostics <- function(donnees) {
+  if (is.null(donnees$aretes) || is.null(donnees$feuilles)) {
+    stop("Arbre des divisions CHD : données de tracé manquantes.")
+  }
+  ancien_par <- graphics::par(no.readonly = TRUE)
+  on.exit(graphics::par(ancien_par), add = TRUE)
+  graphics::par(mar = c(3.1, 2.2, 3.2, 5.2), xaxs = "i", yaxs = "i")
+  profondeur_max <- max(donnees$profondeurs)
+  nombre_feuilles <- length(donnees$feuilles)
+  graphics::plot.new()
+  graphics::plot.window(
+    xlim = c(-0.3, profondeur_max + 1.8),
+    ylim = c(nombre_feuilles + 0.6, 0.4)
+  )
+  graphics::title(main = "Arbre des divisions CHD", cex.main = 1.15)
+  for (mere in unique(donnees$aretes$mere)) {
+    cle <- as.character(mere)
+    filles <- donnees$enfants[[cle]]
+    ordonnees_filles <- donnees$ordonnees[as.character(filles)]
+    x <- donnees$profondeurs[[cle]]
+    graphics::segments(
+      x, min(ordonnees_filles), x, max(ordonnees_filles),
+      col = "#6b7280", lwd = 1.7
+    )
+    for (fille in filles) {
+      nom_fille <- as.character(fille)
+      graphics::segments(
+        x, donnees$ordonnees[[nom_fille]],
+        donnees$profondeurs[[nom_fille]], donnees$ordonnees[[nom_fille]],
+        col = "#6b7280", lwd = 1.7
+      )
+    }
+  }
+  couleurs <- c(
+    "#ef3028", "#3da535", "#18a3b8", "#7952c7",
+    "#2452ce", "#c18718", "#ad4876", "#36786d"
+  )
+  for (feuille in donnees$feuilles) {
+    cle <- as.character(feuille)
+    classe <- as.integer(donnees$etiquettes[[cle]])
+    couleur <- if (classe == 0L) "#808080" else {
+      couleurs[((classe - 1L) %% length(couleurs)) + 1L]
+    }
+    graphics::text(
+      profondeur_max + 0.28, donnees$ordonnees[[cle]],
+      labels = as.character(classe), adj = c(0, 0.5), col = couleur,
+      font = if (classe == 0L) 1L else 2L, cex = 1
+    )
+  }
+  graphics::mtext(
+    "0 : feuille non attribuée à une classe finale",
+    side = 1, line = 1.5, cex = 0.78, col = "#555555"
+  )
+  invisible(donnees)
+}
