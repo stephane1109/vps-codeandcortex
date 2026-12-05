@@ -257,3 +257,32 @@ test("Cache lexical : les matrices antérieures sont invalidées après une corr
   assert.match(runner, /identical\(as.character\(cache_lu\$pipeline_md5\), as.character\(empreinte_pipeline_lexical\)\)/);
   assert.match(runner, /pipeline_md5 = unname\(tools::md5sum\(/);
 });
+
+test("CHD : les sept statistiques de l'importation et le nombre de classes sont affichés", () => {
+  const debut = script.indexOf("function renderAnalysisSummary(summary)");
+  const fin = script.indexOf("function appendDiscriminationConfigurationDetails(", debut);
+  assert.ok(debut >= 0 && fin > debut);
+  const bloc = script.slice(debut, fin);
+  const metriques = [
+    ["Nombre de segments de texte", "n_segments"],
+    ["Nombre d'occurrences", "n_tokens"],
+    ["Nombre de formes", "n_formes"],
+    ["Nombre d'hapax", "n_hapax"],
+    ["Nombre de lemmes", "n_lemmes"],
+    ["Nombre de formes actives", "n_formes_actives"],
+    ["Nombre de formes supplémentaires", "n_formes_supplementaires"],
+    ["Nombre de classes", "n_classes"]
+  ];
+  for (const [libelle, cle] of metriques) {
+    assert.ok(
+      bloc.includes(`["${libelle}", summary.${cle}]`),
+      `Indicateur CHD absent : ${libelle}`
+    );
+  }
+  assert.match(bloc, /Object\.prototype\.hasOwnProperty\.call\(summary, "n_classes"\)/);
+  assert.match(bloc, /creerGrilleIndicateurs\(indicateurs, estSyntheseChd\)/);
+  assert.match(bloc, /summary-grid--corpus-chd/);
+  assert.match(css, /#analysisSummary \.summary-grid--corpus-chd\s*\{\s*grid-template-columns: repeat\(4, minmax\(0, 1fr\)\);/);
+  assert.match(css, /#analysisSummary \.summary-grid--corpus-chd \.summary-card\s*\{\s*aspect-ratio: 1 \/ 1;/);
+  assert.match(css, /#analysisSummary \.summary-grid--corpus-chd \.summary-value\s*\{\s*color: #9f1d20;/);
+});
