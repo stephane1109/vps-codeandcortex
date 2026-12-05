@@ -115,6 +115,57 @@ preparer_arbre_divisions_chd <- function(chd_obj, terminales) {
 }
 
 
+# Raccorder tous les traits terminaux à une même colonne, comme sur
+# l'arbre complet du logiciel IRaMuTeQ. Conserver les filiations originales,
+# sans imposer une longueur de branche selon le nombre de divisions.
+calculer_prolongements_terminaux_arbre_chd <- function(donnees, x_etiquette = NULL) {
+  if (is.null(x_etiquette)) {
+    x_etiquette <- max(donnees$profondeurs) + 0.20
+  }
+  if (length(x_etiquette) != 1L || !is.finite(x_etiquette)) {
+    stop("Arbre des divisions CHD : abscisse des étiquettes invalide.")
+  }
+
+  noeuds_classes <- names(donnees$classes_terminales)
+  noeuds_classes <- noeuds_classes[
+    noeuds_classes %in% names(donnees$profondeurs)
+  ]
+  feuilles_zero <- vapply(donnees$feuilles, function(feuille) {
+    cle <- as.character(feuille)
+    classe <- donnees$etiquettes[[cle]]
+    length(classe) == 1L && !is.na(classe) && as.integer(classe) == 0L
+  }, logical(1))
+  noeuds_zero <- as.character(donnees$feuilles[feuilles_zero])
+  noeuds <- c(noeuds_classes, noeuds_zero)
+  if (!length(noeuds)) {
+    return(data.frame(
+      noeud = character(), type = character(),
+      x_debut = numeric(), x_fin = numeric(), ordonnee = numeric(),
+      stringsAsFactors = FALSE
+    ))
+  }
+
+  # Un léger intervalle sépare la fin du trait du chiffre correspondant.
+  x_fin <- as.numeric(x_etiquette - 0.08)
+  x_debut <- as.numeric(donnees$profondeurs[noeuds])
+  ordonnee <- as.numeric(donnees$ordonnees[noeuds])
+  if (any(!is.finite(x_debut)) || any(!is.finite(ordonnee)) ||
+      any(x_debut >= x_fin)) {
+    stop("Arbre des divisions CHD : prolongement terminal invalide.")
+  }
+
+  data.frame(
+    noeud = noeuds,
+    type = c(rep.int("classe", length(noeuds_classes)),
+             rep.int("zero", length(noeuds_zero))),
+    x_debut = x_debut,
+    x_fin = rep.int(x_fin, length(noeuds)),
+    ordonnee = ordonnee,
+    stringsAsFactors = FALSE
+  )
+}
+
+
 # Une classe finale peut correspondre à un noeud interne de l'arbre.
 # Afficher son identifiant sur ce noeud, une seule fois, et réserver 0
 # aux seules feuilles sans classe finale. Ne pas dupliquer une classe
@@ -127,6 +178,20 @@ tracer_etiquettes_terminaux_arbre_chd <- function(donnees, x_etiquette = NULL) {
   }
   if (length(x_etiquette) != 1L || !is.finite(x_etiquette)) {
     stop("Arbre des divisions CHD : abscisse des étiquettes invalide.")
+  }
+  # Prolonger les traits eux-mêmes jusqu'aux chiffres, y compris les
+  # feuilles notées 0 et les classes rattachées à un noeud interne.
+  prolongements <- calculer_prolongements_terminaux_arbre_chd(
+    donnees, x_etiquette = x_etiquette
+  )
+  if (nrow(prolongements) > 0L) {
+    graphics::segments(
+      x0 = prolongements$x_debut,
+      y0 = prolongements$ordonnee,
+      x1 = prolongements$x_fin,
+      y1 = prolongements$ordonnee,
+      col = "#6b7280", lwd = 1.7
+    )
   }
   couleurs <- c(
     "#ef3028", "#3da535", "#18a3b8", "#7952c7",
