@@ -101,6 +101,7 @@ preparer_arbre_divisions_chd <- function(chd_obj, terminales) {
     enfants = enfants,
     racine = as.integer(racines[[1L]]),
     feuilles = feuilles,
+    classes_terminales = stats::setNames(seq_along(terminaux), as.character(terminaux)),
     etiquettes = stats::setNames(etiquettes, liste_feuilles),
     ordonnees = stats::setNames(
       vapply(liste_noeuds, get, numeric(1), envir = ordonnees, inherits = FALSE),
@@ -111,6 +112,41 @@ preparer_arbre_divisions_chd <- function(chd_obj, terminales) {
       liste_noeuds
     )
   )
+}
+
+
+# Une classe finale peut correspondre à un noeud interne de l'arbre.
+# Afficher son identifiant sur ce noeud, une seule fois, et réserver 0
+# aux seules feuilles sans classe finale. Ne pas dupliquer une classe
+# sur toutes les feuilles descendantes du même noeud terminal.
+tracer_etiquettes_terminaux_arbre_chd <- function(donnees) {
+  couleurs <- c(
+    "#ef3028", "#3da535", "#18a3b8", "#7952c7",
+    "#2452ce", "#c18718", "#ad4876", "#36786d"
+  )
+  terminales <- donnees$classes_terminales
+  if (length(terminales)) {
+    for (cle in names(terminales)) {
+      if (!(cle %in% names(donnees$profondeurs))) next
+      classe <- as.integer(terminales[[cle]])
+      couleur <- couleurs[((classe - 1L) %% length(couleurs)) + 1L]
+      graphics::text(
+        donnees$profondeurs[[cle]] + 0.12, donnees$ordonnees[[cle]],
+        labels = as.character(classe), adj = c(0, 0.5),
+        col = couleur, font = 2L, cex = 1.0
+      )
+    }
+  }
+  for (feuille in donnees$feuilles) {
+    cle <- as.character(feuille)
+    if (as.integer(donnees$etiquettes[[cle]]) != 0L) next
+    graphics::text(
+      donnees$profondeurs[[cle]] + 0.12, donnees$ordonnees[[cle]],
+      labels = "0", adj = c(0, 0.5),
+      col = "#808080", font = 1L, cex = 1.0
+    )
+  }
+  invisible(donnees)
 }
 
 tracer_arbre_divisions_chd <- function(chd_obj, terminales, donnees = NULL) {
@@ -152,24 +188,7 @@ tracer_arbre_divisions_chd <- function(chd_obj, terminales, donnees = NULL) {
     )
   }
 
-  couleurs <- c(
-    "#ef3028", "#3da535", "#18a3b8", "#7952c7",
-    "#2452ce", "#c18718", "#ad4876", "#36786d"
-  )
-  # Les étiquettes suivent chaque feuille et non une colonne artificielle :
-  # elles restent visiblement reliées à leur branche, quelle que soit sa profondeur.
-  for (feuille in donnees$feuilles) {
-    cle <- as.character(feuille)
-    classe <- as.integer(donnees$etiquettes[[cle]])
-    couleur <- if (classe == 0L) "#808080" else {
-      couleurs[((classe - 1L) %% length(couleurs)) + 1L]
-    }
-    graphics::text(
-      donnees$profondeurs[[cle]] + 0.12, donnees$ordonnees[[cle]],
-      labels = as.character(classe), adj = c(0, 0.5),
-      col = couleur, font = if (classe == 0L) 1L else 2L, cex = 1.0
-    )
-  }
+  tracer_etiquettes_terminaux_arbre_chd(donnees)
   graphics::mtext(
     "0 : feuille non attribuée à une classe finale",
     side = 1, line = 1.5, cex = 0.78, col = "#555555"
@@ -244,7 +263,7 @@ preparer_arbre_divisions_depuis_diagnostics <- function(diagnostics, terminales)
   }
 
   terminaux <- unique(suppressWarnings(as.integer(terminales)))
-  terminaux <- terminaux[!is.na(terminaux) & terminaux > 0L]
+  terminaux <- unique(terminaux[!is.na(terminaux) & terminaux > 0L])
   classes <- vapply(feuilles, function(feuille) {
     courant <- as.integer(feuille)
     repeat {
@@ -264,6 +283,7 @@ preparer_arbre_divisions_depuis_diagnostics <- function(diagnostics, terminales)
     aretes = data.frame(mere = noeuds_meres, fille = noeuds_fils),
     enfants = enfants,
     feuilles = feuilles,
+    classes_terminales = stats::setNames(seq_along(terminaux), as.character(terminaux)),
     etiquettes = stats::setNames(classes, as.character(feuilles)),
     ordonnees = stats::setNames(
       vapply(liste_noeuds, get, numeric(1), envir = ordonnees, inherits = FALSE),
@@ -311,22 +331,7 @@ tracer_arbre_divisions_depuis_diagnostics <- function(donnees) {
       )
     }
   }
-  couleurs <- c(
-    "#ef3028", "#3da535", "#18a3b8", "#7952c7",
-    "#2452ce", "#c18718", "#ad4876", "#36786d"
-  )
-  for (feuille in donnees$feuilles) {
-    cle <- as.character(feuille)
-    classe <- as.integer(donnees$etiquettes[[cle]])
-    couleur <- if (classe == 0L) "#808080" else {
-      couleurs[((classe - 1L) %% length(couleurs)) + 1L]
-    }
-    graphics::text(
-      donnees$profondeurs[[cle]] + 0.12, donnees$ordonnees[[cle]],
-      labels = as.character(classe), adj = c(0, 0.5), col = couleur,
-      font = if (classe == 0L) 1L else 2L, cex = 1
-    )
-  }
+  tracer_etiquettes_terminaux_arbre_chd(donnees)
   graphics::mtext(
     "0 : feuille non attribuée à une classe finale",
     side = 1, line = 1.5, cex = 0.78, col = "#555555"
