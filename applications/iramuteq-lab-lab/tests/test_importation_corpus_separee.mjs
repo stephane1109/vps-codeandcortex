@@ -205,3 +205,11 @@ test("Corpus importé : aucun bouton Recalculer, importation conservée", () => 
   assert.match(panneauImport, /id="validerImportCorpusBtn"/);
   assert.match(script, /validerImportCorpusBtn\?\.addEventListener\("click", \(\) => programmerPreparationCorpus\(0\)\)/);
 });
+
+test("Importation : réglages historiques de ponctuation cochés par défaut", () => {
+  assert.match(panneauImport, /<input id="cleanChars" type="checkbox" checked\s*\/>/);
+  assert.match(panneauImport, /<input id="removePunctuation" type="checkbox" checked\s*\/>/);
+  assert.match(panneauImport, /Supprimer la ponctuation après la segmentation \(IRaMuTeQ 3\.0\)/);
+  assert.match(script, /setChecked\("cleanChars", manualReplayConfig\.nettoyage_caracteres\)/);
+  assert.match(script, /setChecked\("removePunctuation", manualReplayConfig\.supprimer_ponctuation\)/);
+});
