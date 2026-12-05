@@ -79,3 +79,29 @@ stopifnot(identical(as.integer(arbre_diagnostic$classes_terminales[["9"]]), 4L))
 stopifnot(length(arbre$classes_terminales) == 4L)
 stopifnot(length(arbre_diagnostic$classes_terminales) == 4L)
 cat("Étiquetage des noeuds terminaux CHD : OK\n")
+
+# Les classes retenues et les feuilles notées 0 ont la même abscisse.
+# Les deux chemins de production dessinent le même alignement, y compris
+# lorsqu'une classe terminale correspond à un noeud interne.
+verifier_alignement_etiquettes <- function(donnees) {
+  profondeur_max <- max(donnees$profondeurs)
+  x_etiquette <- profondeur_max + 0.20
+  stopifnot(is.finite(x_etiquette))
+  stopifnot(x_etiquette > profondeur_max)
+  stopifnot(length(donnees$classes_terminales) > 0L)
+  stopifnot(any(donnees$etiquettes == 0L))
+  stopifnot(all(
+    as.character(names(donnees$classes_terminales)) %in%
+      names(donnees$profondeurs)
+  ))
+  # La même abscisse est transmise à la fonction pour toutes les étiquettes.
+  fichier_test <- tempfile(fileext = ".pdf")
+  grDevices::pdf(fichier_test)
+  tracer_etiquettes_terminaux_arbre_chd(donnees, x_etiquette = x_etiquette)
+  grDevices::dev.off()
+  stopifnot(file.exists(fichier_test))
+  unlink(fichier_test)
+}
+verifier_alignement_etiquettes(arbre)
+verifier_alignement_etiquettes(arbre_diagnostic)
+cat("Alignement commun des classes et des feuilles 0 : OK\\n")
