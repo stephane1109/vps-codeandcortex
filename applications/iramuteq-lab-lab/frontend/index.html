@@ -276,14 +276,15 @@
 
           <div class="field">
             <label class="check-option" for="removePunctuation">
-              <input id="removePunctuation" type="checkbox" />
-              <span>Supprimer la ponctuation</span>
+              <input id="removePunctuation" type="checkbox" checked />
+              <span>Supprimer la ponctuation après la segmentation (IRaMuTeQ 3.0)</span>
             </label>
             <p class="field-help">
-              Conserve la ponctuation autorisée par le
-              nettoyage des caractères. Si cette option est cochée, elle
-              supprime les séparateurs après le découpage en mode IRaMuTeQ 3.0
-              et utilise remove_punct de quanteda dans les autres modes.
+              En mode IRaMuTeQ 3.0, les signes de ponctuation autorisés par le
+              nettoyage sont utilisés pour déterminer les frontières des UCE,
+              puis retirés des segments. Le nettoyage des caractères intervient
+              avant la segmentation. Dans les autres modes, cette option utilise
+              remove_punct de quanteda.
             </p>
           </div>
 
