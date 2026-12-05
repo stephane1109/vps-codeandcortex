@@ -4549,40 +4549,105 @@ code {
 }
 
 
-/* La synthèse CHD reprend les sept cartes de l'importation et les classes
-   réellement obtenues, soit deux rangées de quatre cartes. */
+/* La synthèse CHD conserve huit indicateurs en deux rangées de
+   quatre cartes compactes. Le damier anime uniquement leurs fonds et bordures. */
 #analysisSummary .summary-grid--corpus-chd {
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  width: min(100%, 850px);
+  width: min(100%, 680px);
+  gap: 0.6rem;
 }
 #analysisSummary .summary-grid--corpus-chd .summary-card {
-  aspect-ratio: 1 / 1;
+  --couleur-damier: #f8e0e5;
+  --bordure-damier: #e6b9c3;
   min-width: 0;
+  min-height: 92px;
+  box-sizing: border-box;
+  padding: 0.7rem 0.45rem;
+  border-radius: 12px;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 1rem;
+  gap: 0.75rem;
   text-align: center;
+  background-color: var(--surface);
+  animation: chd-damier-pulsation 5s ease-in-out infinite;
+}
+/* Teintes croisées d'une rangée à l'autre, comme dans le damier validé. */
+#analysisSummary .summary-grid--corpus-chd .summary-card:nth-child(8n + 1),
+#analysisSummary .summary-grid--corpus-chd .summary-card:nth-child(8n + 8) {
+  --couleur-damier: #f8e0e5;
+  --bordure-damier: #e6b9c3;
+}
+#analysisSummary .summary-grid--corpus-chd .summary-card:nth-child(8n + 2),
+#analysisSummary .summary-grid--corpus-chd .summary-card:nth-child(8n + 7) {
+  --couleur-damier: #e5e9fb;
+  --bordure-damier: #b9c7eb;
+}
+#analysisSummary .summary-grid--corpus-chd .summary-card:nth-child(8n + 3),
+#analysisSummary .summary-grid--corpus-chd .summary-card:nth-child(8n + 6) {
+  --couleur-damier: #dff1e9;
+  --bordure-damier: #a9d8c5;
+}
+#analysisSummary .summary-grid--corpus-chd .summary-card:nth-child(8n + 4),
+#analysisSummary .summary-grid--corpus-chd .summary-card:nth-child(8n + 5) {
+  --couleur-damier: #fff0d6;
+  --bordure-damier: #ebcea1;
+}
+/* Alternance déphasée de 2,5 s ; les textes et chiffres restent immobiles. */
+#analysisSummary .summary-grid--corpus-chd .summary-card:nth-child(8n + 2),
+#analysisSummary .summary-grid--corpus-chd .summary-card:nth-child(8n + 4),
+#analysisSummary .summary-grid--corpus-chd .summary-card:nth-child(8n + 5),
+#analysisSummary .summary-grid--corpus-chd .summary-card:nth-child(8n + 7) {
+  animation-delay: -2.5s;
 }
 #analysisSummary .summary-grid--corpus-chd .summary-label {
   margin: 0;
+  min-height: 24px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.72rem;
+  line-height: 1.3;
   font-weight: 600;
 }
 #analysisSummary .summary-grid--corpus-chd .summary-value {
   color: #9f1d20;
-  font-size: clamp(1.45rem, 2.4vw, 2rem);
+  font-size: clamp(1.15rem, 2.1vw, 1.6rem);
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
   font-weight: 700;
+}
+@keyframes chd-damier-pulsation {
+  0%, 12%, 88%, 100% {
+    background-color: var(--surface);
+    border-color: var(--line);
+  }
+  36%, 62% {
+    background-color: var(--couleur-damier);
+    border-color: var(--bordure-damier);
+  }
 }
 @media (max-width: 700px) {
   #analysisSummary .summary-grid--corpus-chd {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     max-width: 500px;
   }
+  #analysisSummary .summary-grid--corpus-chd .summary-card {
+    min-height: 84px;
+  }
 }
 @media (max-width: 390px) {
   #analysisSummary .summary-grid--corpus-chd {
     grid-template-columns: minmax(0, 240px);
+  }
+}
+/* Respecter le choix de réduction du mouvement sans masquer les couleurs. */
+@media (prefers-reduced-motion: reduce) {
+  #analysisSummary .summary-grid--corpus-chd .summary-card {
+    animation: none;
+    background-color: var(--couleur-damier);
+    border-color: var(--bordure-damier);
   }
 }
 
