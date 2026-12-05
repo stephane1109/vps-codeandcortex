@@ -195,7 +195,7 @@ preparer_arbre_divisions_depuis_diagnostics <- function(diagnostics, terminales)
   }
 
   noeuds_fils <- as.integer(as.vector(t(cbind(gauches, droites))))
-  noeuds_meres <- rep.int(meres, each = 2L)
+  noeuds_meres <- rep(meres, each = 2L)
   if (anyDuplicated(noeuds_fils)) {
     stop("Arbre des divisions CHD : un noeud possède plusieurs parents.")
   }
