@@ -113,3 +113,30 @@ stopifnot("prison-à-vie" %in% quanteda::featnames(pipeline_sans_lemme$dfm_obj))
 stopifnot("mot_normalisé" %in% quanteda::featnames(pipeline_sans_lemme$dfm_obj))
 stopifnot(identical(as.integer(pipeline_sans_lemme$corpus_stats$n_tokens), 5L))
 cat("Tokenisation conditionnelle et matrice sans lemmatisation : OK\n")
+
+# Homonymie du dictionnaire historique : "faits" est un NOM -> "fait",
+# tandis que "fait" est un VER_SUP -> "faire". Le filtrage des flexions
+# verbales ne doit pas retirer le lemme nominal du DFM actif.
+options_homonymie <- options
+options_homonymie$lexique_utiliser_lemmes <- TRUE
+options_homonymie$filtrage_morpho <- TRUE
+options_homonymie$pos_lexique_a_conserver <- c("NOM", "VER", "ADJ", "ADV")
+options_homonymie$morpho_conserver_hors_lexique <- TRUE
+options_homonymie$morpho_forcer_verbes_sup <- TRUE
+options_homonymie$min_docfreq <- 1L
+corpus_homonymie <- quanteda::corpus(c(
+  uce_1 = "faits faits fait",
+  uce_2 = "faits fait faits"
+))
+resultat_homonymie <- preparer_pipeline_chd(
+  corpus_homonymie,
+  options_homonymie,
+  preparation_initiale = list(deja_nettoye = TRUE, expressions_actives_df = NULL)
+)
+formes_homonymie <- quanteda::featnames(resultat_homonymie$dfm_obj)
+stopifnot("fait" %in% formes_homonymie)
+stopifnot(!("faire" %in% formes_homonymie))
+stopifnot(identical(as.integer(resultat_homonymie$corpus_stats$n_formes_actives), 1L))
+stopifnot(identical(as.integer(resultat_homonymie$corpus_stats$n_formes_supplementaires), 1L))
+stopifnot(identical(as.integer(resultat_homonymie$corpus_stats$n_tokens_chd), 4L))
+cat("Homonymie fait (NOM) / faire (VER_SUP) : OK\n")
