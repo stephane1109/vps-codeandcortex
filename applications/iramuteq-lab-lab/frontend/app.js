@@ -355,6 +355,7 @@ const afcAxisMarkersCard = document.getElementById("afcAxisMarkersCard");
 
 const resultContainers = {
   chdDendrogramme: document.getElementById("chdDendrogramme"),
+  chdArbreDivisions: document.getElementById("chdArbreDivisions"),
   discriminationSimpleSummary: document.getElementById("discriminationSimpleSummary"),
   discriminationSimpleTable: document.getElementById("discriminationSimpleTable"),
   chdStatsTable: document.getElementById("chdStatsTable"),
@@ -10377,6 +10378,43 @@ function renderSelectableChdDendrogram() {
   renderImage(resultContainers.chdDendrogramme, file, "Dendrogramme CHD IRaMuTeQ");
 }
 
+
+function afficherArbreDivisionsChd() {
+  const fichierPng = appState.chdDendrogramFiles.get("divisions_png") || null;
+  const fichierSvg = appState.chdDendrogramFiles.get("divisions_svg") || null;
+
+  renderImage(
+    resultContainers.chdArbreDivisions,
+    fichierPng,
+    "Arbre complet des divisions CHD",
+    "Aucun arbre des divisions disponible. Relancez une CHD pour générer cet export."
+  );
+  makeResultImagePreviewable(
+    resultContainers.chdArbreDivisions,
+    "Arbre des divisions CHD",
+    "Classification descendante hiérarchique"
+  );
+
+  const conteneurExports = document.getElementById("chdArbreDivisionsExports");
+  if (!(conteneurExports instanceof HTMLElement)) return;
+  conteneurExports.replaceChildren();
+
+  for (const [fichier, format] of [[fichierPng, "PNG"], [fichierSvg, "SVG"]]) {
+    if (!fichier) continue;
+    const lien = document.createElement("a");
+    lien.className = "secondary-button";
+    lien.href = createObjectUrl(fichier);
+    lien.download = format === "PNG" ? "arbre_divisions_chd.png" : "arbre_divisions_chd.svg";
+    lien.textContent = "Télécharger " + format;
+    lien.style.display = "inline-flex";
+    lien.style.alignItems = "center";
+    lien.style.justifyContent = "center";
+    lien.style.padding = "0.65rem 1rem";
+    lien.style.textDecoration = "none";
+    conteneurExports.appendChild(lien);
+  }
+}
+
 function openImagePreview(title, src, kicker = "Résultat", options = {}) {
   const fallbackItem = {
     title: String(title || "Image"),
@@ -16390,7 +16428,9 @@ async function renderExports(entries, index) {
   let preferredChdSubTab = "dendrogramme";
 
   appState.chdDendrogramFiles = new Map([
-    ["iramuteq", findFile(index, [(path) => path.endsWith("dendrogramme_chd.png")])]
+    ["iramuteq", findFile(index, [(path) => path.endsWith("dendrogramme_chd.png")])],
+    ["divisions_png", findFile(index, [(path) => path.endsWith("arbre_divisions_chd.png")])],
+    ["divisions_svg", findFile(index, [(path) => path.endsWith("arbre_divisions_chd.svg")])]
   ]);
   try {
     renderSelectableChdDendrogram();
@@ -16399,6 +16439,16 @@ async function renderExports(entries, index) {
     setContainerEmptyState(
       resultContainers.chdDendrogramme,
       "Le dendrogramme principal n'a pas pu etre affiche, mais les autres exports restent disponibles."
+    );
+  }
+
+  try {
+    afficherArbreDivisionsChd();
+  } catch (error) {
+    log("[error] Rendu de l'arbre des divisions CHD impossible : " + (error?.message || String(error)));
+    setContainerEmptyState(
+      resultContainers.chdArbreDivisions,
+      "L'arbre des divisions n'a pas pu être affiché. Les autres résultats restent disponibles."
     );
   }
 

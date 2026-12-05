@@ -1,0 +1,175 @@
+# Arbre des divisions de la classification descendante hiérarchique.
+# La structure vient exclusivement des filiations de la CHD calculée.
+# Contrairement au dendrogramme des classes, aucune branche n'est supprimée.
+
+preparer_arbre_divisions_chd <- function(chd_obj, terminales) {
+  if (!is.list(chd_obj) || !is.list(chd_obj$list_fille)) {
+    stop("Arbre des divisions CHD : filiations indisponibles.")
+  }
+
+  filiations <- chd_obj$list_fille
+  identifiants <- names(filiations)
+  if (is.null(identifiants) || length(identifiants) != length(filiations) ||
+      any(!nzchar(identifiants))) {
+    identifiants <- as.character(seq_along(filiations))
+  }
+
+  aretes_liste <- lapply(seq_along(filiations), function(i) {
+    mere <- suppressWarnings(as.integer(identifiants[[i]]))
+    filles <- suppressWarnings(as.integer(filiations[[i]]))
+    filles <- filles[is.finite(filles) & !is.na(filles) & filles > 0L]
+    if (!is.finite(mere) || is.na(mere) || mere < 1L || !length(filles)) {
+      return(NULL)
+    }
+    if (length(filles) != 2L || length(unique(filles)) != 2L) {
+      stop("Arbre des divisions CHD : une bipartition doit avoir deux filles distinctes.")
+    }
+    data.frame(mere = rep.int(mere, 2L), fille = filles)
+  })
+
+  aretes_liste <- Filter(Negate(is.null), aretes_liste)
+  if (!length(aretes_liste)) {
+    stop("Arbre des divisions CHD : aucune division disponible.")
+  }
+  aretes <- unique(do.call(rbind, aretes_liste))
+  if (anyDuplicated(aretes$fille)) {
+    stop("Arbre des divisions CHD : une feuille possède plusieurs parents.")
+  }
+  racines <- setdiff(unique(aretes$mere), unique(aretes$fille))
+  if (length(racines) != 1L) {
+    stop("Arbre des divisions CHD : une racine unique est nécessaire.")
+  }
+
+  enfants <- split(as.integer(aretes$fille), as.character(aretes$mere))
+  parents <- stats::setNames(as.integer(aretes$mere), as.character(aretes$fille))
+  ordonnees <- new.env(parent = emptyenv())
+  profondeurs <- new.env(parent = emptyenv())
+  en_cours <- new.env(parent = emptyenv())
+  compteur <- 0L
+  feuilles <- integer(0)
+
+  parcourir <- function(noeud, profondeur) {
+    cle <- as.character(noeud)
+    if (exists(cle, envir = en_cours, inherits = FALSE)) {
+      stop("Arbre des divisions CHD : cycle détecté dans les filiations.")
+    }
+    assign(cle, TRUE, envir = en_cours)
+    filles <- enfants[[cle]]
+    if (is.null(filles) || !length(filles)) {
+      compteur <<- compteur + 1L
+      ordonnee <- as.numeric(compteur)
+      feuilles <<- c(feuilles, as.integer(noeud))
+    } else {
+      positions <- vapply(filles, function(fille) {
+        parcourir(fille, profondeur + 1L)
+      }, numeric(1))
+      ordonnee <- mean(positions)
+    }
+    assign(cle, ordonnee, envir = ordonnees)
+    assign(cle, as.numeric(profondeur), envir = profondeurs)
+    rm(list = cle, envir = en_cours)
+    ordonnee
+  }
+  parcourir(racines[[1L]], 0L)
+
+  tous_noeuds <- unique(c(aretes$mere, aretes$fille))
+  if (length(ls(envir = ordonnees)) != length(tous_noeuds)) {
+    stop("Arbre des divisions CHD : des branches ne sont pas reliées à la racine.")
+  }
+
+  terminaux <- suppressWarnings(as.integer(terminales))
+  terminaux <- terminaux[is.finite(terminaux) & !is.na(terminaux) & terminaux > 0L]
+  terminaux <- unique(terminaux)
+  etiquettes <- vapply(feuilles, function(feuille) {
+    courant <- as.integer(feuille)
+    while (is.finite(courant) && !is.na(courant)) {
+      position <- match(courant, terminaux)
+      if (!is.na(position)) return(as.integer(position))
+      mere <- parents[[as.character(courant)]]
+      if (is.null(mere)) break
+      courant <- as.integer(mere)
+    }
+    0L
+  }, integer(1))
+
+  liste_noeuds <- as.character(tous_noeuds)
+  liste_feuilles <- as.character(feuilles)
+  list(
+    aretes = aretes,
+    enfants = enfants,
+    racine = as.integer(racines[[1L]]),
+    feuilles = feuilles,
+    etiquettes = stats::setNames(etiquettes, liste_feuilles),
+    ordonnees = stats::setNames(
+      vapply(liste_noeuds, get, numeric(1), envir = ordonnees, inherits = FALSE),
+      liste_noeuds
+    ),
+    profondeurs = stats::setNames(
+      vapply(liste_noeuds, get, numeric(1), envir = profondeurs, inherits = FALSE),
+      liste_noeuds
+    )
+  )
+}
+
+tracer_arbre_divisions_chd <- function(chd_obj, terminales, donnees = NULL) {
+  if (is.null(donnees)) {
+    donnees <- preparer_arbre_divisions_chd(chd_obj, terminales)
+  }
+  ancien_par <- graphics::par(no.readonly = TRUE)
+  on.exit(graphics::par(ancien_par), add = TRUE)
+  graphics::par(mar = c(3.1, 2.2, 3.2, 5.2), xaxs = "i", yaxs = "i")
+
+  profondeur_max <- max(donnees$profondeurs)
+  nombre_feuilles <- length(donnees$feuilles)
+  graphics::plot.new()
+  graphics::plot.window(
+    xlim = c(-0.3, profondeur_max + 1.8),
+    ylim = c(nombre_feuilles + 0.6, 0.4)
+  )
+  graphics::title(main = "Arbre des divisions CHD", cex.main = 1.15)
+
+  # Chaque division est une véritable relation mère-filles.
+  # Les segments orthogonaux ne représentent pas une distance de Ward.
+  for (mere in unique(donnees$aretes$mere)) {
+    cle_mere <- as.character(mere)
+    filles <- donnees$enfants[[cle_mere]]
+    ordonnees_filles <- donnees$ordonnees[as.character(filles)]
+    x_mere <- donnees$profondeurs[[cle_mere]]
+    graphics::segments(
+      x_mere, min(ordonnees_filles), x_mere, max(ordonnees_filles),
+      col = "#6b7280", lwd = 1.7
+    )
+  }
+  for (i in seq_len(nrow(donnees$aretes))) {
+    mere <- as.character(donnees$aretes$mere[[i]])
+    fille <- as.character(donnees$aretes$fille[[i]])
+    graphics::segments(
+      donnees$profondeurs[[mere]], donnees$ordonnees[[fille]],
+      donnees$profondeurs[[fille]], donnees$ordonnees[[fille]],
+      col = "#6b7280", lwd = 1.7
+    )
+  }
+
+  couleurs <- c(
+    "#ef3028", "#3da535", "#18a3b8", "#7952c7",
+    "#2452ce", "#c18718", "#ad4876", "#36786d"
+  )
+  x_etiquette <- profondeur_max + 0.28
+  for (feuille in donnees$feuilles) {
+    cle <- as.character(feuille)
+    classe <- as.integer(donnees$etiquettes[[cle]])
+    couleur <- if (classe == 0L) "#808080" else {
+      couleurs[((classe - 1L) %% length(couleurs)) + 1L]
+    }
+    graphics::text(
+      x_etiquette, donnees$ordonnees[[cle]],
+      labels = as.character(classe), adj = c(0, 0.5),
+      col = couleur, font = if (classe == 0L) 1L else 2L, cex = 1.0
+    )
+  }
+  graphics::mtext(
+    "0 : feuille non attribuée à une classe finale",
+    side = 1, line = 1.5, cex = 0.78, col = "#555555"
+  )
+  invisible(donnees)
+}

@@ -1,0 +1,35 @@
+# Vérification de l'arbre complet et des feuilles notées 0.
+source(file.path("iramuteqlite", "arbre_divisions_chd.R"))
+
+filiations <- vector("list", 11L)
+filiations[[1L]] <- c(2L, 3L)
+filiations[[2L]] <- c(4L, 5L)
+filiations[[3L]] <- c(6L, 7L)
+filiations[[6L]] <- c(8L, 9L)
+filiations[[9L]] <- c(10L, 11L)
+
+objet <- list(list_fille = filiations)
+arbre <- preparer_arbre_divisions_chd(objet, c(4L, 5L, 8L, 9L))
+stopifnot(nrow(arbre$aretes) == 10L)
+stopifnot(setequal(arbre$feuilles, c(4L, 5L, 7L, 8L, 10L, 11L)))
+stopifnot(identical(as.integer(arbre$etiquettes[["7"]]), 0L))
+stopifnot(identical(as.integer(arbre$etiquettes[["10"]]), 4L))
+stopifnot(identical(as.integer(arbre$etiquettes[["11"]]), 4L))
+stopifnot(identical(as.integer(arbre$etiquettes[["4"]]), 1L))
+stopifnot(identical(as.integer(arbre$etiquettes[["5"]]), 2L))
+stopifnot(identical(as.integer(arbre$etiquettes[["8"]]), 3L))
+
+# Le tracé doit fonctionner sur des périphériques raster et vectoriels.
+fichier_png <- tempfile(fileext = ".png")
+fichier_svg <- tempfile(fileext = ".svg")
+grDevices::png(fichier_png, width = 1200, height = 750, res = 120)
+tracer_arbre_divisions_chd(objet, c(4L, 5L, 8L, 9L), arbre)
+grDevices::dev.off()
+grDevices::svg(fichier_svg, width = 12, height = 7.5)
+tracer_arbre_divisions_chd(objet, c(4L, 5L, 8L, 9L), arbre)
+grDevices::dev.off()
+stopifnot(file.exists(fichier_png), file.info(fichier_png)$size > 0L)
+stopifnot(file.exists(fichier_svg), file.info(fichier_svg)$size > 0L)
+unlink(c(fichier_png, fichier_svg))
+
+cat("Arbre complet CHD et exports PNG/SVG : OK\n")

@@ -38,6 +38,7 @@ source(file.path(repo_root, "iramuteqlite", "discriminationsimple.R"), local = T
 source(file.path(repo_root, "iramuteqlite", "chd_engine_iramuteq.R"), local = TRUE)
 source(file.path(repo_root, "iramuteqlite", "iramuteq_bars.R"), local = TRUE)
 source(file.path(repo_root, "iramuteqlite", "dendrogramme_iramuteq.R"), local = TRUE)
+source(file.path(repo_root, "iramuteqlite", "arbre_divisions_chd.R"), local = TRUE)
 source(file.path(repo_root, "iramuteqlite", "afc_helpers_iramuteq.R"), local = TRUE)
 source(file.path(repo_root, "iramuteqlite", "variables_etoilees.R"), local = TRUE)
 source(file.path(repo_root, "iramuteqlite", "afc_iramuteq.R"), local = TRUE)
@@ -918,6 +919,47 @@ run_batch <- function() {
     artifacts$dendrogramme_chd <- relative_to_output(chd_png)
     log_info("Export du dendrogramme IRaMuTeQ terminé.", progress = 63)
     chronometre$terminer("dendrogramme")
+
+    # Export distinct du dendrogramme des classes : conserver toutes les
+    # bipartitions calculées, y compris les feuilles sans classe finale (0).
+    tryCatch({
+      donnees_arbre <- preparer_arbre_divisions_chd(chd, classes_info$terminales)
+      largeur_arbre <- max(1400L, dendrogram_width)
+      hauteur_arbre <- as.integer(max(720L, min(3200L, length(donnees_arbre$feuilles) * 55L)))
+      for (format_arbre in c("png", "svg")) {
+        chemin_arbre <- file.path(output_dir, paste0("arbre_divisions_chd.", format_arbre))
+        succes_arbre <- tryCatch({
+          if (identical(format_arbre, "png")) {
+            grDevices::png(
+              chemin_arbre, width = largeur_arbre,
+              height = hauteur_arbre, res = 140
+            )
+          } else {
+            grDevices::svg(
+              chemin_arbre, width = largeur_arbre / 110,
+              height = hauteur_arbre / 110, pointsize = 12
+            )
+          }
+          tryCatch(
+            tracer_arbre_divisions_chd(chd, classes_info$terminales, donnees_arbre),
+            finally = grDevices::dev.off()
+          )
+          isTRUE(file.exists(chemin_arbre) &&
+                   file.info(chemin_arbre)$size > 0L)
+        }, error = function(e) {
+          log_info(paste0("Arbre des divisions CHD (", format_arbre,
+                          ") indisponible : ", conditionMessage(e)))
+          FALSE
+        })
+        if (isTRUE(succes_arbre)) {
+          artifacts[[paste0("arbre_divisions_chd_", format_arbre)]] <-
+            relative_to_output(chemin_arbre)
+        }
+      }
+      log_info("Arbre des divisions CHD : exports PNG et SVG traités.")
+    }, error = function(e) {
+      log_info(paste0("Arbre des divisions CHD indisponible : ", conditionMessage(e)))
+    })
 
     # Le dendrogramme factoextra n'est plus calculé ni exporté.
     # Le dendrogramme IRaMuTeQ demeure le seul rendu CHD.
