@@ -15356,7 +15356,10 @@ function afficherSynthesePreparationCorpus() {
       ["Nombre de segments de texte", resume.n_segments],
       ["Nombre d'occurrences", resume.n_tokens],
       ["Nombre de formes", resume.n_formes],
-      ["Nombre d'hapax", resume.n_hapax]
+      ["Nombre d'hapax", resume.n_hapax],
+      ["Nombre de lemmes", resume.n_lemmes],
+      ["Nombre de formes actives", resume.n_formes_actives],
+      ["Nombre de formes supplémentaires", resume.n_formes_supplementaires]
     ];
     statistiques.forEach(([libelle, valeur]) => {
       const carte = document.createElement("article");
