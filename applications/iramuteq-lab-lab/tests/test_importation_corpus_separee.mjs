@@ -66,7 +66,7 @@ test("Importation : tous les paramètres conservent une disposition verticale", 
   assert.ok(positionNettoyage > positionDictionnaire);
 });
 
-test("Importation : quatre indicateurs essentiels, nom et suivi du traitement", () => {
+test("Importation : sept indicateurs essentiels, nom et suivi du traitement", () => {
   assert.match(panneauImport, /id="nomCorpusImporte"/);
   assert.match(page, /id="importCorpusProgressPanel"/);
   assert.match(page, /id="importCorpusProgressBar"/);
@@ -75,8 +75,11 @@ test("Importation : quatre indicateurs essentiels, nom et suivi du traitement", 
   assert.match(script, /"Nombre d'occurrences", resume\.n_tokens/);
   assert.match(script, /"Nombre de formes", resume\.n_formes/);
   assert.match(script, /"Nombre d'hapax", resume\.n_hapax/);
+  assert.match(script, /"Nombre de lemmes", resume\.n_lemmes/);
+  assert.match(script, /"Nombre de formes actives", resume\.n_formes_actives/);
+  assert.match(script, /"Nombre de formes supplémentaires", resume\.n_formes_supplementaires/);
   const bloc = script.slice(script.indexOf("const statistiques = ["), script.indexOf("statistiques.forEach"));
-  assert.equal((bloc.match(/\["Nombre /g) || []).length, 4);
+  assert.equal((bloc.match(/\["Nombre /g) || []).length, 7);
   assert.match(script, /if \(panneauAnnotation\?\.hidden\) return;/);
 });
 
@@ -108,13 +111,13 @@ test("Importation : les trois résultats statistiques sont affichés en rouge", 
   assert.match(script, /nombre\.className = "summary-value"/);
 });
 
-test("Importation : quatre carrés séparés, un indicateur par carré", () => {
+test("Importation : sept bulles conservant les quatre colonnes existantes", () => {
   assert.match(css, /#preparationCorpusCard \.summary-grid\s*\{\s*grid-template-columns: repeat\(4, minmax\(0, 1fr\)\);/);
   assert.match(css, /#preparationCorpusCard \.summary-card\s*\{\s*aspect-ratio: 1 \/ 1;/);
   assert.match(css, /flex-direction: column;/);
   assert.match(css, /#preparationCorpusCard \.summary-value\s*\{\s*color: #9f1d20;/);
   const bloc = script.slice(script.indexOf("const statistiques = ["), script.indexOf("statistiques.forEach"));
-  assert.equal((bloc.match(/\["Nombre /g) || []).length, 4);
+  assert.equal((bloc.match(/\["Nombre /g) || []).length, 7);
   assert.match(script, /grille\.appendChild\(carte\);/);
 });
 
@@ -212,4 +215,22 @@ test("Importation : réglages historiques de ponctuation cochés par défaut", (
   assert.match(panneauImport, /Supprimer la ponctuation après la segmentation \(IRaMuTeQ 3\.0\)/);
   assert.match(script, /setChecked\("cleanChars", manualReplayConfig\.nettoyage_caracteres\)/);
   assert.match(script, /setChecked\("removePunctuation", manualReplayConfig\.supprimer_ponctuation\)/);
+});
+
+
+// Vérifier que les nouveaux indicateurs viennent du pipeline lexical réel.
+test("Importation : lemmes et formes supplémentaires calculés avant le seuil CHD", () => {
+  const pipeline = readFileSync("backend/r/pipeline_pretraitement.R", "utf8");
+  const runner = readFileSync("backend/r/run_iramuteq_batch.R", "utf8");
+  const runtime = readFileSync("webapp/runtime.py", "utf8");
+  const positionLemmes = pipeline.indexOf("nombre_lemmes <- as.integer(quanteda::nfeat(dfm_obj))");
+  const positionFiltre = pipeline.indexOf("dfm_obj <- filtrer_formes_par_occurrences");
+  assert.ok(positionLemmes > 0 && positionFiltre > positionLemmes);
+  assert.match(pipeline, /nombre_formes_actives <- as.integer\(length\(frequences_actives\)\)/);
+  assert.match(pipeline, /max\(0L, nombre_lemmes - nombre_formes_actives\)/);
+  assert.match(pipeline, /n_lemmes = nombre_lemmes/);
+  assert.match(pipeline, /n_formes_supplementaires = nombre_formes_supplementaires/);
+  assert.match(runner, /n_lemmes = stats\$n_lemmes/);
+  assert.match(runner, /n_formes_supplementaires = stats\$n_formes_supplementaires/);
+  assert.match(runtime, /statistiques-lexicales-v2/);
 });
