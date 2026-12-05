@@ -254,7 +254,7 @@ run_batch <- function() {
     }
     if (scalar_bool(config$supprimer_ponctuation, FALSE)) {
       log_info(
-        "Traitement supplémentaire actif : suppression de la ponctuation après le découpage (distinct du nettoyage par caractères autorisés)."
+        "IRaMuTeQ 3.0 : la ponctuation sert au découpage, puis est supprimée des UCE (keep_ponct = 0)."
       )
     }
     if (!scalar_bool(config$filtrage_morpho, TRUE)) {
