@@ -911,6 +911,10 @@ preparer_pipeline_chd <- function(segmented_corpus, config, preparation_initiale
   dfm_obj <- quanteda::dfm(tok)
   quanteda::docnames(dfm_obj) <- ids_docs
 
+  # Nombre de lemmes distincts avant sélection des catégories grammaticales
+  # et avant application du seuil minimal de fréquence de la CHD.
+  nombre_lemmes <- as.integer(quanteda::nfeat(dfm_obj))
+
   source_dict_chd <- source_dictionnaire
   if (!isTRUE(utiliser_spacy) && scalar_bool(config$filtrage_morpho, FALSE)) {
     morpho_selection <- unique(toupper(trimws(as.character(unlist(config$pos_lexique_a_conserver, use.names = FALSE)))))
@@ -1098,6 +1102,17 @@ preparer_pipeline_chd <- function(segmented_corpus, config, preparation_initiale
   frequences_actives <- frequences_actives[
     is.finite(frequences_actives) & !is.na(frequences_actives) & frequences_actives > 0
   ]
+  # Les formes supplémentaires constituent le complément des lemmes
+  # actifs avant le seuil de fréquence, sans modifier la matrice CHD.
+  nombre_formes_actives <- as.integer(length(frequences_actives))
+  nombre_formes_supplementaires <- as.integer(
+    max(0L, nombre_lemmes - nombre_formes_actives)
+  )
+  log_info(paste0(
+    "Vocabulaire lemmatisé : ", nombre_lemmes, " lemmes ; ",
+    nombre_formes_actives, " formes actives ; ",
+    nombre_formes_supplementaires, " formes supplémentaires (avant seuil de fréquence)."
+  ), progress = 39)
   # La loi de Zipf reprend le vocabulaire général, sans filtrage morphologique.
   frequences_corpus <- stats_corpus$frequences
   zipf_df <- if (length(frequences_corpus) >= 2) {
@@ -1199,8 +1214,10 @@ preparer_pipeline_chd <- function(segmented_corpus, config, preparation_initiale
       n_tokens = stats_corpus$n_tokens,
       n_formes = stats_corpus$n_formes,
       n_hapax = stats_corpus$n_hapax,
+      n_lemmes = nombre_lemmes,
       n_tokens_actifs = sum(frequences_actives),
-      n_formes_actives = length(frequences_actives),
+      n_formes_actives = nombre_formes_actives,
+      n_formes_supplementaires = nombre_formes_supplementaires,
       n_tokens_chd = sum(Matrix::colSums(cleaned$dfm_obj)),
       n_formes_chd = quanteda::nfeat(cleaned$dfm_obj),
       zipf = if (is.null(zipf_df)) NULL else utils::head(zipf_df, 160L)
