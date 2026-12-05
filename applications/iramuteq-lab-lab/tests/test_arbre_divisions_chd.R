@@ -97,6 +97,11 @@ verifier_alignement_etiquettes <- function(donnees) {
   # La même abscisse est transmise à la fonction pour toutes les étiquettes.
   fichier_test <- tempfile(fileext = ".pdf")
   grDevices::pdf(fichier_test)
+  graphics::plot.new()
+  graphics::plot.window(
+    xlim = c(-0.3, x_etiquette + 0.60),
+    ylim = c(length(donnees$feuilles) + 0.6, 0.4)
+  )
   tracer_etiquettes_terminaux_arbre_chd(donnees, x_etiquette = x_etiquette)
   grDevices::dev.off()
   stopifnot(file.exists(fichier_test))
