@@ -232,7 +232,7 @@ test("Importation : lemmes et formes supplémentaires calculés avant le seuil C
   assert.match(pipeline, /n_formes_supplementaires = nombre_formes_supplementaires/);
   assert.match(runner, /n_lemmes = stats\$n_lemmes/);
   assert.match(runner, /n_formes_supplementaires = stats\$n_formes_supplementaires/);
-  assert.match(runtime, /tokenisation-conditionnelle-v3/);
+  assert.match(runtime, /pipeline-lexical-v4/);
 });
 
 test("Importation : la seconde tokenisation dépend de la lemmatisation", () => {
@@ -245,4 +245,15 @@ test("Importation : la seconde tokenisation dépend de la lemmatisation", () => 
   assert.match(pipeline, /tok <- quanteda::tokens_tolower\(tok\)/);
   assert.match(pipeline, /tok <- quanteda::tokens_remove\(tok, pattern = stop_langue/);
   assert.match(pipeline, /dfm_obj <- quanteda::dfm\(tok\)/);
+});
+
+test("Cache lexical : les matrices antérieures sont invalidées après une correction de code", () => {
+  const runtime = readFileSync("webapp/runtime.py", "utf8");
+  const runner = readFileSync("backend/r/run_iramuteq_batch.R", "utf8");
+  assert.match(runtime, /pipeline-lexical-v4/);
+  assert.match(runtime, /chemin_pipeline = PROJECT_ROOT \/ "backend" \/ "r" \/ "pipeline_pretraitement.R"/);
+  assert.match(runtime, /hashlib\.sha256\(chemin_pipeline\.read_bytes\(\)\)\.digest\(\)/);
+  assert.match(runner, /empreinte_pipeline_lexical <- unname\(tools::md5sum\(/);
+  assert.match(runner, /identical\(as.character\(cache_lu\$pipeline_md5\), as.character\(empreinte_pipeline_lexical\)\)/);
+  assert.match(runner, /pipeline_md5 = unname\(tools::md5sum\(/);
 });
