@@ -4554,6 +4554,7 @@ code {
 #analysisSummary .summary-grid--corpus-chd {
   grid-template-columns: repeat(4, minmax(0, 1fr));
   width: min(100%, 680px);
+  margin-inline: auto;
   gap: 0.6rem;
 }
 #analysisSummary .summary-grid--corpus-chd .summary-card {
