@@ -109,4 +109,32 @@ verifier_alignement_etiquettes <- function(donnees) {
 }
 verifier_alignement_etiquettes(arbre)
 verifier_alignement_etiquettes(arbre_diagnostic)
+
+# Contrôler les traits : les chiffres seuls ne suffisent pas à aligner l'arbre.
+# Les noeuds internes retenus comme classes sont prolongés eux aussi.
+verifier_prolongements_terminaux <- function(donnees) {
+  x_etiquette <- max(donnees$profondeurs) + 0.20
+  prolongements <- calculer_prolongements_terminaux_arbre_chd(
+    donnees, x_etiquette = x_etiquette
+  )
+  nb_zero <- sum(as.integer(donnees$etiquettes) == 0L)
+  stopifnot(nrow(prolongements) ==
+              length(donnees$classes_terminales) + nb_zero)
+  stopifnot(all(prolongements$x_fin == x_etiquette - 0.08))
+  stopifnot(all(prolongements$x_debut < prolongements$x_fin))
+  stopifnot(all(prolongements$ordonnee ==
+                as.numeric(donnees$ordonnees[prolongements$noeud])))
+  stopifnot(setequal(
+    prolongements$noeud[prolongements$type == "classe"],
+    names(donnees$classes_terminales)
+  ))
+  stopifnot(setequal(
+    prolongements$noeud[prolongements$type == "zero"],
+    names(donnees$etiquettes)[donnees$etiquettes == 0L]
+  ))
+  stopifnot("9" %in% prolongements$noeud[prolongements$type == "classe"])
+}
+verifier_prolongements_terminaux(arbre)
+verifier_prolongements_terminaux(arbre_diagnostic)
+cat("Branches CHD reliées aux étiquettes terminales : OK\\n")
 cat("Alignement commun des classes et des feuilles 0 : OK\\n")
