@@ -77,3 +77,39 @@ stopifnot(identical(normaliser_mode_segmentation(NULL, TRUE),
 stopifnot(identical(normaliser_mode_segmentation(NULL, FALSE),
                     "taille_fixe"))
 cat("Ponctuation, élisions et statistiques générales : OK\n")
+
+# En l'absence de lemmatisation, reprendre les mots d'origine tels quels.
+# Les graphies comportant un tiret, une apostrophe ou un souligné restent entières.
+mots_attendus <- list(
+  uce_1 = c("police", "prison-à-vie", "l'auteur", "mot_normalisé"),
+  uce_2 = c("réforme", "justice")
+)
+tokens_sans_lemme <- tokeniser_uce_sans_lemmatisation(
+  textes = c("police prison-à-vie l'auteur mot_normalisé", "réforme justice"),
+  ids_docs = c("uce_1", "uce_2")
+)
+stopifnot(identical(as.list(tokens_sans_lemme), mots_attendus))
+stopifnot(identical(quanteda::docnames(tokens_sans_lemme), names(mots_attendus)))
+
+# Les options de filtrage restent possibles, sans retokeniser les UCE.
+tokens_filtrés <- tokeniser_uce_sans_lemmatisation(
+  textes = "mot , suite 123",
+  ids_docs = "uce_3",
+  supprimer_ponctuation = TRUE,
+  supprimer_chiffres = TRUE
+)
+stopifnot(identical(as.list(tokens_filtrés)[[1L]], c("mot", "suite")))
+
+# Le pipeline sans lemmatisation doit également produire une matrice lexicale.
+corpus_sans_lemme <- quanteda::corpus(c(
+  uce_1 = "police prison-à-vie mot_normalisé",
+  uce_2 = "police justice"
+))
+pipeline_sans_lemme <- preparer_pipeline_chd(
+  corpus_sans_lemme, options,
+  preparation_initiale = list(deja_nettoye = TRUE, expressions_actives_df = NULL)
+)
+stopifnot("prison-à-vie" %in% quanteda::featnames(pipeline_sans_lemme$dfm_obj))
+stopifnot("mot_normalisé" %in% quanteda::featnames(pipeline_sans_lemme$dfm_obj))
+stopifnot(identical(as.integer(pipeline_sans_lemme$corpus_stats$n_tokens), 5L))
+cat("Tokenisation conditionnelle et matrice sans lemmatisation : OK\n")
