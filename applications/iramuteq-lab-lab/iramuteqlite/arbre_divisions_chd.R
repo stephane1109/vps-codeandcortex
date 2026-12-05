@@ -119,13 +119,13 @@ tracer_arbre_divisions_chd <- function(chd_obj, terminales, donnees = NULL) {
   }
   ancien_par <- graphics::par(no.readonly = TRUE)
   on.exit(graphics::par(ancien_par), add = TRUE)
-  graphics::par(mar = c(3.1, 2.2, 3.2, 5.2), xaxs = "i", yaxs = "i")
+  graphics::par(mar = c(3.1, 2.2, 3.2, 2.2), xaxs = "i", yaxs = "i")
 
   profondeur_max <- max(donnees$profondeurs)
   nombre_feuilles <- length(donnees$feuilles)
   graphics::plot.new()
   graphics::plot.window(
-    xlim = c(-0.3, profondeur_max + 1.8),
+    xlim = c(-0.3, profondeur_max + 0.75),
     ylim = c(nombre_feuilles + 0.6, 0.4)
   )
   graphics::title(main = "Arbre des divisions CHD", cex.main = 1.15)
@@ -156,7 +156,8 @@ tracer_arbre_divisions_chd <- function(chd_obj, terminales, donnees = NULL) {
     "#ef3028", "#3da535", "#18a3b8", "#7952c7",
     "#2452ce", "#c18718", "#ad4876", "#36786d"
   )
-  x_etiquette <- profondeur_max + 0.28
+  # Les étiquettes suivent chaque feuille et non une colonne artificielle :
+  # elles restent visiblement reliées à leur branche, quelle que soit sa profondeur.
   for (feuille in donnees$feuilles) {
     cle <- as.character(feuille)
     classe <- as.integer(donnees$etiquettes[[cle]])
@@ -164,7 +165,7 @@ tracer_arbre_divisions_chd <- function(chd_obj, terminales, donnees = NULL) {
       couleurs[((classe - 1L) %% length(couleurs)) + 1L]
     }
     graphics::text(
-      x_etiquette, donnees$ordonnees[[cle]],
+      donnees$profondeurs[[cle]] + 0.12, donnees$ordonnees[[cle]],
       labels = as.character(classe), adj = c(0, 0.5),
       col = couleur, font = if (classe == 0L) 1L else 2L, cex = 1.0
     )
@@ -283,12 +284,12 @@ tracer_arbre_divisions_depuis_diagnostics <- function(donnees) {
   }
   ancien_par <- graphics::par(no.readonly = TRUE)
   on.exit(graphics::par(ancien_par), add = TRUE)
-  graphics::par(mar = c(3.1, 2.2, 3.2, 5.2), xaxs = "i", yaxs = "i")
+  graphics::par(mar = c(3.1, 2.2, 3.2, 2.2), xaxs = "i", yaxs = "i")
   profondeur_max <- max(donnees$profondeurs)
   nombre_feuilles <- length(donnees$feuilles)
   graphics::plot.new()
   graphics::plot.window(
-    xlim = c(-0.3, profondeur_max + 1.8),
+    xlim = c(-0.3, profondeur_max + 0.75),
     ylim = c(nombre_feuilles + 0.6, 0.4)
   )
   graphics::title(main = "Arbre des divisions CHD", cex.main = 1.15)
@@ -321,7 +322,7 @@ tracer_arbre_divisions_depuis_diagnostics <- function(donnees) {
       couleurs[((classe - 1L) %% length(couleurs)) + 1L]
     }
     graphics::text(
-      profondeur_max + 0.28, donnees$ordonnees[[cle]],
+      donnees$profondeurs[[cle]] + 0.12, donnees$ordonnees[[cle]],
       labels = as.character(classe), adj = c(0, 0.5), col = couleur,
       font = if (classe == 0L) 1L else 2L, cex = 1
     )
