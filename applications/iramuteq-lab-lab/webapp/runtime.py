@@ -938,8 +938,12 @@ def preparation_signature(corpus_text: str, config: dict[str, Any]) -> str:
             if dictionary_file.is_file() else ""
         )
     empreinte = hashlib.sha256()
-    # Invalider les préparations antérieures sans statistiques lexicales détaillées.
-    empreinte.update(b"tokenisation-conditionnelle-v3\0")
+    # Invalider les préparations antérieures et les versions modifiées du moteur
+    # lexical. Un redéploiement du pipeline ne doit jamais réutiliser une matrice
+    # calculée avec une version antérieure du filtrage morphosyntaxique.
+    empreinte.update(b"pipeline-lexical-v4\\0")
+    chemin_pipeline = PROJECT_ROOT / "backend" / "r" / "pipeline_pretraitement.R"
+    empreinte.update(hashlib.sha256(chemin_pipeline.read_bytes()).digest())
     empreinte.update(str(corpus_text).encode("utf-8"))
     empreinte.update(b"\\0")
     empreinte.update(json.dumps(options, sort_keys=True, ensure_ascii=False).encode("utf-8"))
