@@ -232,5 +232,17 @@ test("Importation : lemmes et formes supplémentaires calculés avant le seuil C
   assert.match(pipeline, /n_formes_supplementaires = nombre_formes_supplementaires/);
   assert.match(runner, /n_lemmes = stats\$n_lemmes/);
   assert.match(runner, /n_formes_supplementaires = stats\$n_formes_supplementaires/);
-  assert.match(runtime, /statistiques-lexicales-v2/);
+  assert.match(runtime, /tokenisation-conditionnelle-v3/);
+});
+
+test("Importation : la seconde tokenisation dépend de la lemmatisation", () => {
+  const pipeline = readFileSync("backend/r/pipeline_pretraitement.R", "utf8");
+  assert.match(pipeline, /lemmatisation_dictionnaire <- !isTRUE\(utiliser_spacy\) &&/);
+  assert.match(pipeline, /scalar_bool\(config\$lexique_utiliser_lemmes, TRUE\)/);
+  assert.match(pipeline, /if \(isTRUE\(lemmatisation_dictionnaire\)\) \{\s*tok <- quanteda::tokens\(/);
+  assert.match(pipeline, /\} else \{\s*tok <- tokeniser_uce_sans_lemmatisation\(/);
+  assert.match(pipeline, /quanteda::as.tokens\(liste_mots\)/);
+  assert.match(pipeline, /tok <- quanteda::tokens_tolower\(tok\)/);
+  assert.match(pipeline, /tok <- quanteda::tokens_remove\(tok, pattern = stop_langue/);
+  assert.match(pipeline, /dfm_obj <- quanteda::dfm\(tok\)/);
 });
