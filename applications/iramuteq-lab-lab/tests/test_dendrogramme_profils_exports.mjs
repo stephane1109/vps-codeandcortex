@@ -14,7 +14,7 @@ assert.match(runtime, /relative_path == "dendrogramme_chd_profils\.svg"/);
 assert.match(runner, /tracer_dendrogramme_profils_iramuteq\(/);
 assert.doesNotMatch(runner, /for \(format_profils in c\("png", "svg"\)\)/);
 assert.match(runner, /artifacts\$dendrogramme_chd_profils_png/);
-assert.match(runner, /paste0\("dendrogramme_chd_profils\.", format_profils\)/);
+assert.match(runner, /chemin_profils_png <- file\.path\(output_dir, "dendrogramme_chd_profils\.png"\)/);
 assert.match(runner, /artifacts\$dendrogramme_chd <- relative_to_output\(chd_png\)/);
 assert.match(runner, /paste0\("arbre_divisions_chd\.", format_arbre\)/);
 
