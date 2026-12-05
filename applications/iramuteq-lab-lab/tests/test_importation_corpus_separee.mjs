@@ -295,6 +295,7 @@ test("Synthèse CHD : damier coloré compact et mouvement réduit", () => {
   );
   assert.ok(section.length > 0);
   assert.match(section, /width: min\(100%, 680px\);/);
+  assert.match(section, /margin-inline: auto;/);
   assert.match(section, /min-height: 92px;/);
   assert.doesNotMatch(section, /aspect-ratio: 1 \/ 1;/);
   assert.match(section, /@keyframes chd-damier-pulsation/);
