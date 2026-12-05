@@ -1835,8 +1835,10 @@ run_batch <- function() {
     n_tokens = corpus_stats$n_tokens %||% 0,
     n_hapax = corpus_stats$n_hapax %||% 0,
     n_formes = corpus_stats$n_formes %||% 0,
+    n_lemmes = corpus_stats$n_lemmes %||% NA_integer_,
     n_tokens_actifs = corpus_stats$n_tokens_actifs %||% 0,
     n_formes_actives = corpus_stats$n_formes_actives %||% 0,
+    n_formes_supplementaires = corpus_stats$n_formes_supplementaires %||% NA_integer_,
     n_tokens_chd = corpus_stats$n_tokens_chd %||% 0,
     n_formes_chd = corpus_stats$n_formes_chd %||% quanteda::nfeat(dfm_obj),
     n_features = quanteda::nfeat(dfm_obj),
@@ -1944,8 +1946,10 @@ preparer_resume_corpus_batch <- function() {
     n_tokens = stats$n_tokens,
     n_formes = stats$n_formes,
     n_hapax = stats$n_hapax,
+    n_lemmes = stats$n_lemmes,
     n_tokens_actifs = stats$n_tokens_actifs,
     n_formes_actives = stats$n_formes_actives,
+    n_formes_supplementaires = stats$n_formes_supplementaires,
     n_tokens_chd = stats$n_tokens_chd,
     n_formes_chd = stats$n_formes_chd
   )
