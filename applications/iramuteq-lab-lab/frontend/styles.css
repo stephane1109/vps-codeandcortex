@@ -4749,3 +4749,52 @@ code {
   background: #801619;
   border-color: #801619;
 }
+
+/* Présentation spécifique de la navigation CHD : pastilles et repère de niveau. */
+[data-panel="resultats_chd"] .chd-main-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.7rem;
+  margin-bottom: 0.55rem;
+}
+[data-panel="resultats_chd"] .chd-main-label {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.4rem 0.85rem;
+  border: 1px solid var(--line);
+  border-radius: 0.65rem;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-weight: 700;
+}
+[data-panel="resultats_chd"] .chd-main-caption {
+  color: var(--ink-soft);
+  font-size: 0.78rem;
+}
+[data-panel="resultats_chd"] .chd-sub-nav {
+  gap: 0.55rem;
+  margin-bottom: 1.1rem;
+  align-items: center;
+}
+[data-panel="resultats_chd"] .chd-sub-nav .sub-nav-link {
+  padding: 0.48rem 0.85rem;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--card, #fff);
+  color: var(--ink);
+  font-size: 0.88rem;
+  line-height: 1.35;
+  transition: background 140ms ease, color 140ms ease, border-color 140ms ease;
+}
+[data-panel="resultats_chd"] .chd-sub-nav .sub-nav-link:hover {
+  background: var(--accent-soft);
+  border-color: var(--accent-line);
+  color: var(--accent);
+}
+[data-panel="resultats_chd"] .chd-sub-nav .sub-nav-link.is-active {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+  color: var(--accent);
+  font-weight: 700;
+}
