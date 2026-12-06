@@ -15205,6 +15205,7 @@ const CHAMPS_PREPARATION_CORPUS = new Set([
 const etatPreparationCorpus = {
   revision: 0, signature: "", signaturePrete: "", synthese: null,
   cacheId: "", minuterie: null, statut: "vide",
+  corpusDejaImporte: false,
   horloge: null, debutHorloge: 0, masquageDialogue: null,
   configurationEnCours: null, configurationValidee: null
 };
@@ -15391,9 +15392,11 @@ function afficherSynthesePreparationCorpus() {
       ? "Préparation lexicale en cours : segmentation, dictionnaire et comptages avant la CHD..."
       : etatPreparationCorpus.statut === "erreur"
         ? etatPreparationCorpus.message || "Préparation indisponible : relancez le calcul."
-        : appState.corpusText
-          ? "Statistiques à actualiser après une modification des paramètres de préparation."
-          : "Importez un corpus pour calculer sa synthèse avant la CHD.";
+        : appState.corpusText && etatPreparationCorpus.corpusDejaImporte
+          ? "Corpus conservé : les nouveaux paramètres seront calculés automatiquement lors de la prochaine CHD."
+          : appState.corpusText
+            ? "Statistiques à actualiser après une modification des paramètres de préparation."
+            : "Importez un corpus pour calculer sa synthèse avant la CHD.";
   }
   if (statutValidationImport) {
     statutValidationImport.textContent = valide
@@ -15402,9 +15405,11 @@ function afficherSynthesePreparationCorpus() {
         ? "Validation en cours : le corpus est préparé avant toute classification."
         : etatPreparationCorpus.statut === "erreur"
           ? "Échec de préparation : vérifiez le message ci-dessous, puis validez à nouveau."
-          : appState.corpusText
-            ? "Importation non validée. Vérifiez les paramètres du corpus, puis cliquez sur « Importer »."
-            : "Sélectionnez un fichier, puis validez les paramètres d'importation.";
+          : appState.corpusText && etatPreparationCorpus.corpusDejaImporte
+            ? "Corpus déjà importé. Une nouvelle CHD est possible sans réimportation."
+            : appState.corpusText
+              ? "Importation non validée. Vérifiez les paramètres du corpus, puis cliquez sur « Importer »."
+              : "Sélectionnez un fichier, puis validez les paramètres d'importation.";
   }
   if (validerImportCorpusBtn) {
     validerImportCorpusBtn.disabled = !appState.corpusText || appState.corpusLoading || etatPreparationCorpus.statut === "calcul";
@@ -15442,6 +15447,7 @@ function reinitialiserPreparationCorpus() {
   etatPreparationCorpus.configurationValidee = null;
   etatPreparationCorpus.configurationEnCours = null;
   etatPreparationCorpus.statut = "vide";
+  etatPreparationCorpus.corpusDejaImporte = false;
   afficherDialogueTraitementImport("masque", "");
   afficherSynthesePreparationCorpus();
 }
@@ -15510,6 +15516,9 @@ function terminerPreparationCorpus(revision, jobId, resume, depuisCache, debutTr
   etatPreparationCorpus.configurationValidee = etatPreparationCorpus.configurationEnCours;
   etatPreparationCorpus.configurationEnCours = null;
   etatPreparationCorpus.statut = "pret";
+  // Un corpus validé reste disponible pour de nouvelles CHD, même si les
+  // paramètres de préparation sont modifiés entre deux analyses.
+  etatPreparationCorpus.corpusDejaImporte = true;
   afficherSynthesePreparationCorpus();
   const nom = appState.corpusFileName || "corpus";
   const duree = Number.isFinite(debutTraitement)
@@ -15782,15 +15791,19 @@ function openChdConfigDialog() {
     return;
   }
   try {
+    // La première importation est obligatoire, mais ne doit pas être
+    // redemandée pour chaque nouvelle CHD sur le même corpus.
     const importationValidee = Boolean(appState.corpusText) &&
-      etatPreparationCorpus.statut === "pret" &&
-      Boolean(etatPreparationCorpus.synthese) &&
-      etatPreparationCorpus.signaturePrete === signaturePreparationLocale(buildJobConfig("chd"));
+      etatPreparationCorpus.corpusDejaImporte;
     if (!importationValidee) {
       activateTopTab("corpus");
       afficherSynthesePreparationCorpus();
-      log("[info] Validez d'abord l'importation et la préparation du corpus avant de choisir les paramètres CHD.");
+      log("[info] Validez une première fois l'importation du corpus avant de choisir les paramètres CHD.");
       return;
+    }
+    const signatureActuelle = signaturePreparationLocale(buildJobConfig("chd"));
+    if (etatPreparationCorpus.signaturePrete !== signatureActuelle) {
+      log("[info] Paramètres lexicaux modifiés : la prochaine CHD recalculera automatiquement la préparation, sans réimporter le corpus.");
     }
     // La segmentation, le dictionnaire et le nettoyage sont réglés uniquement
     // dans l'onglet « Importer le corpus ». La CHD conserve ses propres options.
@@ -18389,8 +18402,18 @@ document.addEventListener("change", (event) => {
   if (!appState.corpusText || !CHAMPS_PREPARATION_CORPUS.has(nom)) return;
   if (cible?.closest?.("#chdConfigDialogContent")) {
     const note = chdConfigDialogContent?.querySelector("[data-preparation-corpus-dialog-summary]");
-    if (note) note.textContent = "Paramètres de préparation modifiés : les effectifs seront recalculés après validation.";
+    if (note) note.textContent = "Paramètres de préparation modifiés : les effectifs seront recalculés lors de la prochaine CHD.";
     return;
+  }
+  // Certains composants émettent change sans modifier la configuration ;
+  // cela ne doit pas rendre obligatoire une nouvelle importation.
+  if (etatPreparationCorpus.statut === "pret" && etatPreparationCorpus.synthese) {
+    try {
+      const signatureCourante = signaturePreparationLocale(buildJobConfig("chd"));
+      if (signatureCourante === etatPreparationCorpus.signaturePrete) return;
+    } catch (error) {
+      // Une configuration temporairement incomplète doit être réévaluée.
+    }
   }
   invaliderImportationCorpus();
 });
@@ -18532,12 +18555,21 @@ async function startAnalysis(analysisKind = "chd") {
       log(`[error] Vérifiez les paramètres d'importation : ${erreur.message}`);
       return;
     }
-    if (etatPreparationCorpus.statut !== "pret" || !etatPreparationCorpus.synthese ||
-        etatPreparationCorpus.signaturePrete !== actuelle) {
+    if (!etatPreparationCorpus.corpusDejaImporte) {
       activateTopTab("corpus");
       afficherSynthesePreparationCorpus();
-      log("[error] L'importation du corpus doit être validée avant le lancement de la CHD.");
+      log("[error] Validez une première fois l'importation du corpus avant la CHD.");
       return;
+    }
+    if (etatPreparationCorpus.statut === "calcul") {
+      activateTopTab("corpus");
+      log("[info] Une préparation du corpus est déjà en cours. Elle doit se terminer avant la CHD.");
+      return;
+    }
+    if (etatPreparationCorpus.signaturePrete !== actuelle) {
+      // Ne pas transmettre d'ancien cache : le backend sait reconstruire
+      // automatiquement la matrice avec les paramètres courants.
+      log("[info] Nouvelle CHD sur le corpus conservé : matrice lexicale recalculée automatiquement.");
     }
   }
 
@@ -18953,6 +18985,30 @@ async function startAnalysis(analysisKind = "chd") {
     setSidebarTicketStatus("Application active sur cette session", "active");
     setSidebarRuntimeStatus("Analyse terminée. Vous pouvez libérer l'accès ou lancer une nouvelle analyse.", "success");
     const summary = payload.summary || {};
+    // Si la CHD simple a reconstruit sa matrice, actualiser la synthèse
+    // du corpus pour éviter de redemander une préparation déjà réalisée.
+    // Ne pas utiliser les effectifs RST ni les grilles d'optimisation,
+    // qui ne représentent pas nécessairement les statistiques importées.
+    if (analysisKind === "chd" && config.iramuteq_classif_mode === "simple" &&
+        config.iramuteq_classes_mode === "manuel" &&
+        appState.corpusText === corpusText &&
+        summary && typeof summary === "object" &&
+        Number.isFinite(Number(summary.n_segments)) &&
+        Number.isFinite(Number(summary.n_formes_actives))) {
+      const signatureActuelle = signaturePreparationLocale(config);
+      if (signatureActuelle === signaturePreparationLocale(buildJobConfig("chd"))) {
+        const cacheToujoursValide = etatPreparationCorpus.signaturePrete === signatureActuelle;
+        etatPreparationCorpus.signature = signatureActuelle;
+        etatPreparationCorpus.signaturePrete = signatureActuelle;
+        etatPreparationCorpus.synthese = summary;
+        etatPreparationCorpus.configurationValidee = normaliserConfigurationImportCorpus(config);
+        etatPreparationCorpus.configurationEnCours = null;
+        etatPreparationCorpus.statut = "pret";
+        etatPreparationCorpus.corpusDejaImporte = true;
+        if (!cacheToujoursValide) etatPreparationCorpus.cacheId = "";
+        afficherSynthesePreparationCorpus();
+      }
+    }
     log(
       isSimiMode
         ? `[info] Analyse de similitudes terminée : fichiers=${virtualFiles.length}.`
