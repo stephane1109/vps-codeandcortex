@@ -1822,6 +1822,7 @@ progress {
 #afcTermsPlot,
 #afcSupplementaryPlot,
 #afcExtremesPlot,
+#afcIllustrativePlot,
 #afcVarsPlot {
   --afc-plot-base-width: 1120px;
   overflow: auto;
@@ -1836,6 +1837,7 @@ progress {
 #afcTermsPlot .result-image,
 #afcSupplementaryPlot .result-image,
 #afcExtremesPlot .result-image,
+#afcIllustrativePlot .result-image,
 #afcVarsPlot .result-image {
   width: min(100%, var(--afc-plot-base-width));
   max-width: none;
@@ -1846,10 +1848,11 @@ progress {
   cursor: zoom-in;
 }
 
-/* Les graphiques des classes et des termes extrêmes ont la même géométrie. */
+/* Les graphiques des classes, des termes extrêmes et des variables illustratives ont la même géométrie. */
 /* Cette règle harmonise également les anciennes images déjà exportées. */
 #afcClassesPlot .result-image,
-#afcExtremesPlot .result-image {
+#afcExtremesPlot .result-image,
+#afcIllustrativePlot .result-image {
   aspect-ratio: 9 / 7;
   object-fit: contain;
 }
@@ -1858,6 +1861,7 @@ progress {
 #afcTermsPlot .result-image.is-afc-zoomed,
 #afcSupplementaryPlot .result-image.is-afc-zoomed,
 #afcExtremesPlot .result-image.is-afc-zoomed,
+#afcIllustrativePlot .result-image.is-afc-zoomed,
 #afcVarsPlot .result-image.is-afc-zoomed {
   max-height: none;
 }
@@ -4408,6 +4412,7 @@ code {
   #afcTermsPlot .result-image,
   #afcSupplementaryPlot .result-image,
   #afcExtremesPlot .result-image,
+  #afcIllustrativePlot .result-image,
   #afcVarsPlot .result-image {
     max-height: none;
   }
