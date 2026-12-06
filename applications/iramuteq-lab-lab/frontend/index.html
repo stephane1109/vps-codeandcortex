@@ -487,18 +487,18 @@
           <section class="panel" data-panel="resultats_chd" hidden>
             <div class="page-heading">
               <div>
-                <p class="section-kicker">CHD</p>
+                <div class="chd-main-heading"><span class="chd-main-label">CHD</span><span class="chd-main-caption">Onglet principal</span></div>
                 <h2>Résultats CHD</h2>
               </div>
               <button id="openChronologyDialogBtn" class="primary-button" type="button">Analyse chronologique</button>
             </div>
 
-            <nav class="sub-nav" aria-label="Sous-navigation CHD">
+            <nav class="sub-nav chd-sub-nav" aria-label="Sous-navigation CHD">
               <button class="sub-nav-link is-active" data-subtab-target="dendrogramme" type="button">Dendrogramme</button>
-              <button class="sub-nav-link" data-subtab-target="discrimination_simple" type="button">CHD distance optimisée</button>
               <button class="sub-nav-link" data-subtab-target="stats_chd" type="button">Stats CHD</button>
               <button class="sub-nav-link" data-subtab-target="concordancier" type="button">Concordancier</button>
               <button class="sub-nav-link" data-subtab-target="nuage_de_mots" type="button">Nuage de mots</button>
+              <button class="sub-nav-link" data-subtab-target="discrimination_simple" type="button">CHD distance optimisée</button>
             </nav>
 
             <section class="subpanel is-active" data-subpanel="dendrogramme">
