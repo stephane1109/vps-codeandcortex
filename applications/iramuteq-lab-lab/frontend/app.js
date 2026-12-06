@@ -15785,7 +15785,7 @@ function resetChdConfigDialogScroll() {
   if (dialogCard) dialogCard.scrollTop = 0;
 }
 
-function openChdConfigDialog() {
+function openChdConfigDialog(modeInitial = "manuel") {
   if (!chdConfigDialog || !chdConfigDialogContent) {
     log("[error] Boîte de dialogue CHD introuvable dans l'interface.");
     return;
@@ -15808,6 +15808,11 @@ function openChdConfigDialog() {
     // La segmentation, le dictionnaire et le nettoyage sont réglés uniquement
     // dans l'onglet « Importer le corpus ». La CHD conserve ses propres options.
     populateConfigDialog(chdConfigDialogContent, chdConfigSourceCards, "__dialog");
+    // Le bouton d’origine définit le mode initial, sans modifier les réglages enregistrés.
+    const selecteurMode = findClassesModeControl(chdConfigDialogContent, "classesMode");
+    if (selecteurMode instanceof HTMLSelectElement) {
+      selecteurMode.value = modeInitial === "discrimination_simple" ? "discrimination_simple" : "manuel";
+    }
     renderAfcStarredVariablesPickers(chdConfigDialogContent);
     renderClassesModeCards(chdConfigDialogContent);
     renderClassificationModeCards(chdConfigDialogContent);
@@ -17136,9 +17141,15 @@ topNavLinks.forEach((link) => {
   });
 });
 
+function determinerModeInitialChd(button) {
+  return button.closest('[data-subpanel="discrimination_simple"]')
+    ? "discrimination_simple"
+    : "manuel";
+}
+
 document.querySelectorAll("[data-open-chd-dialog]").forEach((button) => {
   button.addEventListener("click", () => {
-    openChdConfigDialog();
+    openChdConfigDialog(determinerModeInitialChd(button));
   });
 });
 
