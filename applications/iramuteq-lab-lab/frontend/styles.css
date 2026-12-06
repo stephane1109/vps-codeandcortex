@@ -1871,6 +1871,27 @@ progress {
   margin: 0 auto;
 }
 
+/* Dendrogramme lexical uniquement : affichage fixe de 1000 × 1000 px.
+   La taille de l'export PNG reste indépendante de cet affichage.
+   Les fenêtres étroites peuvent parcourir le carré sans le réduire. */
+#chdProfilsIramuteq {
+  overflow-x: auto;
+  overflow-y: hidden;
+}
+
+#chdProfilsIramuteq .result-image {
+  box-sizing: border-box;
+  width: 1000px;
+  height: 1000px;
+  min-width: 1000px;
+  max-width: 1000px;
+  min-height: 1000px;
+  max-height: 1000px;
+  object-fit: contain;
+  margin: 0 auto;
+  cursor: zoom-in;
+}
+
 #discriminationSimpleTable {
   min-width: 0;
 }
