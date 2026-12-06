@@ -109,13 +109,13 @@ test("Importation : la réussite et le cache terminent réellement la progressio
 });
 
 test("Importation : les sept résultats conservent leurs chiffres rouges", () => {
-  assert.match(css, /#preparationCorpusCard \.summary-grid \.summary-value\s*\{\s*color: #9f1d20;/);
+  assert.match(css, /#analysisSummary \.summary-grid--corpus-chd \.summary-value,\s*#preparationCorpusCard \.summary-grid \.summary-value\s*\{\s*color: #9f1d20;/);
   assert.match(script, /nombre\.className = "summary-value"/);
 });
 
 test("Importation : sept bulles compactes et centrées comme dans la CHD", () => {
   const section = css.slice(
-    css.indexOf("/* L'importation et la CHD partagent"),
+    css.indexOf("/* Les sept cartes du corpus importé"),
     css.indexOf("/* Espacement vertical explicite des étapes")
   );
   assert.match(section, /#preparationCorpusCard \.summary-grid/);
@@ -128,8 +128,8 @@ test("Importation : sept bulles compactes et centrées comme dans la CHD", () =>
   assert.match(section, /min-height: 92px;/);
   assert.match(section, /animation: chd-damier-sequence-huit 12s ease-in-out infinite;/);
   assert.match(section, /animation-name: chd-damier-sequence-sept;/);
-  assert.match(section, /animation-duration: 10\\.5s;/);
-  assert.match(section, /animation-delay: -10\\.5s;/);
+  assert.match(section, /animation-duration: 10\.5s;/);
+  assert.match(section, /animation-delay: -10\.5s;/);
   assert.match(section, /@media \(prefers-reduced-motion: reduce\)/);
   assert.match(section, /animation: none;/);
   assert.match(script, /const statistiques = \[/);
@@ -306,7 +306,7 @@ test("CHD : les sept statistiques de l'importation et le nombre de classes sont 
 });
 
 test("Synthèse CHD : damier séquentiel compact et mouvement réduit", () => {
-  const debutSection = css.indexOf("/* L'importation et la CHD partagent");
+  const debutSection = css.indexOf("/* Les sept cartes du corpus importé");
   const finSection = css.indexOf("/* Espacement vertical explicite des étapes", debutSection);
   assert.ok(debutSection >= 0 && finSection > debutSection);
   const section = css.slice(debutSection, finSection);
@@ -346,7 +346,7 @@ test("CHD : un même corpus permet plusieurs analyses sans nouvel import", () =>
 
 test("Corpus importé et CHD : mêmes dimensions, séquence et centrage", () => {
   const section = css.slice(
-    css.indexOf("/* L'importation et la CHD partagent"),
+    css.indexOf("/* Les sept cartes du corpus importé"),
     css.indexOf("/* Espacement vertical explicite des étapes")
   );
   assert.match(section, /#analysisSummary \.summary-grid--corpus-chd,\s*#preparationCorpusCard \.summary-grid/);
@@ -357,8 +357,8 @@ test("Corpus importé et CHD : mêmes dimensions, séquence et centrage", () => 
   assert.match(section, /#preparationCorpusCard \.summary-card \{\s*flex: 0 0 calc\(\(100% - 1\.8rem\) \/ 4\);/);
   assert.match(section, /animation: chd-damier-sequence-huit 12s ease-in-out infinite;/);
   assert.match(section, /animation-name: chd-damier-sequence-sept;/);
-  assert.match(section, /animation-duration: 10\\.5s;/);
-  assert.match(section, /animation-delay: -10\\.5s;/);
+  assert.match(section, /animation-duration: 10\.5s;/);
+  assert.match(section, /animation-delay: -10\.5s;/);
   assert.match(section, /@media \(prefers-reduced-motion: reduce\)/);
   assert.match(section, /animation: none;/);
 });
