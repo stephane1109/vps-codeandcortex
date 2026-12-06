@@ -106,19 +106,31 @@ test("Importation : la réussite et le cache terminent réellement la progressio
   assert.match(script, /afficherDialogueTraitementImport\("masque", ""\)/);
 });
 
-test("Importation : les trois résultats statistiques sont affichés en rouge", () => {
-  assert.match(css, /#preparationCorpusCard \.summary-value\s*\{\s*color:\s*#9f1d20;/);
+test("Importation : les sept résultats conservent leurs chiffres rouges", () => {
+  assert.match(css, /#preparationCorpusCard \.summary-grid \.summary-value\s*\{\s*color: #9f1d20;/);
   assert.match(script, /nombre\.className = "summary-value"/);
 });
 
-test("Importation : sept bulles conservant les quatre colonnes existantes", () => {
-  assert.match(css, /#preparationCorpusCard \.summary-grid\s*\{\s*grid-template-columns: repeat\(4, minmax\(0, 1fr\)\);/);
-  assert.match(css, /#preparationCorpusCard \.summary-card\s*\{\s*aspect-ratio: 1 \/ 1;/);
-  assert.match(css, /flex-direction: column;/);
-  assert.match(css, /#preparationCorpusCard \.summary-value\s*\{\s*color: #9f1d20;/);
+test("Importation : sept bulles compactes et centrées comme dans la CHD", () => {
+  const section = css.slice(
+    css.indexOf("/* L'importation et la CHD partagent"),
+    css.indexOf("/* Espacement vertical explicite des étapes")
+  );
+  assert.match(section, /#preparationCorpusCard \.summary-grid/);
+  assert.match(section, /#preparationCorpusCard \.summary-card/);
+  assert.match(section, /width: min\(100%, 680px\);/);
+  assert.match(section, /margin-inline: auto;/);
+  assert.match(section, /justify-content: center;/);
+  assert.match(section, /flex-wrap: wrap;/);
+  assert.match(section, /flex: 0 0 calc\(\(100% - 1\.8rem\) \/ 4\);/);
+  assert.match(section, /min-height: 92px;/);
+  assert.match(section, /animation: chd-damier-pulsation 5s ease-in-out infinite;/);
+  assert.match(section, /animation-delay: -2\.5s;/);
+  assert.match(section, /@media \(prefers-reduced-motion: reduce\)/);
+  assert.match(section, /animation: none;/);
+  assert.match(script, /const statistiques = \[/);
   const bloc = script.slice(script.indexOf("const statistiques = ["), script.indexOf("statistiques.forEach"));
   assert.equal((bloc.match(/\["Nombre /g) || []).length, 7);
-  assert.match(script, /grille\.appendChild\(carte\);/);
 });
 
 test("Importation : récapitulatif discret des paramètres réellement validés", () => {
