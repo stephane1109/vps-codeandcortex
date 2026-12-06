@@ -45,6 +45,8 @@ test("Importation : un fichier ou un paramètre modifié exige validation", () =
   assert.match(script, /etatPreparationCorpus\.statut = "a_valider"/);
   assert.match(script, /invaliderImportationCorpus\(\);\n  log\(`\[info\] Corpus sélectionné/);
   assert.match(script, /if \(analysisKind === "chd"\) \{\n    let actuelle;/);
+  assert.match(script, /if \(!etatPreparationCorpus\.corpusDejaImporte\) \{/);
+  assert.match(script, /Nouvelle CHD sur le corpus conservé/);
 });
 
 test("Importation : les paramètres de classification double restent autonomes", () => {
@@ -317,4 +319,24 @@ test("Synthèse CHD : damier coloré compact et mouvement réduit", () => {
   assert.match(section, /animation: none;/);
   assert.match(section, /grid-template-columns: repeat\(2, minmax\(0, 1fr\)\);/);
   assert.match(section, /grid-template-columns: minmax\(0, 240px\);/);
+});
+
+test("CHD : un même corpus permet plusieurs analyses sans nouvel import", () => {
+  const etat = script.slice(script.indexOf("const etatPreparationCorpus ="), script.indexOf("function normaliserConfigurationImportCorpus"));
+  const validation = script.slice(script.indexOf("function terminerPreparationCorpus("), script.indexOf("async function lancerPreparationCorpus("));
+  const nouveauCorpus = script.slice(script.indexOf("function reinitialiserPreparationCorpus()"), script.indexOf("function invaliderImportationCorpus()"));
+  const modification = script.slice(script.indexOf("function invaliderImportationCorpus()"), script.indexOf("function programmerPreparationCorpus("));
+  const dialogue = script.slice(script.indexOf("function openChdConfigDialog()"), script.indexOf("function closeChdConfigDialog()"));
+  const lancement = script.slice(script.indexOf('async function startAnalysis(analysisKind = "chd")'), script.indexOf("initializeEnglishTranslation();"));
+  assert.match(etat, /corpusDejaImporte: false/);
+  assert.match(validation, /etatPreparationCorpus\.corpusDejaImporte = true;/);
+  assert.match(nouveauCorpus, /etatPreparationCorpus\.corpusDejaImporte = false;/);
+  assert.doesNotMatch(modification, /etatPreparationCorpus\.corpusDejaImporte = false;/);
+  assert.match(dialogue, /etatPreparationCorpus\.corpusDejaImporte/);
+  assert.doesNotMatch(dialogue, /const importationValidee = Boolean\(appState\.corpusText\) &&\s*etatPreparationCorpus\.statut === "pret"/);
+  assert.match(lancement, /if \(!etatPreparationCorpus\.corpusDejaImporte\) \{/);
+  assert.match(lancement, /if \(etatPreparationCorpus\.signaturePrete !== actuelle\) \{/);
+  assert.match(lancement, /config\.preparation_cache_id = etatPreparationCorpus\.cacheId;/);
+  assert.match(lancement, /etatPreparationCorpus\.synthese = summary;/);
+  assert.match(lancement, /etatPreparationCorpus\.corpusDejaImporte = true;/);
 });
