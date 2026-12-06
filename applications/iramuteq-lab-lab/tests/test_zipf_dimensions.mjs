@@ -34,3 +34,24 @@ test("Zipf : taille CSS fixe, sans réduction sur les petits écrans", () => {
   assert.ok(css.includes("overflow-x: auto;"));
   assert.ok(!regles.includes("width: min("));
 });
+
+test("Dendrogramme lexical IRaMuTeQ : affichage fixe de 1000 × 1000 pixels", () => {
+  assert.match(html, /id="chdProfilsIramuteq"/);
+  const debutCss = css.indexOf("#chdProfilsIramuteq .result-image {");
+  const finCss = css.indexOf("}", debutCss);
+  assert.ok(debutCss >= 0 && finCss > debutCss);
+  const regles = css.slice(debutCss, finCss);
+  for (const propriete of ["width", "height", "min-width", "max-width", "min-height", "max-height"]) {
+    assert.ok(regles.includes(`${propriete}: 1000px;`), `Dimension manquante : ${propriete}`);
+  }
+  assert.match(regles, /object-fit: contain;/);
+  assert.doesNotMatch(regles, /width: min\(/);
+  const debutConteneur = css.indexOf("#chdProfilsIramuteq {");
+  const finConteneur = css.indexOf("}", debutConteneur);
+  assert.ok(debutConteneur >= 0 && finConteneur > debutConteneur);
+  assert.match(css.slice(debutConteneur, finConteneur), /overflow-x: auto;/);
+  assert.match(script, /function afficherDendrogrammeProfilsIramuteq\(\)/);
+  assert.match(script, /"dendrogramme_chd_profils\.png"/);
+  // Ne pas confondre le dendrogramme lexical avec le dendrogramme principal.
+  assert.match(css, /#chdDendrogramme \.result-image \{\s*width: min\(100%, var\(--dendrogram-display-width, 1200px\)\);/);
+});
