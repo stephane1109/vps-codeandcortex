@@ -4512,52 +4512,17 @@ code {
   overflow-wrap: anywhere;
   margin: 0 0 0.6rem;
 }
-/* Quatre indicateurs dans quatre carrés distincts. */
+/* L'importation et la CHD partagent les mêmes petites cartes animées.
+   La dernière rangée de sept cartes d'importation reste centrée. */
+#analysisSummary .summary-grid--corpus-chd,
 #preparationCorpusCard .summary-grid {
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  width: min(100%, 850px);
-}
-#preparationCorpusCard .summary-card {
-  aspect-ratio: 1 / 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 1rem;
-  text-align: center;
-}
-#preparationCorpusCard .summary-label {
-  margin: 0;
-  font-weight: 600;
-}
-#preparationCorpusCard .summary-value {
-  color: #9f1d20;
-  font-size: clamp(1.45rem, 2.4vw, 2rem);
-  font-weight: 700;
-}
-@media (max-width: 700px) {
-  #preparationCorpusCard .summary-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    max-width: 500px;
-  }
-}
-@media (max-width: 390px) {
-  #preparationCorpusCard .summary-grid {
-    grid-template-columns: minmax(0, 240px);
-  }
-}
-
-
-/* La synthèse CHD conserve huit indicateurs en deux rangées de
-   quatre cartes compactes. Le damier anime uniquement leurs fonds et bordures. */
-#analysisSummary .summary-grid--corpus-chd {
   grid-template-columns: repeat(4, minmax(0, 1fr));
   width: min(100%, 680px);
   margin-inline: auto;
   gap: 0.6rem;
 }
-#analysisSummary .summary-grid--corpus-chd .summary-card {
+#analysisSummary .summary-grid--corpus-chd .summary-card,
+#preparationCorpusCard .summary-grid .summary-card {
   --couleur-damier: #f8e0e5;
   --bordure-damier: #e6b9c3;
   min-width: 0;
@@ -4576,33 +4541,46 @@ code {
 }
 /* Teintes croisées d'une rangée à l'autre, comme dans le damier validé. */
 #analysisSummary .summary-grid--corpus-chd .summary-card:nth-child(8n + 1),
-#analysisSummary .summary-grid--corpus-chd .summary-card:nth-child(8n + 8) {
+#preparationCorpusCard .summary-grid .summary-card:nth-child(8n + 1),
+#analysisSummary .summary-grid--corpus-chd .summary-card:nth-child(8n + 8),
+#preparationCorpusCard .summary-grid .summary-card:nth-child(8n + 8) {
   --couleur-damier: #f8e0e5;
   --bordure-damier: #e6b9c3;
 }
 #analysisSummary .summary-grid--corpus-chd .summary-card:nth-child(8n + 2),
-#analysisSummary .summary-grid--corpus-chd .summary-card:nth-child(8n + 7) {
+#preparationCorpusCard .summary-grid .summary-card:nth-child(8n + 2),
+#analysisSummary .summary-grid--corpus-chd .summary-card:nth-child(8n + 7),
+#preparationCorpusCard .summary-grid .summary-card:nth-child(8n + 7) {
   --couleur-damier: #e5e9fb;
   --bordure-damier: #b9c7eb;
 }
 #analysisSummary .summary-grid--corpus-chd .summary-card:nth-child(8n + 3),
-#analysisSummary .summary-grid--corpus-chd .summary-card:nth-child(8n + 6) {
+#preparationCorpusCard .summary-grid .summary-card:nth-child(8n + 3),
+#analysisSummary .summary-grid--corpus-chd .summary-card:nth-child(8n + 6),
+#preparationCorpusCard .summary-grid .summary-card:nth-child(8n + 6) {
   --couleur-damier: #dff1e9;
   --bordure-damier: #a9d8c5;
 }
 #analysisSummary .summary-grid--corpus-chd .summary-card:nth-child(8n + 4),
-#analysisSummary .summary-grid--corpus-chd .summary-card:nth-child(8n + 5) {
+#preparationCorpusCard .summary-grid .summary-card:nth-child(8n + 4),
+#analysisSummary .summary-grid--corpus-chd .summary-card:nth-child(8n + 5),
+#preparationCorpusCard .summary-grid .summary-card:nth-child(8n + 5) {
   --couleur-damier: #fff0d6;
   --bordure-damier: #ebcea1;
 }
 /* Alternance déphasée de 2,5 s ; les textes et chiffres restent immobiles. */
 #analysisSummary .summary-grid--corpus-chd .summary-card:nth-child(8n + 2),
+#preparationCorpusCard .summary-grid .summary-card:nth-child(8n + 2),
 #analysisSummary .summary-grid--corpus-chd .summary-card:nth-child(8n + 4),
+#preparationCorpusCard .summary-grid .summary-card:nth-child(8n + 4),
 #analysisSummary .summary-grid--corpus-chd .summary-card:nth-child(8n + 5),
-#analysisSummary .summary-grid--corpus-chd .summary-card:nth-child(8n + 7) {
+#preparationCorpusCard .summary-grid .summary-card:nth-child(8n + 5),
+#analysisSummary .summary-grid--corpus-chd .summary-card:nth-child(8n + 7),
+#preparationCorpusCard .summary-grid .summary-card:nth-child(8n + 7) {
   animation-delay: -2.5s;
 }
-#analysisSummary .summary-grid--corpus-chd .summary-label {
+#analysisSummary .summary-grid--corpus-chd .summary-label,
+#preparationCorpusCard .summary-grid .summary-label {
   margin: 0;
   min-height: 24px;
   display: flex;
@@ -4612,7 +4590,8 @@ code {
   line-height: 1.3;
   font-weight: 600;
 }
-#analysisSummary .summary-grid--corpus-chd .summary-value {
+#analysisSummary .summary-grid--corpus-chd .summary-value,
+#preparationCorpusCard .summary-grid .summary-value {
   color: #9f1d20;
   font-size: clamp(1.15rem, 2.1vw, 1.6rem);
   line-height: 1.1;
@@ -4630,28 +4609,52 @@ code {
   }
 }
 @media (max-width: 700px) {
-  #analysisSummary .summary-grid--corpus-chd {
+  #analysisSummary .summary-grid--corpus-chd,
+#preparationCorpusCard .summary-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     max-width: 500px;
   }
-  #analysisSummary .summary-grid--corpus-chd .summary-card {
+  #analysisSummary .summary-grid--corpus-chd .summary-card,
+#preparationCorpusCard .summary-grid .summary-card {
     min-height: 84px;
   }
 }
 @media (max-width: 390px) {
-  #analysisSummary .summary-grid--corpus-chd {
+  #analysisSummary .summary-grid--corpus-chd,
+#preparationCorpusCard .summary-grid {
     grid-template-columns: minmax(0, 240px);
   }
 }
 /* Respecter le choix de réduction du mouvement sans masquer les couleurs. */
 @media (prefers-reduced-motion: reduce) {
-  #analysisSummary .summary-grid--corpus-chd .summary-card {
+  #analysisSummary .summary-grid--corpus-chd .summary-card,
+#preparationCorpusCard .summary-grid .summary-card {
     animation: none;
     background-color: var(--couleur-damier);
     border-color: var(--bordure-damier);
   }
 }
 
+/* Le centrage des sept cartes est assuré avec flex, qui recentre la
+   seconde rangée incomplète sans étirer les cartes. */
+#preparationCorpusCard .summary-grid {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+#preparationCorpusCard .summary-card {
+  flex: 0 0 calc((100% - 1.8rem) / 4);
+}
+@media (max-width: 700px) {
+  #preparationCorpusCard .summary-card {
+    flex-basis: calc((100% - 0.6rem) / 2);
+  }
+}
+@media (max-width: 390px) {
+  #preparationCorpusCard .summary-card {
+    flex-basis: min(100%, 240px);
+  }
+}
 /* Espacement vertical explicite des étapes de sélection du corpus. */
 .corpus-import-file-card {
   display: grid;
