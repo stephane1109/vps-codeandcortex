@@ -1402,7 +1402,6 @@
     <p>Dans cet exemple, <strong>la troisième bipartition</strong> porterait sur le groupe de <strong>400 UCE</strong>, désormais le plus grand parmi les groupes provisoires encore divisibles. <strong>Ce groupe n’est donc pas divisé lors de la deuxième bipartition.</strong></p>
     <p>Pour atteindre <strong>10 branches terminales</strong>, il faut ainsi effectuer <strong>9 bipartitions successives</strong>, puisque chaque division ajoute une branche à l’arbre.</p>
     <p>Ensuite, <code>mincl</code> intervient pour déterminer quelles branches possèdent suffisamment de segments pour être conservées comme classes distinctes. Si des branches sont trop petites, elles peuvent être regroupées en remontant le dendrogramme. C’est pourquoi <strong>10 branches provisoires</strong> ne signifient pas nécessairement <strong>10 classes finales</strong>.</p>
-    <p class="phase1-demo__resume"><strong>À retenir :</strong> l’algorithme choisit d’abord <strong>quelle branche subdiviser</strong> selon son effectif, puis il utilise l’AFC et le χ² pour déterminer <strong>comment la diviser en deux</strong>.</p>
    </div>
 
    <p><strong>Conseil méthodologique : corpus de commentaires courts.</strong> Avec des segments de texte très courts, comme les commentaires TikTok, il peut être intéressant de faire varier le paramètre &quot; Nombre de classes terminales de la phase 1 &quot; et de comparer des simulations avec <strong>10, 20 et 30</strong> branches terminales.</p>
