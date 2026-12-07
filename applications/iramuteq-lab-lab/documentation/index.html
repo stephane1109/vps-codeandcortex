@@ -1128,6 +1128,27 @@
 
 
 <p class="afc-transition">À ce stade, les cinq textes sont ordonnés et les quatre divisions B1 à B4 sont définies. <strong>L’étape 4 montre comment le χ² permet de choisir entre elles.</strong></p></div>
+<details class="afc-8952" id="exemple-calcul-bipartition">
+<summary class="zoom-heading"><span class="zoom-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><circle cx="10.5" cy="10.5" r="5.5" stroke="currentColor" stroke-width="2"/><path d="M15 15L20 20" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><path d="M10.5 8V13" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M8 10.5H13" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></span><span>Zoom : 8 952 segments — pourquoi l’AFC réduit-elle le nombre de bipartitions à examiner ?</span></summary>
+<p>Après nettoyage, un corpus est composé de <strong>8 952 segments de texte</strong>. Sans ordonnancement préalable, une recherche exhaustive devrait envisager toutes les répartitions de ces segments en deux groupes non vides (Les groupes A/B et B/A représentent la même bipartition : ils ne sont donc pas comptés deux fois).</p>
+<div aria-label="Nombre de bipartitions : deux puissance n moins un, moins un" class="afc-8952-formule">N = 2<sup>n − 1</sup> − 1</div>
+<p>Avec <strong>n = 8 952</strong> : <strong>N = 2<sup>8 951</sup> − 1 ≈ 3,307 × 10<sup>2 694</sup></strong>, soit un nombre de <strong>2 695 chiffres</strong>.</p>
+<div class="afc-8952-tableau">
+<table>
+<thead><tr><th>Segments</th><th>Bipartitions théoriques sans ordonnancement</th><th>Séparations pour un ordre fixe</th></tr></thead>
+<tbody>
+<tr><td>5</td><td>15</td><td>4</td></tr>
+<tr><td>10</td><td>511</td><td>9</td></tr>
+<tr><td>20</td><td>524 287</td><td>19</td></tr>
+<tr><td>100</td><td>≈ 6,338 × 10<sup>29</sup></td><td>99</td></tr>
+<tr><td>1 000</td><td>≈ 5,36 × 10<sup>300</sup></td><td>999</td></tr>
+<tr><td>8 952</td><td>≈ 3,307 × 10<sup>2 694</sup></td><td>8 951</td></tr>
+</tbody>
+</table>
+</div>
+<p><strong>Le rôle de l’AFC.</strong> Elle ordonne les UCE sur le premier axe factoriel selon leurs profils lexicaux. Le moteur peut alors rechercher une séparation entre deux groupes contigus dans cet ordre, plutôt que d’énumérer toutes les répartitions possibles.</p>
+</details>
+
 <details class="afc-mille-exemple" id="afc-mille-exemple">
  <summary class="zoom-heading" id="afc-mille-titre"><span class="zoom-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><circle cx="10.5" cy="10.5" r="5.5" stroke="currentColor" stroke-width="2"/><path d="M15 15L20 20" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><path d="M10.5 8V13" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M8 10.5H13" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></span><span>Exemple : pourquoi l’AFC accélère-t-elle la CHD avec 1 000 segments ?</span></summary>
  <p>Supposons que le corpus contienne <strong>1 000 UCE analysables</strong> dans la matrice lexicale. L’AFC ne conserve pas cinq UCE et ne crée pas cinq groupes : <strong>les 1 000 UCE reçoivent chacune une coordonnée sur le premier axe factoriel</strong>. Les cinq textes utilisés plus haut ne constituent qu’un exemple simplifié.</p>
@@ -1147,27 +1168,6 @@
  <p><strong>Où intervient le χ² ?</strong> Pour chacune des 999 coupures initiales, la CHD regroupe les présences lexicales des deux côtés et calcule le χ² du tableau <strong>2 groupes × formes</strong>. Elle sélectionne la coupure de χ² maximal, puis peut essayer des réaffectations d’UCE pour améliorer cette valeur.</p>
  <p class="afc-mille-exemple__synthese"><strong>Pourquoi est-ce plus rapide ?</strong> Le calcul de l’AFC a un coût, mais il réduit une recherche théorique portant sur environ 5,36 × 10<sup>300</sup> partitions à l’examen de 999 coupures ordonnées pour la première bipartition. C’est une <strong>méthode de recherche approchée</strong> : le meilleur χ² parmi ces coupures n’est pas garanti d’être le meilleur parmi toutes les bipartitions théoriques.</p>
  <p class="afc-mille-exemple__renvoi">Après la première bipartition, une nouvelle AFC sera calculée sur la branche qui doit être divisée. Voir l’étape 5.</p>
-</details>
-
-<details class="afc-8952" id="exemple-calcul-bipartition">
-<summary class="zoom-heading"><span class="zoom-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><circle cx="10.5" cy="10.5" r="5.5" stroke="currentColor" stroke-width="2"/><path d="M15 15L20 20" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><path d="M10.5 8V13" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M8 10.5H13" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></span><span>Exemple : 8 952 segments — pourquoi l’AFC réduit-elle le nombre de bipartitions à examiner ?</span></summary>
-<p>Après nettoyage, un corpus est composé de <strong>8 952 segments de texte</strong>. Sans ordonnancement préalable, une recherche exhaustive devrait envisager toutes les répartitions de ces segments en deux groupes non vides (Les groupes A/B et B/A représentent la même bipartition : ils ne sont donc pas comptés deux fois).</p>
-<div aria-label="Nombre de bipartitions : deux puissance n moins un, moins un" class="afc-8952-formule">N = 2<sup>n − 1</sup> − 1</div>
-<p>Avec <strong>n = 8 952</strong> : <strong>N = 2<sup>8 951</sup> − 1 ≈ 3,307 × 10<sup>2 694</sup></strong>, soit un nombre de <strong>2 695 chiffres</strong>.</p>
-<div class="afc-8952-tableau">
-<table>
-<thead><tr><th>Segments</th><th>Bipartitions théoriques sans ordonnancement</th><th>Séparations pour un ordre fixe</th></tr></thead>
-<tbody>
-<tr><td>5</td><td>15</td><td>4</td></tr>
-<tr><td>10</td><td>511</td><td>9</td></tr>
-<tr><td>20</td><td>524 287</td><td>19</td></tr>
-<tr><td>100</td><td>≈ 6,338 × 10<sup>29</sup></td><td>99</td></tr>
-<tr><td>1 000</td><td>≈ 5,36 × 10<sup>300</sup></td><td>999</td></tr>
-<tr><td>8 952</td><td>≈ 3,307 × 10<sup>2 694</sup></td><td>8 951</td></tr>
-</tbody>
-</table>
-</div>
-<p><strong>Le rôle de l’AFC.</strong> Elle ordonne les UCE sur le premier axe factoriel selon leurs profils lexicaux. Le moteur peut alors rechercher une séparation entre deux groupes contigus dans cet ordre, plutôt que d’énumérer toutes les répartitions possibles.</p>
 </details>
 
 <details class="afc-simulateur" id="simulateur-divisions-afc" aria-labelledby="afc-simulateur-titre">
