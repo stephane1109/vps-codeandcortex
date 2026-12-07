@@ -907,6 +907,16 @@
 .chd-video-dialogue__cadre{background:#f8fafc}
 @media (max-width:680px){.chd-video-dialogue__apercu{min-height:240px;padding:16px 10px}.chd-video-dialogue__nom{font-size:16px}}
 
+
+/* Lecteur YouTube placé directement dans la bulle Zoom de l'étape 3. */
+.chd-video-dialogue__cadre{position:relative;background:#0b0b0b;min-height:180px}
+.chd-video-dialogue__cadre iframe{width:100%;height:100%;display:block;border:0}
+.chd-video-dialogue__local{display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;gap:12px;padding:24px;color:#243749;background:#f8fafc;min-height:250px;height:100%}
+.chd-video-dialogue__local[hidden],.chd-video-dialogue__cadre iframe[hidden]{display:none!important}
+.chd-video-dialogue__local p{margin:0;max-width:620px;line-height:1.55}
+.chd-video-dialogue__pied a{white-space:nowrap}
+@media (max-width:700px){.chd-video-dialogue__local{padding:18px 12px}.chd-video-dialogue__cadre{min-height:210px}}
+
 </style>
 </head>
 <body><main>
@@ -2503,18 +2513,22 @@ recalculer();document.querySelector('[data-preset="sur"]').setAttribute('aria-pr
 </script>
 
 
-<!-- Vidéo de Julien Barnier (Tuto Mate-SHS) : intégration liée à la présentation déjà citée sur Code & Cortex. -->
+<!-- Vidéo de Julien Barnier (Tuto Mate-SHS) : lecteur YouTube intégré directement dans la bulle Zoom. -->
 <dialog id="chd-video-barnier-dialogue" class="chd-video-dialogue" aria-labelledby="chd-video-barnier-titre">
  <div class="chd-video-dialogue__haut">
   <h4 id="chd-video-barnier-titre" class="chd-video-dialogue__titre">Julien Barnier — Classification descendante hiérarchique avec rainette (Tuto Mate-SHS)</h4>
   <button type="button" class="chd-video-dialogue__fermer" id="chd-video-barnier-fermer" aria-label="Fermer la vidéo" title="Fermer">×</button>
  </div>
  <div class="chd-video-dialogue__cadre" id="chd-video-barnier-cadre">
-  <iframe id="chd-video-barnier-lecteur" title="Page vidéo de Julien Barnier" src="about:blank" data-page-src="video-julien-barnier.html" loading="eager"></iframe>
+  <iframe id="chd-video-barnier-lecteur" title="Vidéo YouTube de Julien Barnier : la méthode Reinert et rainette" src="about:blank" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>
+  <div class="chd-video-dialogue__local" id="chd-video-barnier-local" hidden>
+   <p><strong>La lecture intégrée de YouTube nécessite une page ouverte en HTTP(S).</strong></p>
+   <p>Pour voir la vidéo ici, dans cette bulle, ouvrez le tutoriel avec le fichier <code>lancer_tutoriel.command</code> (Mac) ou exécutez <code>python3 lancer_tutoriel.py</code>. Le lecteur pourra alors se charger directement dans cette fenêtre.</p>
+  </div>
  </div>
  <div class="chd-video-dialogue__pied">
-  <p class="chd-video-dialogue__aide">La vidéo s’ouvre dans une page locale au tutoriel. Si le lecteur YouTube est bloqué, utilisez son lien direct.</p>
-  <a class="chd-video-dialogue__lien" href="https://www.youtube.com/watch?v=T9r8T5WZYHY" target="_blank" rel="noopener noreferrer">Voir la vidéo sur YouTube</a>
+  <p class="chd-video-dialogue__aide">Vidéo de Julien Barnier (Tuto Mate-SHS) : lecture directement dans cette fenêtre, sans page intermédiaire.</p>
+  <a class="chd-video-dialogue__lien" href="https://www.youtube.com/watch?v=T9r8T5WZYHY" target="_blank" rel="noopener noreferrer">Source YouTube</a>
  </div>
 </dialog>
 <script>
@@ -2524,21 +2538,34 @@ recalculer();document.querySelector('[data-preset="sur"]').setAttribute('aria-pr
   const dialogue = document.getElementById('chd-video-barnier-dialogue');
   const fermer = document.getElementById('chd-video-barnier-fermer');
   const lecteur = document.getElementById('chd-video-barnier-lecteur');
-  if (!bouton || !dialogue || !fermer || !lecteur) return;
+  const avertissementLocal = document.getElementById('chd-video-barnier-local');
+  if (!bouton || !dialogue || !fermer || !lecteur || !avertissementLocal) return;
 
-  bouton.addEventListener('click', () => {
+  function ouvrirVideo() {
     if (dialogue.open) return;
     dialogue.showModal();
-    lecteur.src = lecteur.dataset.pageSrc;
-  });
+    const estHeberge = window.location.protocol === 'https:' || window.location.protocol === 'http:';
+    avertissementLocal.hidden = estHeberge;
+    lecteur.hidden = !estHeberge;
+    if (!estHeberge) return;
+    const parametres = new URLSearchParams({autoplay: '1', rel: '0', playsinline: '1'});
+    if (window.location.origin !== 'null') parametres.set('origin', window.location.origin);
+    lecteur.src = 'https://www.youtube.com/embed/T9r8T5WZYHY?' + parametres.toString();
+  }
+
+  bouton.addEventListener('click', ouvrirVideo);
   fermer.addEventListener('click', () => dialogue.close());
-  dialogue.addEventListener('click', (evenement) => {
-    const zone = dialogue.getBoundingClientRect();
-    if (evenement.target === dialogue &&
-      (evenement.clientX < zone.left || evenement.clientX > zone.right ||
-       evenement.clientY < zone.top || evenement.clientY > zone.bottom)) dialogue.close();
+  dialogue.addEventListener('close', () => {
+    lecteur.src = 'about:blank';
   });
-  dialogue.addEventListener('close', () => { lecteur.src = 'about:blank'; });
+  dialogue.addEventListener('click', (evenement) => {
+    const limites = dialogue.getBoundingClientRect();
+    if (evenement.target === dialogue &&
+      (evenement.clientX < limites.left || evenement.clientX > limites.right ||
+       evenement.clientY < limites.top || evenement.clientY > limites.bottom)) {
+      dialogue.close();
+    }
+  });
 })();
 </script>
 
