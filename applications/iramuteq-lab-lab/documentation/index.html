@@ -873,50 +873,8 @@
 .phase3-entete-video{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
 .phase3-entete-video h3{margin:0}
 .phase3-entete-video .chd-dendro-icone{float:none;flex:none;margin:0}
-.chd-video-dialogue{padding:0;border:0;border-radius:14px;background:#fff;color:#243749;width:min(1040px,96vw);max-width:96vw;max-height:96vh;overflow:hidden;box-shadow:0 20px 70px rgba(0,0,0,.32)}
-.chd-video-dialogue::backdrop{background:rgba(15,23,42,.7)}
-.chd-video-dialogue__haut{padding:12px 16px;display:flex;align-items:center;justify-content:space-between;gap:12px;background:#f8fafc;border-bottom:1px solid #dfe7ed}
-.chd-video-dialogue__titre{font-weight:750;font-size:16px;line-height:1.35;margin:0;color:#243749}
-.chd-video-dialogue__fermer{flex:none;display:grid;place-items:center;cursor:pointer;width:34px;height:34px;font-size:24px;line-height:1;color:#243749;background:#fff;border:1px solid #cbd5df;border-radius:8px}
-.chd-video-dialogue__fermer:hover{background:#e8f1f8}
-.chd-video-dialogue__cadre{width:100%;aspect-ratio:16/9;background:#111;max-height:calc(96vh - 150px)}
-.chd-video-dialogue__cadre iframe{display:block;width:100%;height:100%;border:0}
-.chd-video-dialogue__cadre[hidden],.chd-video-dialogue__alternative[hidden]{display:none!important}
-.chd-video-dialogue__alternative{padding:24px 20px;background:#f8fafc;color:#243749;line-height:1.55}
-.chd-video-dialogue__alternative p{margin:0 0 15px}
-.chd-video-dialogue__pied{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 16px;background:#f8fafc;border-top:1px solid #dfe7ed;flex-wrap:wrap}
-.chd-video-dialogue__aide{font-size:13px;color:#526477;flex:1 1 270px;margin:0}
-.chd-video-dialogue__lien,.chd-video-dialogue__essayer{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:9px 13px;border:1px solid #87b3dc;border-radius:8px;background:#e8f4ff;color:#154f83;font-weight:700;font-size:13px;text-decoration:none;cursor:pointer}
-.chd-video-dialogue__lien:hover,.chd-video-dialogue__essayer:hover{background:#d6eafa;color:#104069}
-.chd-video-dialogue__essayer{margin:0 10px 0 0}
-@media (max-width:680px){.chd-video-dialogue__alternative{padding:16px}.chd-video-dialogue__pied{padding:11px 12px}}
-@media print{.chd-video-dialogue,.phase3-entete-video .chd-dendro-icone{display:none!important}}
-
-
-/* Affiche un panneau lisible plutôt qu'un lecteur noir lorsque la page n'a pas d'origine HTTPS. */
-.chd-video-dialogue__alternative{padding:18px;background:#f8fafc}
-.chd-video-dialogue__apercu{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:14px;min-height:290px;padding:24px 18px;border:1px solid #d5e0ea;border-radius:12px;background:linear-gradient(145deg,#e7f2fa,#fff);color:#243749}
-.chd-video-dialogue__symbole{display:grid;place-items:center;width:76px;height:76px;border-radius:50%;background:#c91e44;color:white;font-size:33px;padding-left:4px;box-shadow:0 6px 20px rgba(201,30,68,.23)}
-.chd-video-dialogue__nom{font-size:18px;font-weight:800;max-width:640px;margin:0!important;color:#213e56!important}
-.chd-video-dialogue__message{font-size:14px;max-width:660px;margin:0!important}
-.chd-video-dialogue__actions{display:flex;flex-wrap:wrap;justify-content:center;gap:12px;margin-top:8px}
-.chd-video-dialogue__actions .chd-video-dialogue__lien{background:#c91e44;border-color:#c91e44;color:white;font-size:14px;padding:12px 18px}
-.chd-video-dialogue__actions .chd-video-dialogue__lien:hover{background:#9e1735;color:white}
-.chd-video-dialogue__actions .chd-video-dialogue__essayer{background:white;border-color:#87b3dc;color:#154f83;font-size:14px;padding:12px 18px}
-.chd-video-dialogue__actions .chd-video-dialogue__essayer[hidden]{display:none!important}
-.chd-video-dialogue__cadre{background:#f8fafc}
-@media (max-width:680px){.chd-video-dialogue__apercu{min-height:240px;padding:16px 10px}.chd-video-dialogue__nom{font-size:16px}}
-
-
-/* Lecteur YouTube placé directement dans la bulle Zoom de l'étape 3. */
-.chd-video-dialogue__cadre{position:relative;background:#0b0b0b;min-height:180px}
-.chd-video-dialogue__cadre iframe{width:100%;height:100%;display:block;border:0}
-.chd-video-dialogue__local{display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;gap:12px;padding:24px;color:#243749;background:#f8fafc;min-height:250px;height:100%}
-.chd-video-dialogue__local[hidden],.chd-video-dialogue__cadre iframe[hidden]{display:none!important}
-.chd-video-dialogue__local p{margin:0;max-width:620px;line-height:1.55}
-.chd-video-dialogue__pied a{white-space:nowrap}
-@media (max-width:700px){.chd-video-dialogue__local{padding:18px 12px}.chd-video-dialogue__cadre{min-height:210px}}
-
+/* Le bouton Zoom de l'étape 3 ouvre la vidéo dans un nouvel onglet. */
+.phase3-entete-video .chd-dendro-icone{text-decoration:none}
 </style>
 </head>
 <body><main>
@@ -1076,7 +1034,7 @@
  </div>
  <div class="phase-connector" aria-hidden="true"></div>
  <div class="phase-block phase-03" id="etape-3">
-<article class="phase-card"><span class="phase-number">03</span><div class="phase-body"><span class="phase-tag">Construction des classes</span><div class="phase3-entete-video"><h3>Étape 3 · Ordonner les UCE avec l’AFC</h3><button type="button" class="chd-dendro-icone" id="chd-video-barnier-ouvrir" aria-label="Ouvrir la vidéo de Julien Barnier sur Tuto Mate-SHS" aria-haspopup="dialog" aria-controls="chd-video-barnier-dialogue" title="Voir la vidéo de Julien Barnier (Tuto Mate-SHS)"><svg xmlns="http://www.w3.org/2000/svg" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m16.5 16.5 4 4"/><path d="M11 8v6M8 11h6"/></svg></button></div><p>L’AFC place chaque segment de texte (UCE) sur un axe, selon les mots qu’il contient. La CHD range ensuite les segments dans cet ordre. Pour former deux groupes, elle essaie les séparations entre deux segments voisins, plutôt que toutes les combinaisons possibles. Avec cinq textes, elle n’a ainsi que quatre séparations à comparer, au lieu de 15 regroupements possibles. Elle utilise ensuite le χ² pour choisir la séparation qui distingue le mieux les deux groupes (étape 4).</p></div></article>
+<article class="phase-card"><span class="phase-number">03</span><div class="phase-body"><span class="phase-tag">Construction des classes</span><div class="phase3-entete-video"><h3>Étape 3 · Ordonner les UCE avec l’AFC</h3><a class="chd-dendro-icone" id="chd-video-barnier-ouvrir" href="https://www.youtube.com/watch?v=T9r8T5WZYHY" target="_blank" rel="noopener noreferrer" aria-label="Voir la vidéo de Julien Barnier dans un nouvel onglet" title="Voir la vidéo de Julien Barnier (nouvel onglet)"><svg xmlns="http://www.w3.org/2000/svg" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m16.5 16.5 4 4"/><path d="M11 8v6M8 11h6"/></svg></a></div><p>L’AFC place chaque segment de texte (UCE) sur un axe, selon les mots qu’il contient. La CHD range ensuite les segments dans cet ordre. Pour former deux groupes, elle essaie les séparations entre deux segments voisins, plutôt que toutes les combinaisons possibles. Avec cinq textes, elle n’a ainsi que quatre séparations à comparer, au lieu de 15 regroupements possibles. Elle utilise ensuite le χ² pour choisir la séparation qui distingue le mieux les deux groupes (étape 4).</p></div></article>
 <aside class="phase-theory"><section aria-labelledby="afc-quinze-titre" class="afc-quinze-exemple">
 <h4 id="afc-quinze-titre">Les 15 bipartitions possibles avec nos cinq textes</h4>
 <p class="afc-quinze-explication">Dans notre exemple, cinq textes peuvent être répartis en deux groupes non vides de 15 manières distinctes. L’AFC calcule une coordonnée pour chacun des cinq textes sur le premier axe factoriel. L’algorithme utilise cet ordonnancement pour examiner quatre divisions initiales, calcule leur χ², puis procède à des <strong>réaffectations des textes d’un groupe à l’autre</strong> pour maximiser cette statistique. Une réaffectation consiste donc à déplacer un texte du groupe A vers le groupe B, ou inversement, si ce déplacement augmente le χ².</p>
@@ -2513,60 +2471,6 @@ recalculer();document.querySelector('[data-preset="sur"]').setAttribute('aria-pr
 </script>
 
 
-<!-- Vidéo de Julien Barnier (Tuto Mate-SHS) : lecteur YouTube intégré directement dans la bulle Zoom. -->
-<dialog id="chd-video-barnier-dialogue" class="chd-video-dialogue" aria-labelledby="chd-video-barnier-titre">
- <div class="chd-video-dialogue__haut">
-  <h4 id="chd-video-barnier-titre" class="chd-video-dialogue__titre">Julien Barnier — Classification descendante hiérarchique avec rainette (Tuto Mate-SHS)</h4>
-  <button type="button" class="chd-video-dialogue__fermer" id="chd-video-barnier-fermer" aria-label="Fermer la vidéo" title="Fermer">×</button>
- </div>
- <div class="chd-video-dialogue__cadre" id="chd-video-barnier-cadre">
-  <iframe id="chd-video-barnier-lecteur" title="Vidéo YouTube de Julien Barnier : la méthode Reinert et rainette" src="about:blank" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>
-  <div class="chd-video-dialogue__local" id="chd-video-barnier-local" hidden>
-   <p><strong>La lecture intégrée de YouTube nécessite une page ouverte en HTTP(S).</strong></p>
-   <p>Pour voir la vidéo ici, dans cette bulle, ouvrez le tutoriel avec le fichier <code>lancer_tutoriel.command</code> (Mac) ou exécutez <code>python3 lancer_tutoriel.py</code>. Le lecteur pourra alors se charger directement dans cette fenêtre.</p>
-  </div>
- </div>
- <div class="chd-video-dialogue__pied">
-  <p class="chd-video-dialogue__aide">Vidéo de Julien Barnier (Tuto Mate-SHS) : lecture directement dans cette fenêtre, sans page intermédiaire.</p>
-  <a class="chd-video-dialogue__lien" href="https://www.youtube.com/watch?v=T9r8T5WZYHY" target="_blank" rel="noopener noreferrer">Source YouTube</a>
- </div>
-</dialog>
-<script>
-"use strict";
-(function initialiserDialogueVideoBarnier() {
-  const bouton = document.getElementById('chd-video-barnier-ouvrir');
-  const dialogue = document.getElementById('chd-video-barnier-dialogue');
-  const fermer = document.getElementById('chd-video-barnier-fermer');
-  const lecteur = document.getElementById('chd-video-barnier-lecteur');
-  const avertissementLocal = document.getElementById('chd-video-barnier-local');
-  if (!bouton || !dialogue || !fermer || !lecteur || !avertissementLocal) return;
 
-  function ouvrirVideo() {
-    if (dialogue.open) return;
-    dialogue.showModal();
-    const estHeberge = window.location.protocol === 'https:' || window.location.protocol === 'http:';
-    avertissementLocal.hidden = estHeberge;
-    lecteur.hidden = !estHeberge;
-    if (!estHeberge) return;
-    const parametres = new URLSearchParams({autoplay: '1', rel: '0', playsinline: '1'});
-    if (window.location.origin !== 'null') parametres.set('origin', window.location.origin);
-    lecteur.src = 'https://www.youtube.com/embed/T9r8T5WZYHY?' + parametres.toString();
-  }
-
-  bouton.addEventListener('click', ouvrirVideo);
-  fermer.addEventListener('click', () => dialogue.close());
-  dialogue.addEventListener('close', () => {
-    lecteur.src = 'about:blank';
-  });
-  dialogue.addEventListener('click', (evenement) => {
-    const limites = dialogue.getBoundingClientRect();
-    if (evenement.target === dialogue &&
-      (evenement.clientX < limites.left || evenement.clientX > limites.right ||
-       evenement.clientY < limites.top || evenement.clientY > limites.bottom)) {
-      dialogue.close();
-    }
-  });
-})();
-</script>
 
 </body></html>
