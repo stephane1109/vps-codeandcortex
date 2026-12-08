@@ -4,6 +4,7 @@ import json
 from io import BytesIO
 from pathlib import Path
 from typing import Any
+from urllib.request import Request as URLRequest, urlopen
 
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, StreamingResponse
@@ -732,6 +733,50 @@ async def tauri_invoke(command: str, request: Request) -> Any:
         raise HTTPException(status_code=400, detail=str(error)) from error
     except RuntimeError as error:
         raise HTTPException(status_code=400, detail=str(error)) from error
+
+
+# Adresse fixe du document de référence dans la branche main.
+_URL_DOCUMENTATION_REINERT = (
+    "https://raw.githubusercontent.com/stephane1109/vps-codeandcortex/main/"
+    "applications/iramuteq-lab-lab/documentation/explication_methode_reinert_iramuteq.html"
+)
+_DOCUMENTATION_REINERT_MAX = 8 * 1024 * 1024
+_derniere_documentation_reinert: str | None = None
+
+
+@app.get("/explication_methode_reinert_iramuteq.html", include_in_schema=False)
+def documentation_reinert() -> HTMLResponse:
+    # Vérifier la version publiée sur GitHub à chaque ouverture de l'aide.
+    global _derniere_documentation_reinert
+    entetes = {
+        "Cache-Control": "no-store, no-cache, must-revalidate, max-age=0",
+        "Content-Security-Policy": "sandbox allow-scripts allow-popups allow-popups-to-escape-sandbox",
+        "X-Content-Type-Options": "nosniff",
+        "Referrer-Policy": "no-referrer",
+    }
+    try:
+        requete = URLRequest(
+            _URL_DOCUMENTATION_REINERT,
+            headers={"Cache-Control": "no-cache", "User-Agent": "IRaMuTeQ-Lab"},
+        )
+        with urlopen(requete, timeout=5) as reponse:
+            contenu = reponse.read(_DOCUMENTATION_REINERT_MAX + 1)
+        if len(contenu) > _DOCUMENTATION_REINERT_MAX:
+            raise ValueError("Documentation trop volumineuse.")
+        html = contenu.decode("utf-8")
+        if "<html" not in html.lower() or "</html>" not in html.lower():
+            raise ValueError("Documentation HTML incomplète.")
+        _derniere_documentation_reinert = html
+        entetes["X-Documentation-Source"] = "github"
+    except (OSError, ValueError):
+        # Conserver la dernière version valide, ou la copie livrée avec l'application.
+        html = _derniere_documentation_reinert
+        if html is None:
+            html = (
+                runtime.frontend_root() / "explication_methode_reinert_iramuteq.html"
+            ).read_text(encoding="utf-8")
+        entetes["X-Documentation-Source"] = "fallback"
+    return HTMLResponse(content=html, headers=entetes)
 
 
 app.mount("/", StaticFiles(directory=runtime.frontend_root(), html=True), name="frontend")
