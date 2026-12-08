@@ -920,6 +920,18 @@
 .afc-bulle--bleu .afc-profils thead th {background:#d9eeec;color:#204c52}
 .afc-bulle--bleu .afc-profils th,
 .afc-bulle--bleu .afc-profils td {border-bottom-color:#c5e7e4}
+
+/* Fond bleu pâle pour la bulle explicative de l'étape 4 (premier usage du χ² et critère de choix). */
+.phase-block.phase-04 > .phase-theory {
+  background:var(--teal-soft);
+  border-color:#c5e7e4;
+  border-left-color:var(--teal);
+  color:#254a51;
+  box-shadow:0 2px 12px rgba(8,111,109,.05);
+}
+.phase-block.phase-04 > .phase-theory > p strong:not(.chi2-usages__etiquette) {
+  color:#204c52;
+}
 </style>
 </head>
 <body><main>
