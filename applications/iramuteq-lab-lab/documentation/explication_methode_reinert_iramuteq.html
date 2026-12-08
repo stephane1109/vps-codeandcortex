@@ -862,31 +862,6 @@
 .introduction-chd{font-size:15px;line-height:1.65;color:var(--ink);max-width:1050px;margin:6px 0 12px}
 .introduction-chd strong{font-weight:800}
 
-.vocabulaire-terme-zoom{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
-.vocabulaire-terme-zoom .chd-dendro-icone{float:none;margin:0;vertical-align:middle}
-.reaffectation-dialogue{padding:0;border:0;border-radius:16px;background:#fff;max-width:min(980px,96vw);width:min(980px,96vw);max-height:calc(100vh - 32px);max-height:calc(100dvh - 32px);box-shadow:0 18px 70px rgba(0,0,0,.32);overflow:hidden}
-.reaffectation-dialogue[open]{display:flex;flex-direction:column}
-.reaffectation-dialogue__entete{flex:0 0 auto}
-.reaffectation-dialogue__corps{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}
-.reaffectation-dialogue::backdrop{background:rgba(15,23,42,.68)}
-.reaffectation-dialogue__entete{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:16px 18px 12px;border-bottom:1px solid #e2e8ee;background:#fbfcfd}
-.reaffectation-dialogue__entete h4{margin:0;color:#203247;font-size:18px}
-.reaffectation-dialogue__fermer{border:1px solid #d1d8df;border-radius:10px;background:#fff;color:#203247;padding:9px 13px;font:700 13px/1.2 inherit;cursor:pointer}
-.reaffectation-dialogue__fermer:hover{background:#fff1f1;color:var(--red-dark);border-color:#d08e8e}
-.reaffectation-dialogue__corps{padding:18px}
-.reaffectation-dialogue__corps p{margin:0 0 12px;line-height:1.6;color:#425264}
-.reaffectation-dialogue__corps h5{margin:18px 0 10px;color:#203247;font-size:17px}
-.reaffectation-schema-titre{margin:10px 0 8px;font-weight:700;color:#203247}
-.reaffectation-schema{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:10px 0 12px}
-.reaffectation-schema__groupe{border:1px solid #d9e3eb;border-radius:12px;background:#f8fbfd;padding:12px 14px}
-.reaffectation-schema__groupe strong{display:block;margin-bottom:8px;color:#203247}
-.reaffectation-schema__valeur{margin:10px 0 14px;padding:11px 14px;border-left:4px solid #c23b4f;background:#fff5f5;border-radius:10px;color:#203247;font-weight:700}
-.reaffectation-dialogue__source{margin:8px 0 14px;color:#516477}
-.reaffectation-dialogue__math{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;background:#f7fafc;border:1px solid #dce6ef;border-radius:10px;padding:10px 12px;display:inline-block}
-@media (max-width:760px){.reaffectation-schema{grid-template-columns:1fr}.reaffectation-dialogue__entete{padding:14px}.reaffectation-dialogue__corps{padding:14px}.reaffectation-dialogue__entete h4{font-size:17px}}
-@media print{.reaffectation-dialogue{display:none!important}}
-
-
 /* Trois fonctions du chi-deux : repères pédagogiques uniformes. */
 .chi2-usages__etiquette{color:var(--red);font-weight:800}
 .chi2-usages__synthese{margin:0 0 15px;padding:12px 15px;border-left:4px solid var(--red);background:#fff5f5;border-radius:8px}
@@ -1148,7 +1123,7 @@ details.vocabulaire dd {color:#304e63}
   <div class="vocabulaire-entree"><dt>Utilisation du χ² pour choisir une bipartition</dt><dd>Dans la CHD, le χ² de séparation est calculé pour chaque division candidate à partir de la répartition des formes lexicales entre les deux groupes provisoires. Il compare les effectifs observés aux effectifs attendus en l’absence d’association entre les formes et les groupes. La division qui maximise cette valeur est retenue. Ce même χ² est recalculé pendant les essais de réaffectation, afin de conserver les déplacements qui améliorent la séparation.</dd></div>
   <div class="vocabulaire-entree"><dt>Utilisation du χ² pour caractériser les lemmes d’une classe</dt><dd>Après la classification, un χ² de Pearson est calculé pour chaque lemme afin de mesurer son association avec une classe finale, en comparant sa présence dans cette classe et dans le reste du corpus. Il sert à identifier les formes lexicales surreprésentées ou sous-représentées.</dd></div>
   <div class="vocabulaire-entree"><dt>Division / coupure / bipartition</dt><dd>Séparation d’un groupe de textes en deux groupes non vides. Dans la CHD, l’algorithme évalue les divisions possibles après avoir ordonné les textes selon leurs coordonnées sur le premier axe de l’AFC.</dd></div>
-<div class="vocabulaire-entree"><dt class="vocabulaire-terme-zoom"><span>Réaffectation</span><button type="button" class="chd-dendro-icone" id="reaffectation-ouvrir" aria-label="Afficher le zoom sur la réaffectation" aria-haspopup="dialog" aria-controls="reaffectation-dialogue" title="Afficher le zoom sur la réaffectation"><svg xmlns="http://www.w3.org/2000/svg" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m16.5 16.5 4 4"/><path d="M11 8v6M8 11h6"/></svg></button></dt><dd>Déplacement d’un texte du groupe A vers le groupe B, ou inversement, après la première division. L’algorithme teste chaque déplacement, le conserve si le χ² augmente et recommence jusqu’à stabilisation. Il recherche ainsi une amélioration à partir de la meilleure division initiale, sans examiner toutes les combinaisons possibles. Cette méthode réduit le nombre de comparaisons lorsque le corpus contient de nombreux segments.<span class="vocabulaire-reglage"><strong>Code source officiel d’IRaMuTeQ, version 3.0.</strong> Dans <a href="https://gitlab.huma-num.fr/pratinaud/iramuteq/-/blob/3.0/Rscripts/CHD.R#L136-245" target="_blank" rel="noopener noreferrer"><code>Rscripts/CHD.R</code>, lignes 136–245</a> : <a href="https://gitlab.huma-num.fr/pratinaud/iramuteq/-/blob/3.0/Rscripts/CHD.R#L175-177" target="_blank" rel="noopener noreferrer">calcul du χ² initial (175–177)</a> ; <a href="https://gitlab.huma-num.fr/pratinaud/iramuteq/-/blob/3.0/Rscripts/CHD.R#L189-218" target="_blank" rel="noopener noreferrer">essais et conservation des déplacements qui augmentent le χ² (189–218)</a> ; <a href="https://gitlab.huma-num.fr/pratinaud/iramuteq/-/blob/3.0/Rscripts/CHD.R#L229-240" target="_blank" rel="noopener noreferrer">répétition jusqu’à stabilisation (229–240)</a>. Ce reclassement n’est exécuté que si le mode « patate » est désactivé et si chacun des groupes comporte au moins cinq textes ou segments (<a href="https://gitlab.huma-num.fr/pratinaud/iramuteq/-/blob/3.0/Rscripts/CHD.R#L138-151" target="_blank" rel="noopener noreferrer">lignes 138 et 151</a>). Le simulateur permet néanmoins d’explorer cette opération avec moins de dix textes à des fins pédagogiques.</span></dd></div>
+<div class="vocabulaire-entree"><dt>Réaffectation</dt><dd>Déplacement d’un texte du groupe A vers le groupe B, ou inversement, après la première division. L’algorithme teste chaque déplacement, le conserve si le χ² augmente et recommence jusqu’à stabilisation. Il recherche ainsi une amélioration à partir de la meilleure division initiale, sans examiner toutes les combinaisons possibles. Cette méthode réduit le nombre de comparaisons lorsque le corpus contient de nombreux segments.<span class="vocabulaire-reglage"><strong>Code source officiel d’IRaMuTeQ, version 3.0.</strong> Dans <a href="https://gitlab.huma-num.fr/pratinaud/iramuteq/-/blob/3.0/Rscripts/CHD.R#L136-245" target="_blank" rel="noopener noreferrer"><code>Rscripts/CHD.R</code>, lignes 136–245</a> : <a href="https://gitlab.huma-num.fr/pratinaud/iramuteq/-/blob/3.0/Rscripts/CHD.R#L175-177" target="_blank" rel="noopener noreferrer">calcul du χ² initial (175–177)</a> ; <a href="https://gitlab.huma-num.fr/pratinaud/iramuteq/-/blob/3.0/Rscripts/CHD.R#L189-218" target="_blank" rel="noopener noreferrer">essais et conservation des déplacements qui augmentent le χ² (189–218)</a> ; <a href="https://gitlab.huma-num.fr/pratinaud/iramuteq/-/blob/3.0/Rscripts/CHD.R#L229-240" target="_blank" rel="noopener noreferrer">répétition jusqu’à stabilisation (229–240)</a>. Ce reclassement n’est exécuté que si le mode « patate » est désactivé et si chacun des groupes comporte au moins cinq textes ou segments (<a href="https://gitlab.huma-num.fr/pratinaud/iramuteq/-/blob/3.0/Rscripts/CHD.R#L138-151" target="_blank" rel="noopener noreferrer">lignes 138 et 151</a>). Le simulateur permet néanmoins d’explorer cette opération avec moins de dix textes à des fins pédagogiques.</span></dd></div>
 <div class="vocabulaire-entree"><dt>AFC</dt><dd>Analyse factorielle des correspondances : méthode utilisée ici pour ordonner les UCE selon leurs profils lexicaux.</dd></div>
   <div class="vocabulaire-entree"><dt>Dendrogramme</dt><dd>Représentation en arbre des divisions successives de la classification descendante hiérarchique.</dd></div>
  </dl>
@@ -2556,87 +2531,7 @@ recalculer();document.querySelector('[data-preset="sur"]').setAttribute('aria-pr
 </script>
 
 
-<dialog id="reaffectation-dialogue" class="reaffectation-dialogue" aria-labelledby="reaffectation-dialogue-titre">
- <div class="reaffectation-dialogue__entete">
-  <h4 id="reaffectation-dialogue-titre">Zoom : réaffectation</h4>
-  <button type="button" class="reaffectation-dialogue__fermer" id="reaffectation-fermer" aria-label="Fermer la boîte de dialogue">Fermer</button>
- </div>
- <div class="reaffectation-dialogue__corps">
-  <p><strong>Non, la réaffectation ne consiste pas à tester toutes les combinaisons possibles.</strong> C'est précisément ce qui distingue cette opération d'une recherche exhaustive.</p>
 
-  <p>Vous avez raison sur le point de départ : l'AFC a déjà calculé les coordonnées des segments et la CHD a déjà trouvé une première bipartition maximisant le χ² parmi les coupures examinées.</p>
-
-  <p>Mais cette première bipartition est contrainte par <strong>l'ordre des segments sur l'axe factoriel</strong>. La réaffectation permet de dépasser cette contrainte pour améliorer le résultat.</p>
-
-  <h5><strong>Prenons un exemple avec cinq segments</strong></h5>
-
-  <p>L'AFC fournit cet ordre :</p>
-
-  <p class="reaffectation-schema-titre">Première bipartition après l'AFC</p>
-  <div class="reaffectation-schema">
-   <div class="reaffectation-schema__groupe"><strong>Groupe A</strong><div>S1 · S2 · S3</div></div>
-   <div class="reaffectation-schema__groupe"><strong>Groupe B</strong><div>S4 · S5</div></div>
-  </div>
-  <div class="reaffectation-schema__valeur">χ² global = 120 (valeur fictive)</div>
-
-  <p>L'algorithme va maintenant essayer de déplacer un seul segment du groupe A vers le groupe B, ou inversement.</p>
-
-  <p>Par exemple, il déplace S2 du groupe A vers le groupe B et recalcule le χ² global.</p>
-
-  <p class="reaffectation-schema-titre">Essai de réaffectation de S2</p>
-  <div class="reaffectation-schema">
-   <div class="reaffectation-schema__groupe"><strong>Groupe A</strong><div>S1 · S3</div></div>
-   <div class="reaffectation-schema__groupe"><strong>Groupe B</strong><div>S2 · S4 · S5</div></div>
-  </div>
-  <div class="reaffectation-schema__valeur">χ² initial : 120<br>χ² après essai : 128</div>
-
-  <p>Le déplacement est conservé : le χ² augmente.</p>
-
-  <p>Ce nouvel ensemble n'était pas accessible par une simple coupure de l'axe AFC, puisque S2 et S3 ne se suivent plus dans leurs groupes respectifs. Pourtant, il peut produire une meilleure différenciation lexicale.</p>
-
-  <p>L'algorithme poursuit ses essais sur les autres segments et répète les passages tant que des changements améliorent le χ².</p>
-
-  <p class="reaffectation-dialogue__source">rdrr.io</p>
-
-  <h5><strong>Et avec 1 000 segments ?</strong></h5>
-
-  <p>La logique reste identique.</p>
-
-  <p>L'AFC fournit 1 000 coordonnées. La CHD examine jusqu'à 999 coupures initiales et sélectionne celle qui maximise le χ².</p>
-
-  <p>Ensuite, lors de la réaffectation, elle essaie de changer <strong>un segment à la fois</strong> de groupe. Cela représente au maximum 1 000 déplacements individuels à examiner par passage, sous réserve des contraintes de l'algorithme.</p>
-
-  <p>Si un déplacement augmente le χ², il est conservé. Sinon, il est rejeté. Plusieurs passages peuvent être nécessaires.</p>
-
-  <p>Il n'y a donc pas de recherche exhaustive des <span class="reaffectation-dialogue__math">\(2^{999}-1\)</span> bipartitions.</p>
-
-  <p><strong>La différence fondamentale est celle-ci : l'AFC fournit une partition initiale ordonnée ; la réaffectation réalise une optimisation locale de cette partition.</strong> Les coordonnées AFC ne sont pas recalculées à chaque déplacement. On recalcule seulement le critère de séparation, le χ².</p>
-
-  <p>Cette procédure améliore la partition initiale, mais ne garantit pas de découvrir la meilleure parmi toutes les partitions théoriquement possibles. C'est le principe décrit dans la documentation de <code>rainette</code>, fondée notamment sur les fichiers <code>CHD.R</code> et <code>chdtxt.R</code> d'IRaMuTeQ.</p>
-
-  <p class="reaffectation-dialogue__source">rdrr.io</p>
- </div>
-</dialog>
-<script>
-"use strict";
-(function initialiserDialogueReaffectation(){
-  const bouton = document.getElementById('reaffectation-ouvrir');
-  const fenetre = document.getElementById('reaffectation-dialogue');
-  const fermer = document.getElementById('reaffectation-fermer');
-  if (!bouton || !fenetre) return;
-  bouton.addEventListener('click', () => {
-    if (!fenetre.open) fenetre.showModal();
-  });
-  fermer?.addEventListener('click', () => fenetre.close());
-  fenetre.addEventListener('click', (evenement) => {
-    const limites = fenetre.getBoundingClientRect();
-    const horsFenetre = evenement.target === fenetre &&
-      (evenement.clientX < limites.left || evenement.clientX > limites.right ||
-       evenement.clientY < limites.top || evenement.clientY > limites.bottom);
-    if (horsFenetre) fenetre.close();
-  });
-})();
-</script>
 
 
 
