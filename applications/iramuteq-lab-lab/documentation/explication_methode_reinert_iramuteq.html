@@ -232,7 +232,7 @@
 
 /* Exemple chiffré de l'étape 4 : les mêmes huit formes que dans la matrice de l'étape 2. */
 .chd-etape4-exemple{background:#ffffff;border:1px solid #d5b94c;border-left:4px solid var(--red);border-radius:11px;padding:17px;margin:17px 0;min-width:0}
-.chd-etape4-exemple>h4{font-size:16px;line-height:1.4;margin:0 0 11px;color:#51400b}
+.chd-etape4-exemple > summary h4{font-size:16px;line-height:1.4;margin:0 0 11px;color:#51400b}
 .chd-etape4-exemple p{color:#4b4327;font-size:13px;line-height:1.55;margin:9px 0}
 .chd-etape4-exemple label{font-size:13px;font-weight:800;display:block;margin-bottom:8px;color:#423817}
 .chd-etape4-exemple select{max-width:100%;width:100%;font:13px/1.5 inherit;font-family:inherit;padding:9px 11px;border:1px solid #bbab78;border-radius:8px;color:#263342;background:#fff;cursor:pointer}
@@ -615,7 +615,7 @@
 .phase1-tree__svg{display:block;width:100%;height:auto;max-width:760px;margin:0 auto}
 
 /* Zoom de l'exemple du χ² : même icône que le zoom de segmentation. */
-.chd-etape4-exemple > h4.zoom-heading{display:flex;align-items:center;gap:10px}
+.chd-etape4-exemple > summary h4.zoom-heading{display:flex;align-items:center;gap:10px}
 #etape4-exemple-titre{scroll-margin-top:100px}
 @media (max-width:780px){#etape4-exemple-titre{scroll-margin-top:140px}}
 
@@ -1062,6 +1062,51 @@ details.vocabulaire > summary:focus-visible {outline-color:#5096c9}
 details.vocabulaire .vocabulaire-entree {border-bottom-color:#cddfed}
 details.vocabulaire dt {color:#183f5d}
 details.vocabulaire dd {color:#304e63}
+
+/* Exemple de calcul du χ² : volet repliable avec indicateur de déploiement. */
+.chd-etape4-exemple > summary.chd-etape4-exemple__resume {
+  display:flex;
+  align-items:center;
+  gap:12px;
+  cursor:pointer;
+  list-style:none;
+  padding:0;
+}
+.chd-etape4-exemple > summary.chd-etape4-exemple__resume::-webkit-details-marker {display:none}
+.chd-etape4-exemple > summary.chd-etape4-exemple__resume::marker {content:""}
+.chd-etape4-exemple > summary.chd-etape4-exemple__resume h4 {
+  flex:1;
+  margin:0;
+}
+.chd-etape4-exemple > summary.chd-etape4-exemple__resume::after {
+  content:"";
+  display:block;
+  flex:none;
+  width:9px;
+  height:9px;
+  border-right:2px solid var(--red);
+  border-bottom:2px solid var(--red);
+  transform:rotate(45deg);
+  transition:transform .18s ease;
+  margin:0 6px 5px 0;
+}
+.chd-etape4-exemple[open] > summary.chd-etape4-exemple__resume {
+  padding-bottom:12px;
+  margin-bottom:12px;
+  border-bottom:1px solid #e8dfc7;
+}
+.chd-etape4-exemple[open] > summary.chd-etape4-exemple__resume::after {
+  transform:rotate(225deg);
+  margin-bottom:0;
+}
+.chd-etape4-exemple > summary.chd-etape4-exemple__resume:focus-visible {
+  outline:2px solid var(--red);
+  outline-offset:4px;
+  border-radius:4px;
+}
+@media (prefers-reduced-motion:reduce) {
+  .chd-etape4-exemple > summary.chd-etape4-exemple__resume::after {transition:none}
+}
 </style>
 </head>
 <body><main>
@@ -1404,8 +1449,8 @@ details.vocabulaire dd {color:#304e63}
 <div class="afc-demarche-titre">Comparer les quatre divisions candidates (matrice binaire)</div>
 <div class="afc-table-scroll"><table class="afc-profils afc-candidats"><thead><tr><th>Position</th><th>Groupe A / groupe B</th><th>χ²</th></tr></thead><tbody><tr><th scope="row">B1</th><td>T1 / T2, T5, T3, T4</td><td>12,051</td></tr><tr><th scope="row">B2</th><td>T1, T2 / T5, T3, T4</td><td>18,958</td></tr><tr class="afc-resultat-max"><th scope="row">B3</th><td>T1, T2, T5 / T3, T4</td><td>21,903</td></tr><tr><th scope="row">B4</th><td>T1, T2, T5, T3 / T4</td><td>17,550</td></tr></tbody></table></div>
 <p class="afc-notation">Les quatre valeurs proviennent <strong>du même calcul de χ² de Pearson sur la matrice binaire</strong> (26 présences lexicales). B3 est maximale : χ² = <strong>21,903</strong>.</p>
-</div><div aria-labelledby="etape4-exemple-titre" class="chd-etape4-exemple">
-<h4 id="etape4-exemple-titre" class="zoom-heading"><span class="zoom-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><circle cx="10.5" cy="10.5" r="5.5" stroke="currentColor" stroke-width="2"/><path d="M15 15L20 20" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><path d="M10.5 8V13" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M8 10.5H13" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></span><span>Exemple : calculer le χ²</span></h4>
+</div><details aria-labelledby="etape4-exemple-titre" class="chd-etape4-exemple">
+<summary class="chd-etape4-exemple__resume"><h4 id="etape4-exemple-titre" class="zoom-heading"><span class="zoom-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><circle cx="10.5" cy="10.5" r="5.5" stroke="currentColor" stroke-width="2"/><path d="M15 15L20 20" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><path d="M10.5 8V13" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M8 10.5H13" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></span><span>Exemple : calculer le χ²</span></h4></summary>
 <p>Reprenons les <strong>cinq textes et les 17 formes de l’étape 2</strong>. Pour chaque bipartition, nous additionnons les <strong>présences (0/1)</strong> de chaque forme dans les textes de chaque groupe. Un mot répété plusieurs fois dans un texte n’ajoute pas de présence supplémentaire. Le tableau contient <strong>2 groupes × 17 formes</strong> et 26 présences au total.</p>
 <label for="etape4-partition">Explorer les bipartitions des cinq textes (comparaison pédagogique)</label>
 <select aria-describedby="etape4-precisions-algorithme" id="etape4-partition">
@@ -1439,7 +1484,7 @@ details.vocabulaire dd {color:#304e63}
 <div class="note-interface chd-etape4-interface" role="note">
 <p>Dans le logiciel/application : <strong>Fréquence minimum d’un mot (par défaut : 3).</strong> Ce seuil écarte du calcul de la classification les formes apparaissant moins de 3 fois dans le corpus. Il limite l’influence des formes trop rares et réduit le nombre de colonnes de la matrice lexicale.</p>
 </div>
-</div><p><strong class="chi2-usages__etiquette">Deuxième usage du χ² : optimiser la réaffectation.</strong> Une fois B3 retenue, l’algorithme peut améliorer la séparation en déplaçant individuellement des segments d’un groupe à l’autre. Il recalcule <strong>le même χ² de séparation</strong> pour chaque déplacement essayé et conserve les déplacements qui l’augmentent. Les coordonnées de l’AFC ne sont pas recalculées lors de ces essais. Pour une division ultérieure, il réalise une nouvelle AFC sur le groupe à diviser, recherche de nouvelles divisions puis compare leurs χ².</p>
+</details><p><strong class="chi2-usages__etiquette">Deuxième usage du χ² : optimiser la réaffectation.</strong> Une fois B3 retenue, l’algorithme peut améliorer la séparation en déplaçant individuellement des segments d’un groupe à l’autre. Il recalcule <strong>le même χ² de séparation</strong> pour chaque déplacement essayé et conserve les déplacements qui l’augmentent. Les coordonnées de l’AFC ne sont pas recalculées lors de ces essais. Pour une division ultérieure, il réalise une nouvelle AFC sur le groupe à diviser, recherche de nouvelles divisions puis compare leurs χ².</p>
 <div aria-label="Vérification dans le code source officiel" class="chd-verification-code" role="note">
 <p><strong>Code source officiel d’IRaMuTeQ.</strong> Les opérations figurent explicitement dans <code>Rscripts/CHD.R</code></p>
 <p><code>MyChiSq()</code>, lignes 9–14 : calcule le χ² de Pearson avec les effectifs observés et attendus.</p>
@@ -2049,6 +2094,8 @@ recalculer();document.querySelector('[data-preset="sur"]').setAttribute('aria-pr
     if (cible.matches('details.afc-8952, details.afc-simulateur')) cible.open = true;
     const simulateurChi2 = cible.closest('details.etape6-bulle-deroulante');
     if (simulateurChi2) simulateurChi2.open = true;
+    const exempleChi2 = cible.closest('details.chd-etape4-exemple');
+    if (exempleChi2) exempleChi2.open = true;
     fermerSousMenus();
     const hauteurMenu = menu.getBoundingClientRect().height;
     const haut = window.scrollY + cible.getBoundingClientRect().top - hauteurMenu - 14;
