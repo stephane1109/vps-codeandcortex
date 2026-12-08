@@ -1107,6 +1107,31 @@ details.vocabulaire dd {color:#304e63}
 @media (prefers-reduced-motion:reduce) {
   .chd-etape4-exemple > summary.chd-etape4-exemple__resume::after {transition:none}
 }
+
+/* Zoom de l'étape 6 : bulle blanche, bordures sobres et contraste adapté. */
+details.etape6-bulle-deroulante {
+  background:#ffffff;
+  border:1px solid #dce5eb;
+  border-left:4px solid var(--red);
+}
+details.etape6-bulle-deroulante > summary {
+  background:#ffffff;
+}
+details.etape6-bulle-deroulante > summary h2 {
+  color:#203247;
+}
+details.etape6-bulle-deroulante > summary::after {
+  color:var(--red-dark);
+}
+details.etape6-bulle-deroulante[open] > summary {
+  border-bottom-color:#dce5eb;
+}
+details.etape6-bulle-deroulante > .section-caption {
+  color:#425264;
+}
+details.etape6-bulle-deroulante .math-panel {
+  background:#ffffff;
+}
 </style>
 </head>
 <body><main>
