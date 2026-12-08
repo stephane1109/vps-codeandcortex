@@ -1288,17 +1288,17 @@
 
 <details class="afc-mille-exemple" id="afc-mille-exemple">
  <summary class="zoom-heading" id="afc-mille-titre"><span class="zoom-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><circle cx="10.5" cy="10.5" r="5.5" stroke="currentColor" stroke-width="2"/><path d="M15 15L20 20" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><path d="M10.5 8V13" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M8 10.5H13" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></span><span>Exemple : pourquoi l’AFC accélère-t-elle la CHD avec 1 000 segments ?</span></summary>
- <p>Supposons que le corpus contienne <strong>1 000 UCE analysables</strong> dans la matrice lexicale. L’AFC ne conserve pas cinq UCE et ne crée pas cinq groupes : <strong>les 1 000 UCE reçoivent chacune une coordonnée sur le premier axe factoriel</strong>. Les cinq textes utilisés plus haut ne constituent qu’un exemple simplifié.</p>
- <p><strong>Sans l’ordonnancement de l’AFC</strong>, une recherche exhaustive de la meilleure séparation en deux groupes non vides devrait, en théorie, comparer <strong>2<sup>999</sup> − 1 ≈ 5,36 × 10<sup>300</sup> bipartitions</strong> différentes (les groupes A/B et B/A étant équivalents). Un tel nombre de comparaisons est impraticable.</p>
- <p><strong>Avec l’ordonnancement de l’AFC</strong>, la CHD classe les 1 000 UCE selon leur coordonnée sur l’axe 1 : S1, S2, …, S1000. Elle examine uniquement les séparations <strong>entre deux UCE successives</strong> dans cet ordre, soit <strong>1 000 − 1 = 999 coupures initiales candidates</strong>.</p>
+ <p>Supposons que le corpus contienne <strong>1 000 UCE</strong>. <strong>Les 1 000 UCE reçoivent chacune une coordonnée sur le premier axe factoriel</strong>.</p>
+ <p><strong>Sans l’ordonnancement de l’AFC</strong>, une recherche exhaustive de la meilleure séparation en deux groupes non vides devrait, en théorie, comparer <strong>2<sup>999</sup> − 1 ≈ 5,36 × 10<sup>300</sup> bipartitions</strong> différentes. Un tel nombre de comparaisons nécessite des ressources très couteuse.</p>
+ <p><strong>Avec l’ordonnancement de l’AFC</strong>, la CHD classe les 1 000 UCE selon leur coordonnée sur l’axe 1 (T=texte) : T1, T2, …, T1000. Elle examine uniquement les séparations <strong>entre deux UCE successives</strong> dans cet ordre, soit <strong>1 000 − 1 = 999 coupures candidates</strong>.</p>
  <div class="afc-mille-exemple__tableau">
   <table aria-label="Exemples de coupures candidates parmi les 999 coupures de 1 000 segments ordonnés">
    <thead><tr><th>Position de coupure</th><th>Groupe A</th><th>Groupe B</th></tr></thead>
    <tbody>
-    <tr><td>Après S1</td><td>1 UCE</td><td>999 UCE</td></tr>
-    <tr><td>Après S2</td><td>2 UCE</td><td>998 UCE</td></tr>
-    <tr><td>Après S500</td><td>500 UCE</td><td>500 UCE</td></tr>
-    <tr><td>Après S999</td><td>999 UCE</td><td>1 UCE</td></tr>
+    <tr><td>Après T1</td><td>1 UCE</td><td>999 UCE</td></tr>
+    <tr><td>Après T2</td><td>2 UCE</td><td>998 UCE</td></tr>
+    <tr><td>Après T500</td><td>500 UCE</td><td>500 UCE</td></tr>
+    <tr><td>Après T999</td><td>999 UCE</td><td>1 UCE</td></tr>
    </tbody>
   </table>
  </div>
