@@ -4198,6 +4198,59 @@ def create_app(manager=None):
                 "publications": len(job.publications),
                 "commentaires": len(job.commentaires)}
 
+    @app.get("/api/base-donnees/collectes-classiques")
+    def informations_collectes_classiques(request: Request):
+        """Décrire la base SQLite classique sans en modifier le contenu."""
+        owner_historique(request)
+        exiger_ticket(request)
+        chemin = manager.data_dir / "scraptiktok.sqlite"
+        if not chemin.is_file() or chemin.is_symlink():
+            return {"disponible": False}
+        informations = chemin.stat()
+        return {
+            "disponible": True,
+            "nom": chemin.name,
+            "taille_octets": informations.st_size,
+            "modifie_le": datetime.fromtimestamp(
+                informations.st_mtime, timezone.utc).isoformat(),
+        }
+
+    @app.get("/api/base-donnees/collectes-classiques/telecharger")
+    def telecharger_collectes_classiques(request: Request):
+        """Créer une copie cohérente de la base des collectes classiques."""
+        owner_historique(request)
+        exiger_ticket(request)
+        chemin = manager.data_dir / "scraptiktok.sqlite"
+        if not chemin.is_file() or chemin.is_symlink():
+            raise HTTPException(404, "Base des collectes classiques introuvable.")
+
+        # Sauvegarder la base via l'API SQLite et non par copie brute :
+        # les transactions concurrentes en journal WAL sont ainsi incluses.
+        import tempfile
+        with tempfile.NamedTemporaryFile(
+            prefix="export_classiques_", suffix=".sqlite3",
+            dir=manager.data_dir, delete=False,
+        ) as fichier_temporaire:
+            copie = Path(fichier_temporaire.name)
+        try:
+            with sqlite3.connect(f"file:{chemin}?mode=ro", uri=True, timeout=30) as source:
+                with sqlite3.connect(copie, timeout=30) as destination:
+                    source.backup(destination, pages=500, sleep=0.1)
+        except (sqlite3.Error, OSError) as erreur:
+            copie.unlink(missing_ok=True)
+            LOG.exception("Sauvegarde de la base classique impossible")
+            raise HTTPException(
+                503, "Impossible de préparer la sauvegarde SQLite classique."
+            ) from erreur
+
+        return FileResponse(
+            copie,
+            filename="scraptiktok.sqlite",
+            media_type="application/vnd.sqlite3",
+            headers={"Cache-Control": "private, no-store"},
+            background=BackgroundTask(lambda: copie.unlink(missing_ok=True)),
+        )
+
     @app.get("/api/base-donnees/collectes-chronologiques")
     def informations_collectes_chronologiques(request: Request):
         """Signaler la base chronologique persistante sans modifier son contenu."""
