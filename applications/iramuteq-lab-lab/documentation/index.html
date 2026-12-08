@@ -996,6 +996,20 @@
 @media (prefers-reduced-motion:reduce) {
   .etape6-bulle-deroulante > summary::after {transition:none}
 }
+
+/* Affichage lisible de la matrice AFC complète et du tableau des coordonnées. */
+.afc-demarche-matrice .afc-matrice-complete {width:max-content;min-width:100%}
+.afc-demarche-matrice .afc-matrice-complete th:first-child {
+  position:sticky;left:0;z-index:1;
+  background:var(--teal-soft);
+  box-shadow:1px 0 0 #c5e7e4;
+}
+.afc-demarche-matrice .afc-matrice-complete thead th:first-child {
+  z-index:2;background:#d9eeec;
+}
+.afc-demarche-matrice .afc-coordonnees-titre {margin-top:19px}
+.afc-demarche-matrice .afc-tableau-coordonnees {max-width:560px}
+.afc-demarche-matrice .afc-tableau-coordonnees td:last-child {font-variant-numeric:tabular-nums;font-weight:700}
 </style>
 </head>
 <body><main>
@@ -1189,9 +1203,12 @@
 <div class="afc-titre-zoom"><h4>Comment l’AFC prépare-t-elle la première bipartition ?</h4><button type="button" class="chd-dendro-icone" id="afc-coord-ouvrir" aria-label="Afficher l’explication du calcul des coordonnées AFC" aria-haspopup="dialog" aria-controls="afc-coord-dialogue" title="Afficher l’explication du calcul des coordonnées AFC"><svg xmlns="http://www.w3.org/2000/svg" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m16.5 16.5 4 4"/><path d="M11 8v6M8 11h6"/></svg></button></div>
 <p><strong>1. Calcul des coordonnées par l'AFC.</strong> L'AFC analyse la matrice lexicale de cinq textes et 17 formes lexicales. Elle compare les mots présents dans chaque texte et calcule une coordonnée pour chaque texte sur le premier axe factoriel. Ces coordonnées permettent de classer les cinq textes dans un ordre.</p>
 <div class="afc-demarche-matrice">
-<div class="afc-demarche-titre">Extrait de la matrice lexicale des cinq textes</div>
-<div class="afc-table-scroll"><table class="afc-profils"><thead><tr><th>Texte</th><th>philosophie</th><th>esprit</th><th>métaphysique</th><th>lutins</th><th>oui-oui</th></tr></thead><tbody><tr><th scope="row">T1</th><td>1</td><td>1</td><td>1</td><td>0</td><td>0</td></tr><tr><th scope="row">T2</th><td>1</td><td>1</td><td>0</td><td>0</td><td>0</td></tr><tr><th scope="row">T5</th><td>1</td><td>0</td><td>1</td><td>0</td><td>0</td></tr><tr><th scope="row">T3</th><td>0</td><td>0</td><td>0</td><td>1</td><td>1</td></tr><tr><th scope="row">T4</th><td>0</td><td>0</td><td>0</td><td>1</td><td>1</td></tr></tbody></table></div>
-<p class="afc-notation">Le calcul de l’AFC utilise les <strong>17 formes</strong> de la matrice complète, et non uniquement les cinq présentées ici.</p>
+<div class="afc-demarche-titre">Matrice lexicale complète des cinq textes — 17 formes (0/1)</div>
+<div class="afc-table-scroll" tabindex="0" role="region" aria-label="Matrice binaire des cinq textes et des 17 formes lexicales, défilement horizontal possible"><table class="afc-profils afc-matrice-complete"><thead><tr><th scope="col">Texte</th><th scope="col">approche</th><th scope="col">attention</th><th scope="col">conscience</th><th scope="col">culbuto</th><th scope="col">esprit</th><th scope="col">historique</th><th scope="col">lutins</th><th scope="col">matérialiste</th><th scope="col">moderne</th><th scope="col">monsieur</th><th scope="col">monta</th><th scope="col">métaphysique</th><th scope="col">oui-oui</th><th scope="col">philosophie</th><th scope="col">salua</th><th scope="col">véhicule</th><th scope="col">écria</th></tr></thead><tbody><tr><th scope="row">T1</th><td>1</td><td>0</td><td>0</td><td>0</td><td>1</td><td>0</td><td>0</td><td>0</td><td>1</td><td>0</td><td>0</td><td>1</td><td>0</td><td>1</td><td>0</td><td>0</td><td>0</td></tr><tr><th scope="row">T2</th><td>0</td><td>0</td><td>1</td><td>0</td><td>1</td><td>0</td><td>0</td><td>0</td><td>1</td><td>0</td><td>0</td><td>0</td><td>0</td><td>1</td><td>0</td><td>1</td><td>0</td></tr><tr><th scope="row">T5</th><td>0</td><td>0</td><td>0</td><td>1</td><td>0</td><td>1</td><td>0</td><td>1</td><td>0</td><td>0</td><td>0</td><td>1</td><td>0</td><td>1</td><td>0</td><td>0</td><td>0</td></tr><tr><th scope="row">T3</th><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>1</td><td>0</td><td>0</td><td>0</td><td>1</td><td>0</td><td>1</td><td>0</td><td>1</td><td>1</td><td>0</td></tr><tr><th scope="row">T4</th><td>0</td><td>1</td><td>0</td><td>1</td><td>0</td><td>0</td><td>1</td><td>0</td><td>0</td><td>1</td><td>0</td><td>0</td><td>1</td><td>0</td><td>0</td><td>0</td><td>1</td></tr></tbody></table></div>
+<p class="afc-notation">Les 17 formes sont celles de la matrice lexicale de l’étape 2. <strong>1</strong> indique la présence d’une forme dans un texte, <strong>0</strong> son absence. Une forme répétée dans un même texte ne compte qu’une présence. La matrice comporte <strong>26 présences lexicales</strong>.</p>
+<div class="afc-demarche-titre afc-coordonnees-titre">Tableau des coordonnées AFC — premier axe factoriel</div>
+<div class="afc-table-scroll"><table class="afc-profils afc-tableau-coordonnees" aria-label="Coordonnées AFC des cinq textes, classées par ordre croissant"><thead><tr><th scope="col">Texte</th><th scope="col">Coordonnée sur l’axe 1</th></tr></thead><tbody><tr><th scope="row">T1</th><td>−1,025</td></tr><tr><th scope="row">T2</th><td>−0,742</td></tr><tr><th scope="row">T5</th><td>−0,575</td></tr><tr><th scope="row">T3</th><td>0,988</td></tr><tr><th scope="row">T4</th><td>1,129</td></tr></tbody></table></div>
+<p class="afc-notation">Coordonnées calculées sur la matrice binaire complète et arrondies à trois décimales. L’ordre croissant est <strong>T1 → T2 → T5 → T3 → T4</strong>. Le sens de l’axe est conventionnel : inverser tous les signes ne modifie pas les séparations possibles.</p>
 </div>
 <div class="afc-demarche-axe">
 <div class="afc-demarche-titre">Coordonnées sur l’axe 1 de l’AFC (calculées sur la matrice binaire)</div>
