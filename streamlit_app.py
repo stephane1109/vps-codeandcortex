@@ -3301,7 +3301,51 @@ with onglet_base_donnees:
                 st.info("Aucun programme Research SQLite accessible dans cet historique.")
 
     st.divider()
-    st.subheader("3. SQLite — collectes chronologiques")
+    st.subheader("3. SQLite — collectes classiques")
+    st.caption(
+        "Accès direct à scraptiktok.sqlite, la base opérationnelle des "
+        "collectes classiques. Le téléchargement crée une copie cohérente "
+        "sans modifier les collectes existantes."
+    )
+    if not cookie_historique:
+        st.warning("Rechargez la page pour accéder à la base classique.")
+    else:
+        try:
+            informations_classiques = api(
+                "/api/base-donnees/collectes-classiques"
+            )
+        except RuntimeError as erreur:
+            st.warning("Base classique indisponible : " + str(erreur))
+        else:
+            if informations_classiques.get("disponible"):
+                date_modification_classique = datetime.fromisoformat(
+                    informations_classiques["modifie_le"]
+                ).astimezone(ZoneInfo("Europe/Paris"))
+                taille_classique_mo = (
+                    informations_classiques["taille_octets"] / (1024 ** 2)
+                )
+                st.write(
+                    f"Fichier : {informations_classiques['nom']} · "
+                    f"{taille_classique_mo:.1f} Mo · "
+                    f"Dernière modification : "
+                    f"{date_modification_classique:%d/%m/%Y à %H h %M}"
+                )
+                st.link_button(
+                    "Télécharger les collectes classiques (SQLite)",
+                    "/api/base-donnees/collectes-classiques/telecharger",
+                    use_container_width=True,
+                    help="Télécharge une copie intégrale cohérente de la base "
+                         "classique sans modifier les sessions, publications "
+                         "ou commentaires enregistrés sur le VPS."
+                )
+            else:
+                st.info(
+                    "Aucune base scraptiktok.sqlite trouvée "
+                    "dans le volume persistant de ScrapTikTok."
+                )
+
+    st.divider()
+    st.subheader("4. SQLite — collectes chronologiques")
     st.caption(
         "Accès direct à collectes_chronologiques.sqlite3, indépendante de la "
         "base des programmes Research. Le téléchargement crée une copie "
@@ -3345,7 +3389,7 @@ with onglet_base_donnees:
                 )
 
     st.divider()
-    st.subheader("4. Concaténer des publications CSV")
+    st.subheader("5. Concaténer des publications CSV")
     st.caption(
         "Importez des fichiers publications.csv ou engagement.csv obtenus "
         "depuis PostgreSQL, SQLite ou les ZIP de collecte. "
