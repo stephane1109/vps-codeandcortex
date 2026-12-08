@@ -1065,7 +1065,6 @@
 
 <section aria-label="Étapes de la classification descendante hiérarchique">
 <p class="introduction-chd"><strong>La CHD en quelques mots.</strong> À partir d’un corpus segmenté, l’algorithme cherche d’abord à répartir les segments de texte en deux groupes dont les profils lexicaux sont aussi distincts que possible. Chaque groupe réunit ainsi des segments qui partagent un vocabulaire relativement homogène. L’algorithme répète ensuite cette opération de bipartition sur les groupes à subdiviser, jusqu’à atteindre les critères d’arrêt définis par les paramètres de classification. Les classes obtenues sont enfin décrites à partir des lemmes qui leur sont statistiquement associés.</p>
-<p class="section-caption">La segmentation définit les unités d’analyse (étape 1). La matrice lexicale permet ensuite la construction des classes (étapes 2 à 5). Enfin, le χ² décrit les lemmes associés aux classes obtenues (étape 6).</p>
 <div class="phase-stack" role="group" aria-label="Préparation du corpus, construction des classes et description statistique">
  <div class="phase-block phase-01" id="etape-1">
   <article class="phase-card"><span class="phase-number">01</span><div class="phase-body"><span class="phase-tag">Préparation du corpus</span><h3>Étape 1 · Segmenter le corpus</h3><p>Le corpus est découpé en unités de contexte élémentaires (UCE). Pour délimiter les segments, le logiciel utilise la taille cible définie par l’utilisateur (<code>segment_size</code>) et les signes de ponctuation forte (. ? ! :).</p></div></article>
