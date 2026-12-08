@@ -1032,8 +1032,24 @@
 .afc-8952[open] > summary .afc-simulateur__chevron{transform:rotate(180deg)}
 .afc-8952 > summary:focus-visible{outline:2px solid var(--red);outline-offset:3px}
 @media (prefers-reduced-motion:reduce){.afc-8952 > summary .afc-simulateur__chevron{transition:none}}
-#afc-exemple1-fondblanc,.afc-8952#exemple-calcul-bipartition{background:#fff !important;}
-#afc-exemple1-fondblanc summary,.afc-8952#exemple-calcul-bipartition > summary{background:#fff !important;border-radius:8px;}
+/* Fond blanc uniforme pour la bulle Zoom — Exemple 1. */
+details#exemple-calcul-bipartition,
+details#exemple-calcul-bipartition > summary,
+details#exemple-calcul-bipartition > p,
+details#exemple-calcul-bipartition .afc-8952-formule,
+details#exemple-calcul-bipartition .afc-8952-tableau,
+details#exemple-calcul-bipartition table,
+details#exemple-calcul-bipartition thead,
+details#exemple-calcul-bipartition tbody,
+details#exemple-calcul-bipartition tr,
+details#exemple-calcul-bipartition th,
+details#exemple-calcul-bipartition td {
+  background:#ffffff !important;
+  background-color:#ffffff !important;
+}
+details#exemple-calcul-bipartition > summary {
+  border-radius:8px;
+}
 </style>
 </head>
 <body><main>
