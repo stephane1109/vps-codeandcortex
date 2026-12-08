@@ -961,6 +961,41 @@
 .phase-block.phase-06 > .phase-theory > p strong:not(.chi2-usages__etiquette) {
   color:#204c52;
 }
+
+/* Zoom de l'étape 6 : bulle déroulante, sans modifier les calculs du simulateur. */
+.etape6-bulle-deroulante > summary {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:15px;
+  list-style:none;
+  cursor:pointer;
+}
+.etape6-bulle-deroulante > summary::-webkit-details-marker {display:none}
+.etape6-bulle-deroulante > summary h2 {margin:0;flex:1;min-width:0}
+.etape6-bulle-deroulante > summary::after {
+  content:"";
+  flex:none;
+  width:10px;
+  height:10px;
+  border-right:2px solid currentColor;
+  border-bottom:2px solid currentColor;
+  transform:rotate(45deg);
+  transition:transform .18s ease;
+  margin-right:4px;
+  color:#51400b;
+}
+.etape6-bulle-deroulante[open] > summary {
+  padding-bottom:13px;
+  margin-bottom:13px;
+  border-bottom:1px solid #e8cc5a;
+}
+.etape6-bulle-deroulante[open] > summary::after {transform:rotate(225deg)}
+.etape6-bulle-deroulante > summary:focus-visible {outline:2px solid var(--red);outline-offset:5px;border-radius:4px}
+#calculateur {scroll-margin-top:120px}
+@media (prefers-reduced-motion:reduce) {
+  .etape6-bulle-deroulante > summary::after {transition:none}
+}
 </style>
 </head>
 <body><main>
@@ -1509,8 +1544,8 @@
  </div>
 </div>
 <div class="phase-connector etape6-connector" aria-hidden="true"></div>
-<section aria-labelledby="calculateur" class="etape6-bulle-jaune">
-<h2 id="calculateur">Zoom : Étape 6 · Simulateur de χ²</h2>
+<details aria-labelledby="calculateur" class="etape6-bulle-jaune etape6-bulle-deroulante">
+<summary><h2 id="calculateur">Zoom : Étape 6 · Simulateur de χ²</h2></summary>
 <p class="section-caption">Exemple : 200 UCE, dont 50 dans une classe. &quot; Violence &quot; figure dans 30 UCE du corpus, dont 20 de cette classe. Modifiez les effectifs.</p>
 <div class="panel">
 <h3>Effectifs connus après la classification</h3>
@@ -1581,7 +1616,7 @@
 </div>
 <p class="interpretation" id="interpretation" role="status" aria-live="polite"></p>
 <p class="callout" id="conditions"></p>
-</section>
+</details>
 
 </section>
 
@@ -1993,6 +2028,8 @@ recalculer();document.querySelector('[data-preset="sur"]').setAttribute('aria-pr
     if (!cible) return;
     // Ouvrir la bulle explicative lorsque le sous-menu pointe vers un détail replié.
     if (cible.matches('details.afc-8952, details.afc-simulateur')) cible.open = true;
+    const simulateurChi2 = cible.closest('details.etape6-bulle-deroulante');
+    if (simulateurChi2) simulateurChi2.open = true;
     fermerSousMenus();
     const hauteurMenu = menu.getBoundingClientRect().height;
     const haut = window.scrollY + cible.getBoundingClientRect().top - hauteurMenu - 14;
