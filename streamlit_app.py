@@ -5,7 +5,6 @@ import html
 import json
 import os
 from datetime import date, datetime, timedelta, timezone
-from zoneinfo import ZoneInfo
 import re
 
 from pathlib import Path
@@ -3238,158 +3237,70 @@ with onglet_base_donnees:
                                 st.rerun()
 
     st.divider()
-    st.subheader("2. SQLite — collectes classiques")
+    st.subheader("2. SQLite — collectes Research programmées")
     st.caption(
-        "Accès direct à scraptiktok.sqlite, la base opérationnelle des "
-        "collectes classiques. Le téléchargement crée une copie cohérente "
-        "sans modifier les collectes existantes."
+        "SQLite Research ne relève pas de la limite des 30 jours de "
+        "l'historique temporaire. Pour consulter les données sur Mac, "
+        "téléchargez le ZIP d'une collecte, extrayez corpus.sqlite3, "
+        "puis ouvrez ce fichier dans DBeaver avec une connexion SQLite. "
+        "Ce fichier exporté contient publications et commentaires ; "
+        "il ne contient pas le calendrier du programme, conservé dans "
+        "collectes_research.sqlite3 sur le VPS."
     )
     if not cookie_historique:
-        st.warning("Rechargez la page pour accéder à la base classique.")
+        st.warning("Historique privé indisponible : rechargez la page.")
     else:
-        try:
-            informations_classiques = api(
-                "/api/base-donnees/collectes-classiques"
-            )
-        except RuntimeError as erreur:
-            st.warning("Base classique indisponible : " + str(erreur))
-        else:
-            if informations_classiques.get("disponible"):
-                date_modification_classique = datetime.fromisoformat(
-                    informations_classiques["modifie_le"]
-                ).astimezone(ZoneInfo("Europe/Paris"))
-                taille_classique_mo = (
-                    informations_classiques["taille_octets"] / (1024 ** 2)
+        if st.checkbox("Afficher mes collectes SQLite Research",
+                       key="base_sqlite_afficher", value=False):
+            try:
+                etat_sqlite = api("/api/research/plans")
+                plans_sqlite = etat_sqlite.get("plans") or []
+            except RuntimeError as erreur:
+                st.warning("Liste des programmes SQLite indisponible : " + str(erreur))
+                plans_sqlite = []
+            if plans_sqlite:
+                index_sqlite = st.selectbox(
+                    "Choisir une collecte Research dans SQLite",
+                    list(range(len(plans_sqlite))),
+                    format_func=lambda i: (
+                        f"{plans_sqlite[i].get('nom_sauvegarde') or 'Sans nom'} · "
+                        f"{plans_sqlite[i].get('statut', '')} · "
+                        f"{plans_sqlite[i].get('publications', 0)} publications"
+                    ),
+                    key="sqlite_plan_selection",
                 )
-                st.write(
-                    f"Fichier : {informations_classiques['nom']} · "
-                    f"{taille_classique_mo:.1f} Mo · "
-                    f"Dernière modification : "
-                    f"{date_modification_classique:%d/%m/%Y à %H h %M}"
+                plan_sqlite = plans_sqlite[index_sqlite]
+                identifiant_sqlite = plan_sqlite["id"]
+                st.caption(
+                    f"Publications : {plan_sqlite.get('publications', 0)} · "
+                    f"Commentaires : {plan_sqlite.get('commentaires', 0)}"
                 )
                 st.link_button(
-                    "Télécharger les collectes classiques (SQLite)",
-                    "/api/base-donnees/collectes-classiques/telecharger",
+                    "Télécharger cette collecte SQLite (ZIP)",
+                    f"/api/research/plans/{identifiant_sqlite}/export/zip",
                     use_container_width=True,
-                    help="Télécharge une copie intégrale cohérente de la base "
-                         "classique sans modifier les sessions, publications "
-                         "ou commentaires enregistrés sur le VPS."
+                    help="Publications et commentaires CSV, JSON, textes et une "
+                         "copie SQLite du corpus. Ne réinstalle pas le calendrier."
                 )
+                if st.button("Copier cette collecte SQLite dans PostgreSQL",
+                             key="sqlite_copier_postgres"):
+                    try:
+                        bilan_sqlite = api(
+                            f"/api/research/plans/{identifiant_sqlite}/synchroniser-postgres",
+                            {})
+                    except RuntimeError as erreur:
+                        st.error(str(erreur))
+                    else:
+                        st.success(
+                            f"Copie vers PostgreSQL : "
+                            f"{bilan_sqlite['publications']} publications et "
+                            f"{bilan_sqlite['commentaires']} commentaires."
+                        )
             else:
-                st.info(
-                    "Aucune base scraptiktok.sqlite trouvée "
-                    "dans le volume persistant de ScrapTikTok."
-                )
+                st.info("Aucun programme Research SQLite accessible dans cet historique.")
 
     st.divider()
-    st.subheader("3. SQLite — collectes chronologiques")
-    st.caption(
-        "Accès direct à collectes_chronologiques.sqlite3, indépendante de la "
-        "base des programmes Research. Le téléchargement crée une copie "
-        "cohérente sans modifier les données originales."
-    )
-    if not cookie_historique:
-        st.warning("Rechargez la page pour accéder à la base chronologique.")
-    else:
-        try:
-            informations_chronologiques = api(
-                "/api/base-donnees/collectes-chronologiques"
-            )
-        except RuntimeError as erreur:
-            st.warning("Base chronologique indisponible : " + str(erreur))
-        else:
-            if informations_chronologiques.get("disponible"):
-                date_modification = datetime.fromisoformat(
-                    informations_chronologiques["modifie_le"]
-                ).astimezone(ZoneInfo("Europe/Paris"))
-                taille_mo = (
-                    informations_chronologiques["taille_octets"] / (1024 ** 2)
-                )
-                st.write(
-                    f"Fichier : {informations_chronologiques['nom']} · "
-                    f"{taille_mo:.1f} Mo · "
-                    f"Dernière modification : "
-                    f"{date_modification:%d/%m/%Y à %H h %M}"
-                )
-                st.link_button(
-                    "Télécharger la collecte chronologique (SQLite)",
-                    "/api/base-donnees/collectes-chronologiques/telecharger",
-                    use_container_width=True,
-                    help="Télécharge une copie intégrale cohérente de la base "
-                         "chronologique. Les publications et commentaires "
-                         "restent inchangés sur le VPS."
-                )
-            else:
-                st.info(
-                    "Aucune base collectes_chronologiques.sqlite3 trouvée "
-                    "dans le volume persistant de ScrapTikTok."
-                )
-
-    st.divider()
-    with st.expander("Autres programmes Research — ancienne base SQLite", expanded=False):
-        st.caption(
-            "SQLite Research ne relève pas de la limite des 30 jours de "
-            "l'historique temporaire. Pour consulter les données sur Mac, "
-            "téléchargez le ZIP d'une collecte, extrayez corpus.sqlite3, "
-            "puis ouvrez ce fichier dans DBeaver avec une connexion SQLite. "
-            "Ce fichier exporté contient publications et commentaires ; "
-            "il ne contient pas le calendrier du programme, conservé dans "
-            "collectes_research.sqlite3 sur le VPS."
-        )
-        if not cookie_historique:
-            st.warning("Historique privé indisponible : rechargez la page.")
-        else:
-            if st.checkbox("Afficher mes collectes SQLite Research",
-                           key="base_sqlite_afficher", value=False):
-                try:
-                    etat_sqlite = api("/api/research/plans")
-                    plans_sqlite = etat_sqlite.get("plans") or []
-                except RuntimeError as erreur:
-                    st.warning("Liste des programmes SQLite indisponible : " + str(erreur))
-                    plans_sqlite = []
-                if plans_sqlite:
-                    index_sqlite = st.selectbox(
-                        "Choisir une collecte Research dans SQLite",
-                        list(range(len(plans_sqlite))),
-                        format_func=lambda i: (
-                            f"{plans_sqlite[i].get('nom_sauvegarde') or 'Sans nom'} · "
-                            f"{plans_sqlite[i].get('statut', '')} · "
-                            f"{plans_sqlite[i].get('publications', 0)} publications"
-                        ),
-                        key="sqlite_plan_selection",
-                    )
-                    plan_sqlite = plans_sqlite[index_sqlite]
-                    identifiant_sqlite = plan_sqlite["id"]
-                    st.caption(
-                        f"Publications : {plan_sqlite.get('publications', 0)} · "
-                        f"Commentaires : {plan_sqlite.get('commentaires', 0)}"
-                    )
-                    st.link_button(
-                        "Télécharger cette collecte SQLite (ZIP)",
-                        f"/api/research/plans/{identifiant_sqlite}/export/zip",
-                        use_container_width=True,
-                        help="Publications et commentaires CSV, JSON, textes et une "
-                             "copie SQLite du corpus. Ne réinstalle pas le calendrier."
-                    )
-                    if st.button("Copier cette collecte SQLite dans PostgreSQL",
-                                 key="sqlite_copier_postgres"):
-                        try:
-                            bilan_sqlite = api(
-                                f"/api/research/plans/{identifiant_sqlite}/synchroniser-postgres",
-                                {})
-                        except RuntimeError as erreur:
-                            st.error(str(erreur))
-                        else:
-                            st.success(
-                                f"Copie vers PostgreSQL : "
-                                f"{bilan_sqlite['publications']} publications et "
-                                f"{bilan_sqlite['commentaires']} commentaires."
-                            )
-                else:
-                    st.info("Aucun programme Research SQLite accessible dans cet historique.")
-
-    st.divider()
-    st.subheader("4. Concaténer des publications CSV")
+    st.subheader("3. Concaténer des publications CSV")
     st.caption(
         "Importez des fichiers publications.csv ou engagement.csv obtenus "
         "depuis PostgreSQL, SQLite ou les ZIP de collecte. "
