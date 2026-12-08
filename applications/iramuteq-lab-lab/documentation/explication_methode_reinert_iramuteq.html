@@ -1410,8 +1410,6 @@ details#exemple-calcul-bipartition > summary {
  <p><strong class="chi2-usages__etiquette">2. Optimiser par réaffectation.</strong> Réutiliser ce même χ² global pour accepter ou rejeter les déplacements individuels de segments entre les deux groupes. Ici aussi le χ² est utilisé un peu comme une "distance".</p>
  <p><strong class="chi2-usages__etiquette">3. Caractériser les classes.</strong> Calculer ensuite le χ² (p-value) de chaque forme lexicale caractérisant chaque classe.</p>
 </div>
-<p><strong class="chi2-usages__etiquette">Premier usage du χ² : sélectionner la bipartition.</strong> Le χ² de Pearson compare la répartition des <strong>présences lexicales (0 ou 1 par texte et par forme)</strong> entre les deux groupes. Un mot répété deux fois dans un texte compte une seule présence dans ce texte.</p>
-<p><strong>Critère de choix.</strong> Plus le χ² est élevé, plus la répartition des formes diffère entre les deux groupes. Le moteur retient la meilleure division initiale, puis peut tester des réaffectations. Le χ² de caractérisation des classes finales est une étape distincte.</p>
 <div class="afc-demarche-matrice">
 <div class="afc-demarche-titre">Comparer les quatre divisions candidates (matrice binaire)</div>
 <div class="afc-table-scroll"><table class="afc-profils afc-candidats"><thead><tr><th>Position</th><th>Groupe A / groupe B</th><th>χ²</th></tr></thead><tbody><tr><th scope="row">B1</th><td>T1 / T2, T5, T3, T4</td><td>12,051</td></tr><tr><th scope="row">B2</th><td>T1, T2 / T5, T3, T4</td><td>18,958</td></tr><tr class="afc-resultat-max"><th scope="row">B3</th><td>T1, T2, T5 / T3, T4</td><td>21,903</td></tr><tr><th scope="row">B4</th><td>T1, T2, T5, T3 / T4</td><td>17,550</td></tr></tbody></table></div>
