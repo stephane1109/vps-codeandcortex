@@ -3,6 +3,7 @@
 
 - <a href="https://www.codeandcortex.fr" target="_blank" rel="noopener noreferrer">codeandcortex.fr</a>
 - <a href="https://www.codeandcortex.fr/comprendre-chd-methode-reinert/" target="_blank" rel="noopener noreferrer">Comprendre la CHD</a>
+- <a href="/explication_methode_reinert_iramuteq.html" target="_blank" rel="noopener noreferrer">Approche théorique et statistique de la méthode Reinert (Dense !)</a>
 
 
 ## IRaMuTeQ
