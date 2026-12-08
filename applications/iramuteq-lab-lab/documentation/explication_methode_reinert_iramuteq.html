@@ -1390,15 +1390,7 @@ details#exemple-calcul-bipartition > summary {
 </div>
 <p><strong class="chi2-usages__etiquette">Premier usage du χ² : sélectionner la bipartition.</strong> Le χ² de Pearson compare la répartition des <strong>présences lexicales (0 ou 1 par texte et par forme)</strong> entre les deux groupes. Un mot répété deux fois dans un texte compte une seule présence dans ce texte.</p>
 <p><strong>Critère de choix.</strong> Plus le χ² est élevé, plus la répartition des formes diffère entre les deux groupes. Le moteur retient la meilleure division initiale, puis peut tester des réaffectations. Le χ² de caractérisation des classes finales est une étape distincte.</p>
-<div aria-label="Pourquoi le χ² intervient après l’AFC" class="afc-deux-calculs" role="note">
-<h5>Pourquoi comparer les divisions avec le χ² ?</h5>
-
-<p><strong>Le χ² répond ensuite à une autre question : parmi B1, B2, B3 et B4, laquelle oppose le plus fortement les vocabulaires des deux groupes ?</strong> Pour chaque division, la CHD rassemble les textes du groupe A et ceux du groupe B, puis additionne les présences de chaque forme dans chacun des groupes. Elle obtient un <strong>tableau de 2 groupes × 17 formes</strong> et en calcule le χ² de Pearson.</p>
-<p><strong>Exemple avec B3.</strong> Le groupe A contient T1, T2 et T5 ; le groupe B contient T3 et T4. Dans la matrice binaire, la forme "philosophie" apparaît dans trois textes du groupe A et aucun du groupe B ; "lutins" apparaît dans aucun texte du groupe A et deux du groupe B. Le χ² utilise ces répartitions, ainsi que celles des quinze autres formes, pour mesurer la <strong>différence globale entre les deux groupes</strong>.</p>
-<div class="afc-table-scroll"><table aria-label="Extrait du tableau comparé pour la division B3" class="afc-profils"><thead><tr><th>Groupe</th><th>philosophie</th><th>lutins</th><th>Autres formes</th></tr></thead><tbody><tr><th scope="row">A = T1, T2, T5</th><td>3</td><td>0</td><td>15 autres colonnes</td></tr><tr><th scope="row">B = T3, T4</th><td>0</td><td>2</td><td>15 autres colonnes</td></tr></tbody></table></div>
-
-<p><strong>Ne pas confondre deux objets :</strong> les coordonnées de l’AFC servent à ordonner les textes ; le χ² de Pearson de l’étape 4 sert à comparer les <strong>groupes</strong> formés par les divisions. Il n’est pas calculé à partir de l’écart numérique entre T5 et T3.</p>
-</div><div class="afc-demarche-matrice">
+<div class="afc-demarche-matrice">
 <div class="afc-demarche-titre">Comparer les quatre divisions candidates (matrice binaire)</div>
 <div class="afc-table-scroll"><table class="afc-profils afc-candidats"><thead><tr><th>Position</th><th>Groupe A / groupe B</th><th>χ²</th></tr></thead><tbody><tr><th scope="row">B1</th><td>T1 / T2, T5, T3, T4</td><td>12,051</td></tr><tr><th scope="row">B2</th><td>T1, T2 / T5, T3, T4</td><td>18,958</td></tr><tr class="afc-resultat-max"><th scope="row">B3</th><td>T1, T2, T5 / T3, T4</td><td>21,903</td></tr><tr><th scope="row">B4</th><td>T1, T2, T5, T3 / T4</td><td>17,550</td></tr></tbody></table></div>
 <p class="afc-notation">Les quatre valeurs proviennent <strong>du même calcul de χ² de Pearson sur la matrice binaire</strong> (26 présences lexicales). B3 est maximale : χ² = <strong>21,903</strong>.</p>
