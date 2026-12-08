@@ -5,6 +5,7 @@ import html
 import json
 import os
 from datetime import date, datetime, timedelta, timezone
+from zoneinfo import ZoneInfo
 import re
 
 from pathlib import Path
@@ -3300,7 +3301,51 @@ with onglet_base_donnees:
                 st.info("Aucun programme Research SQLite accessible dans cet historique.")
 
     st.divider()
-    st.subheader("3. Concaténer des publications CSV")
+    st.subheader("3. SQLite — collectes chronologiques")
+    st.caption(
+        "Accès direct à collectes_chronologiques.sqlite3, indépendante de la "
+        "base des programmes Research. Le téléchargement crée une copie "
+        "cohérente sans modifier les données originales."
+    )
+    if not cookie_historique:
+        st.warning("Rechargez la page pour accéder à la base chronologique.")
+    else:
+        try:
+            informations_chronologiques = api(
+                "/api/base-donnees/collectes-chronologiques"
+            )
+        except RuntimeError as erreur:
+            st.warning("Base chronologique indisponible : " + str(erreur))
+        else:
+            if informations_chronologiques.get("disponible"):
+                date_modification = datetime.fromisoformat(
+                    informations_chronologiques["modifie_le"]
+                ).astimezone(ZoneInfo("Europe/Paris"))
+                taille_mo = (
+                    informations_chronologiques["taille_octets"] / (1024 ** 2)
+                )
+                st.write(
+                    f"Fichier : {informations_chronologiques['nom']} · "
+                    f"{taille_mo:.1f} Mo · "
+                    f"Dernière modification : "
+                    f"{date_modification:%d/%m/%Y à %H h %M}"
+                )
+                st.link_button(
+                    "Télécharger la collecte chronologique (SQLite)",
+                    "/api/base-donnees/collectes-chronologiques/telecharger",
+                    use_container_width=True,
+                    help="Télécharge une copie intégrale cohérente de la base "
+                         "chronologique. Les publications et commentaires "
+                         "restent inchangés sur le VPS."
+                )
+            else:
+                st.info(
+                    "Aucune base collectes_chronologiques.sqlite3 trouvée "
+                    "dans le volume persistant de ScrapTikTok."
+                )
+
+    st.divider()
+    st.subheader("4. Concaténer des publications CSV")
     st.caption(
         "Importez des fichiers publications.csv ou engagement.csv obtenus "
         "depuis PostgreSQL, SQLite ou les ZIP de collecte. "
