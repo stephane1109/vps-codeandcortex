@@ -877,11 +877,20 @@
 .phase3-entete-video .chd-dendro-icone{text-decoration:none}
 
 /* Fond bleu pâle harmonisé avec la pastille de l’étape 2 (var(--teal-soft)). */
-.phase-stack .phase-theory.afc-quinze-conteneur,
-.afc-quinze-conteneur .afc-quinze-exemple {
+.phase-stack .phase-theory.afc-quinze-conteneur {
   background:var(--teal-soft);
   border-color:#c5e7e4;
   color:#254a51;
+}
+/* Un seul encadrement pour la section des 15 bipartitions. */
+.afc-quinze-conteneur .afc-quinze-exemple {
+  margin:0;
+  padding:0;
+  background:transparent;
+  border:0;
+  border-radius:0;
+  box-shadow:none;
+  color:inherit;
 }
 .afc-quinze-conteneur .afc-quinze-exemple h4,
 .afc-quinze-conteneur .afc-quinze-exemple strong {color:#204c52}
