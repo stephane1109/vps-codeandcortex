@@ -1501,7 +1501,6 @@ details#exemple-calcul-bipartition > summary {
    </div>
    <p><strong>Le paramètre <code>mincl</code> ?</strong> Il fixe le nombre minimal de segments de texte (UCE) qu’une classe doit contenir pour être retenue.</p>
    <p><strong>Exemple en classification :</strong> Avec <strong>1 000 UCE</strong> et le réglage de phase 1 fixé à <strong>10</strong>, le seuil automatique est <code>mincl = 1 000 / 10 = 100 UCE</code>. Une branche de 80 UCE se situe sous ce seuil ; une branche de 140 UCE le dépasse.</p>
-   <div class="mincl-line"><span class="mincl-chip">Classification simple : <code>mincl = arrondi(N / T)</code></span></div>
    <p><small><code>N</code> = nombre d’UCE ; <code>T</code> = nombre de classes terminales paramétré pour la phase 1.</small></p>
    <div class="note-interface" role="note">
     <p><strong>Interface IRaMuTeQ-lab.</strong> Le paramètre &quot; Nombre minimum d’UCE par classe terminale (<code>mincl</code>) &quot; propose deux modes : <strong>Automatique</strong> (seuil calculé par l’application) et <strong>Manuel</strong> (seuil renseigné par l’utilisateur).</p>
