@@ -864,7 +864,10 @@
 
 .vocabulaire-terme-zoom{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 .vocabulaire-terme-zoom .chd-dendro-icone{float:none;margin:0;vertical-align:middle}
-.reaffectation-dialogue{padding:0;border:0;border-radius:16px;background:#fff;max-width:min(980px,96vw);width:min(980px,96vw);box-shadow:0 18px 70px rgba(0,0,0,.32);overflow:hidden}
+.reaffectation-dialogue{padding:0;border:0;border-radius:16px;background:#fff;max-width:min(980px,96vw);width:min(980px,96vw);max-height:calc(100vh - 32px);max-height:calc(100dvh - 32px);box-shadow:0 18px 70px rgba(0,0,0,.32);overflow:hidden}
+.reaffectation-dialogue[open]{display:flex;flex-direction:column}
+.reaffectation-dialogue__entete{flex:0 0 auto}
+.reaffectation-dialogue__corps{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}
 .reaffectation-dialogue::backdrop{background:rgba(15,23,42,.68)}
 .reaffectation-dialogue__entete{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:16px 18px 12px;border-bottom:1px solid #e2e8ee;background:#fbfcfd}
 .reaffectation-dialogue__entete h4{margin:0;color:#203247;font-size:18px}
