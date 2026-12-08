@@ -1406,9 +1406,9 @@ details#exemple-calcul-bipartition > summary {
 <aside class="phase-theory">
 <div class="chi2-usages__synthese" role="note" aria-label="Trois fonctions du chi-deux dans la CHD">
  <p class="chi2-usages__titre">Les trois fonctions du χ² dans la CHD</p>
- <p><strong class="chi2-usages__etiquette">1. Sélectionner la bipartition.</strong> Comparer les coupures candidates et retenir celle dont le χ² global est maximal.</p>
- <p><strong class="chi2-usages__etiquette">2. Optimiser par réaffectation.</strong> Réutiliser ce même χ² global pour accepter ou rejeter les déplacements individuels de segments entre les deux groupes.</p>
- <p><strong class="chi2-usages__etiquette">3. Caractériser les classes.</strong> Calculer ensuite le χ² (pvalue) de chaque forme lexicale caractérisant chaque classe.</p>
+ <p><strong class="chi2-usages__etiquette">1. Sélectionner la bipartition.</strong> Comparer les divisions candidates et retenir celle dont le χ² global est maximal. Ici le χ² est utilisé un peu comme une "distance".</p>
+ <p><strong class="chi2-usages__etiquette">2. Optimiser par réaffectation.</strong> Réutiliser ce même χ² global pour accepter ou rejeter les déplacements individuels de segments entre les deux groupes. Ici aussi le χ² est utilisé un peu comme une "distance".</p>
+ <p><strong class="chi2-usages__etiquette">3. Caractériser les classes.</strong> Calculer ensuite le χ² (p-value) de chaque forme lexicale caractérisant chaque classe.</p>
 </div>
 <p><strong class="chi2-usages__etiquette">Premier usage du χ² : sélectionner la bipartition.</strong> Le χ² de Pearson compare la répartition des <strong>présences lexicales (0 ou 1 par texte et par forme)</strong> entre les deux groupes. Un mot répété deux fois dans un texte compte une seule présence dans ce texte.</p>
 <p><strong>Critère de choix.</strong> Plus le χ² est élevé, plus la répartition des formes diffère entre les deux groupes. Le moteur retient la meilleure division initiale, puis peut tester des réaffectations. Le χ² de caractérisation des classes finales est une étape distincte.</p>
