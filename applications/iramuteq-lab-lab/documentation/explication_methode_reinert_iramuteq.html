@@ -696,8 +696,9 @@
 .afc-simulateur__stat span{font-size:12px;color:var(--muted)}
 .afc-simulateur__graphique{background:#fbfcfd;border:1px solid var(--line);border-radius:10px;padding:10px 7px;overflow-x:auto;margin-top:11px}
 .afc-simulateur__graphique svg{display:block;min-width:570px;width:100%;height:auto}
-.afc-simulateur__tables{display:grid;grid-template-columns:1fr 1.25fr;gap:13px;margin-top:16px}
-.afc-simulateur__table{overflow-x:auto;border:1px solid var(--line);border-radius:8px;max-height:390px}
+.afc-simulateur__tables{display:grid;grid-template-columns:minmax(0,1fr);gap:13px;margin-top:16px}
+.afc-simulateur__tables > div{min-width:0;max-width:100%}
+.afc-simulateur__table{width:100%;max-width:100%;min-width:0;box-sizing:border-box;overflow-x:auto;border:1px solid var(--line);border-radius:8px;max-height:390px}
 .afc-simulateur__table table{font-size:12px;width:100%;border-collapse:collapse;line-height:1.55}
 .afc-simulateur__table th,.afc-simulateur__table td{padding:8px 10px;border-bottom:1px solid #e8ebee;text-align:left;white-space:nowrap}
 .afc-simulateur__table th{background:#f0f3f5;position:sticky;top:0;font-weight:750}
