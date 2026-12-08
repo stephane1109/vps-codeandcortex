@@ -3238,70 +3238,7 @@ with onglet_base_donnees:
                                 st.rerun()
 
     st.divider()
-    st.subheader("2. SQLite — collectes Research programmées")
-    st.caption(
-        "SQLite Research ne relève pas de la limite des 30 jours de "
-        "l'historique temporaire. Pour consulter les données sur Mac, "
-        "téléchargez le ZIP d'une collecte, extrayez corpus.sqlite3, "
-        "puis ouvrez ce fichier dans DBeaver avec une connexion SQLite. "
-        "Ce fichier exporté contient publications et commentaires ; "
-        "il ne contient pas le calendrier du programme, conservé dans "
-        "collectes_research.sqlite3 sur le VPS."
-    )
-    if not cookie_historique:
-        st.warning("Historique privé indisponible : rechargez la page.")
-    else:
-        if st.checkbox("Afficher mes collectes SQLite Research",
-                       key="base_sqlite_afficher", value=False):
-            try:
-                etat_sqlite = api("/api/research/plans")
-                plans_sqlite = etat_sqlite.get("plans") or []
-            except RuntimeError as erreur:
-                st.warning("Liste des programmes SQLite indisponible : " + str(erreur))
-                plans_sqlite = []
-            if plans_sqlite:
-                index_sqlite = st.selectbox(
-                    "Choisir une collecte Research dans SQLite",
-                    list(range(len(plans_sqlite))),
-                    format_func=lambda i: (
-                        f"{plans_sqlite[i].get('nom_sauvegarde') or 'Sans nom'} · "
-                        f"{plans_sqlite[i].get('statut', '')} · "
-                        f"{plans_sqlite[i].get('publications', 0)} publications"
-                    ),
-                    key="sqlite_plan_selection",
-                )
-                plan_sqlite = plans_sqlite[index_sqlite]
-                identifiant_sqlite = plan_sqlite["id"]
-                st.caption(
-                    f"Publications : {plan_sqlite.get('publications', 0)} · "
-                    f"Commentaires : {plan_sqlite.get('commentaires', 0)}"
-                )
-                st.link_button(
-                    "Télécharger cette collecte SQLite (ZIP)",
-                    f"/api/research/plans/{identifiant_sqlite}/export/zip",
-                    use_container_width=True,
-                    help="Publications et commentaires CSV, JSON, textes et une "
-                         "copie SQLite du corpus. Ne réinstalle pas le calendrier."
-                )
-                if st.button("Copier cette collecte SQLite dans PostgreSQL",
-                             key="sqlite_copier_postgres"):
-                    try:
-                        bilan_sqlite = api(
-                            f"/api/research/plans/{identifiant_sqlite}/synchroniser-postgres",
-                            {})
-                    except RuntimeError as erreur:
-                        st.error(str(erreur))
-                    else:
-                        st.success(
-                            f"Copie vers PostgreSQL : "
-                            f"{bilan_sqlite['publications']} publications et "
-                            f"{bilan_sqlite['commentaires']} commentaires."
-                        )
-            else:
-                st.info("Aucun programme Research SQLite accessible dans cet historique.")
-
-    st.divider()
-    st.subheader("3. SQLite — collectes classiques")
+    st.subheader("2. SQLite — collectes classiques")
     st.caption(
         "Accès direct à scraptiktok.sqlite, la base opérationnelle des "
         "collectes classiques. Le téléchargement crée une copie cohérente "
@@ -3345,7 +3282,7 @@ with onglet_base_donnees:
                 )
 
     st.divider()
-    st.subheader("4. SQLite — collectes chronologiques")
+    st.subheader("3. SQLite — collectes chronologiques")
     st.caption(
         "Accès direct à collectes_chronologiques.sqlite3, indépendante de la "
         "base des programmes Research. Le téléchargement crée une copie "
@@ -3389,7 +3326,70 @@ with onglet_base_donnees:
                 )
 
     st.divider()
-    st.subheader("5. Concaténer des publications CSV")
+    with st.expander("Autres programmes Research — ancienne base SQLite", expanded=False):
+        st.caption(
+            "SQLite Research ne relève pas de la limite des 30 jours de "
+            "l'historique temporaire. Pour consulter les données sur Mac, "
+            "téléchargez le ZIP d'une collecte, extrayez corpus.sqlite3, "
+            "puis ouvrez ce fichier dans DBeaver avec une connexion SQLite. "
+            "Ce fichier exporté contient publications et commentaires ; "
+            "il ne contient pas le calendrier du programme, conservé dans "
+            "collectes_research.sqlite3 sur le VPS."
+        )
+        if not cookie_historique:
+            st.warning("Historique privé indisponible : rechargez la page.")
+        else:
+            if st.checkbox("Afficher mes collectes SQLite Research",
+                           key="base_sqlite_afficher", value=False):
+                try:
+                    etat_sqlite = api("/api/research/plans")
+                    plans_sqlite = etat_sqlite.get("plans") or []
+                except RuntimeError as erreur:
+                    st.warning("Liste des programmes SQLite indisponible : " + str(erreur))
+                    plans_sqlite = []
+                if plans_sqlite:
+                    index_sqlite = st.selectbox(
+                        "Choisir une collecte Research dans SQLite",
+                        list(range(len(plans_sqlite))),
+                        format_func=lambda i: (
+                            f"{plans_sqlite[i].get('nom_sauvegarde') or 'Sans nom'} · "
+                            f"{plans_sqlite[i].get('statut', '')} · "
+                            f"{plans_sqlite[i].get('publications', 0)} publications"
+                        ),
+                        key="sqlite_plan_selection",
+                    )
+                    plan_sqlite = plans_sqlite[index_sqlite]
+                    identifiant_sqlite = plan_sqlite["id"]
+                    st.caption(
+                        f"Publications : {plan_sqlite.get('publications', 0)} · "
+                        f"Commentaires : {plan_sqlite.get('commentaires', 0)}"
+                    )
+                    st.link_button(
+                        "Télécharger cette collecte SQLite (ZIP)",
+                        f"/api/research/plans/{identifiant_sqlite}/export/zip",
+                        use_container_width=True,
+                        help="Publications et commentaires CSV, JSON, textes et une "
+                             "copie SQLite du corpus. Ne réinstalle pas le calendrier."
+                    )
+                    if st.button("Copier cette collecte SQLite dans PostgreSQL",
+                                 key="sqlite_copier_postgres"):
+                        try:
+                            bilan_sqlite = api(
+                                f"/api/research/plans/{identifiant_sqlite}/synchroniser-postgres",
+                                {})
+                        except RuntimeError as erreur:
+                            st.error(str(erreur))
+                        else:
+                            st.success(
+                                f"Copie vers PostgreSQL : "
+                                f"{bilan_sqlite['publications']} publications et "
+                                f"{bilan_sqlite['commentaires']} commentaires."
+                            )
+                else:
+                    st.info("Aucun programme Research SQLite accessible dans cet historique.")
+
+    st.divider()
+    st.subheader("4. Concaténer des publications CSV")
     st.caption(
         "Importez des fichiers publications.csv ou engagement.csv obtenus "
         "depuis PostgreSQL, SQLite ou les ZIP de collecte. "
