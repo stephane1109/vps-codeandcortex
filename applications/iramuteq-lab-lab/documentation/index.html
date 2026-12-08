@@ -338,7 +338,7 @@
 
 
 /* Exemple déroulant AFC : comparaison du nombre théorique de bipartitions. */
-.afc-8952{margin:12px 24px 0 64px;padding:12px 16px;border:1px solid #e8cc5a;border-left:4px solid #c29d00;border-radius:11px;background:#fff8d8;color:#4d411d;box-shadow:0 2px 12px rgba(111,90,13,.05)}
+.afc-8952{margin:12px 24px 0 64px;padding:12px 16px;border:1px solid #e8cc5a;border-left:4px solid #c29d00;border-radius:11px;background:#fff;color:#4d411d;box-shadow:0 2px 12px rgba(111,90,13,.05)}
 .afc-8952 summary{font-size:14px;font-weight:750;color:#59460d;cursor:pointer;line-height:1.55}
 .afc-8952 summary:focus-visible{outline:2px solid #c29d00;outline-offset:3px}
 .afc-8952[open] summary{margin-bottom:13px}
@@ -512,7 +512,7 @@
   background:var(--teal-soft);border:1px solid #e8cc5a;border-left:5px solid #c29d00;
   border-radius:14px;box-shadow:var(--shadow);
 }
-.section-approfondissement > .zoom-heading{margin:0 0 10px;color:#59460d}
+.section-approfondissement > .zoom-heading{margin:0 0 10px;color:#000000}
 .section-approfondissement > .section-caption{margin:0 0 16px;max-width:none}
 .section-approfondissement > .ponct-demo{
   display:block;width:100%;max-width:none;box-sizing:border-box;
@@ -1010,6 +1010,30 @@
 .afc-demarche-matrice .afc-coordonnees-titre {margin-top:19px}
 .afc-demarche-matrice .afc-tableau-coordonnees {max-width:560px}
 .afc-demarche-matrice .afc-tableau-coordonnees td:last-child {font-variant-numeric:tabular-nums;font-weight:700}
+
+/* Intégration du simulateur dans la bulle explicative du troisième usage du χ². */
+.phase-block.phase-06 > .phase-theory > .etape6-bulle-deroulante {
+  width: 100%;
+  max-width: none;
+  margin: 15px 0;
+}
+.etape6-bulle-deroulante > summary h2.zoom-heading {
+  display:flex;
+  align-items:center;
+  gap:10px;
+}
+.etape6-bulle-deroulante > summary .zoom-icon {flex:none}
+
+/* Harmonisation de l'exemple AFC avec le titre du simulateur des divisions. */
+.afc-8952 > summary{list-style:none;display:flex;align-items:center;gap:10px;font-size:19px;font-weight:750;color:var(--red-dark);line-height:1.55;cursor:pointer}
+.afc-8952 > summary::-webkit-details-marker{display:none}
+.afc-8952 > summary::marker{content:""}
+.afc-8952 > summary .afc-simulateur__chevron{flex:none;margin-left:auto;transition:transform .18s ease}
+.afc-8952[open] > summary .afc-simulateur__chevron{transform:rotate(180deg)}
+.afc-8952 > summary:focus-visible{outline:2px solid var(--red);outline-offset:3px}
+@media (prefers-reduced-motion:reduce){.afc-8952 > summary .afc-simulateur__chevron{transition:none}}
+#afc-exemple1-fondblanc,.afc-8952#exemple-calcul-bipartition{background:#fff !important;}
+#afc-exemple1-fondblanc summary,.afc-8952#exemple-calcul-bipartition > summary{background:#fff !important;border-radius:8px;}
 </style>
 </head>
 <body><main>
@@ -1093,11 +1117,11 @@
   <div class="ponct-en-tete">
    <div>
     <h3>Étape 1 · Étude de la segmentation / pondération</h3>
-   <p class="ponct-info"><strong>Une des spécificités de la segmentation dans IRaMuTeQ est de pondérer la ponctuation forte.</strong> (cf. <a href="https://sourceforge.net/p/iramuteq/mailman/message/29329475/" target="_blank" rel="noopener noreferrer">Pierre Ratinaud, liste officielle IRaMuTeQ, 29 mai 2012</a> - Le fichier <code>corpus.py</code>, fonction <code>decouperlist()</code>, reproduit les poids avec 6, 5, 4, 1 et 0,01 ; voir le <a href="https://gitlab.huma-num.fr/pratinaud/iramuteq/-/blob/3.0/corpus.py#L1208-1209" target="_blank" rel="noopener noreferrer">code officiel, branche 3.0, ligne 1208 (surlignée)</a> et une <a href="https://github.com/emilienschultz/webiramuteq/blob/ed38f7924801760e3c9c606a7e4199e9427510a5/corpus.py#L1202-L1240" target="_blank" rel="noopener noreferrer">copie consultable du code</a>. Pour rechercher une ponctuation forte, l’algorithme examine jusqu’à 15 positions au-delà de la taille cible (40 occurrences par défaut).</p>
+   <p class="ponct-info"><strong>Une des spécificités de la segmentation dans IRaMuTeQ est de pondérer la ponctuation forte.</strong> (cf. <a href="https://sourceforge.net/p/iramuteq/mailman/message/29329475/" target="_blank" rel="noopener noreferrer">Pierre Ratinaud, liste officielle IRaMuTeQ, 29 mai 2012</a> - Le fichier <code>corpus.py</code>, fonction <code>decouperlist()</code>, reproduit les poids avec 6, 5, 4, 1 et 0,01 ; voir le <a href="https://gitlab.huma-num.fr/pratinaud/iramuteq/-/blob/3.0/corpus.py#L1208-1209" target="_blank" rel="noopener noreferrer">code officiel, branche 3.0, ligne 1208 (surlignée)</a>. Pour rechercher une ponctuation forte, l’algorithme examine jusqu’à 15 positions au-delà de la taille cible (40 occurrences par défaut).</p>
    <details class="ponct-source-code"><summary>Voir les poids dans le code source officiel (branche 3.0)</summary>
     <p>Dans <code>corpus.py</code>, fonction <code>decouperlist()</code>, la ligne 1208 fixe les poids :</p>
     <pre><code><mark>1208  separateurs = [['.', 6.0], ['?', 6.0], ['!', 6.0], ['£$£', 6.0], [':', 5.0], [';', 4.0], [',', 1.0], [' ', 0.01]]</mark></code></pre>
-    <p>Le marqueur <code>$</code> est ajouté à la fin du texte ; il est traité avant la comparaison des poids :</p>
+    <p>Le marqueur <code>$</code> est ajouté à la fin du texte :</p>
     <pre><code><mark>1262  def prep_txtlist(txt) :
 1263      return txt.split() + ['$']</mark>
 
@@ -1131,7 +1155,7 @@
   <div class="ponct-verification__grille">
    <div><span>Taille cible</span><strong id="ponct-valeur-cible">40</strong></div>
    <div><span>Ponctuation retenue</span><strong id="ponct-valeur-signe">—</strong></div>
-   <div><span>Position du signe dans le texte</span><strong id="ponct-valeur-index">—</strong><small id="ponct-valeur-position">—</small></div>
+   <div><span>Position du signe dans le texte</span><strong id="ponct-valeur-index">—</strong></div>
    <div><span>Poids de la ponctuation</span><strong id="ponct-valeur-poids">—</strong></div>
    <div><span>Écart avec la cible (+1)</span><strong id="ponct-valeur-ecart">—</strong></div>
   </div>
@@ -1153,7 +1177,7 @@
  <div class="phase-block phase-02" id="etape-2">
   <article class="phase-card"><span class="phase-number">02</span><div class="phase-body"><span class="phase-tag">Préparation de la matrice lexicale</span><h3>Étape 2 · Construire la matrice UCE × lemmes</h3><p>Chaque ligne représente une UCE et chaque colonne une forme / un lemme. La matrice décrit les formes présentes dans les segments.</p></div></article>
   <aside class="chd-matrice-exemple" aria-label="Exemple : cinq textes et leur matrice lexicale">
-    <p>Dans cet exemple, le corpus comporte cinq textes. Chaque texte constitue une unité d’analyse pour la construction de la matrice lexicale.</p>
+    <p>Dans cet exemple, le corpus comporte cinq textes (5 segments de texte). Chaque texte constitue une unité d’analyse pour la construction de la matrice lexicale.</p>
     <div class="chd-matrice-documents" aria-label="Texte intégral des cinq textes de l’exemple"><div class="chd-matrice-document"><strong>Texte 1</strong><span>La philosophie de l’esprit est une approche moderne de la métaphysique.</span></div><div class="chd-matrice-document"><strong>Texte 2</strong><span>Dans la philosophie moderne, l’esprit n’est plus le véhicule de la conscience.</span></div><div class="chd-matrice-document"><strong>Texte 3</strong><span>Oui-Oui salua les lutins et monta dans son véhicule.</span></div><div class="chd-matrice-document"><strong>Texte 4</strong><span>"Attention aux lutins, Oui-Oui, attention !" s’écria Monsieur Culbuto.</span></div><div class="chd-matrice-document"><strong>Texte 5</strong><span>Il y a un culbuto historique entre philosophie métaphysique et philosophie matérialiste.</span></div></div>
     <div class="chd-matrice-barre">
       <span class="chd-matrice-intitule">Affichage de la matrice</span>
@@ -1171,7 +1195,7 @@
 <article class="phase-card"><span class="phase-number">03</span><div class="phase-body"><span class="phase-tag">Construction des classes</span><div class="phase3-entete-video"><h3>Étape 3 · Ordonner les UCE avec l’AFC</h3><a class="chd-dendro-icone" id="chd-video-barnier-ouvrir" href="https://www.youtube.com/watch?v=T9r8T5WZYHY" target="_blank" rel="noopener noreferrer" aria-label="Voir la vidéo de Julien Barnier dans un nouvel onglet" title="Voir la vidéo de Julien Barnier (nouvel onglet)"><svg xmlns="http://www.w3.org/2000/svg" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m16.5 16.5 4 4"/><path d="M11 8v6M8 11h6"/></svg></a></div><p>L’AFC place chaque segment de texte (UCE) sur un axe, selon les mots qu’il contient. La CHD range ensuite les segments dans cet ordre. Pour former deux groupes, elle essaie les séparations entre deux segments voisins, plutôt que toutes les combinaisons possibles. Avec cinq textes, elle n’a ainsi que quatre séparations à comparer, au lieu de 15 regroupements possibles. Elle utilise ensuite le χ² pour choisir la séparation qui distingue le mieux les deux groupes (étape 4).</p></div></article>
 <aside class="phase-theory afc-quinze-conteneur"><section aria-labelledby="afc-quinze-titre" class="afc-quinze-exemple">
 <h4 id="afc-quinze-titre">Les 15 bipartitions possibles avec nos cinq textes</h4>
-<p class="afc-quinze-explication">Dans notre exemple, cinq textes peuvent être répartis en deux groupes non vides de 15 manières distinctes. L’AFC calcule une coordonnée pour chacun des cinq textes sur le premier axe factoriel. L’algorithme utilise cet ordonnancement pour examiner quatre divisions initiales, calcule leur χ², puis procède à des <strong>réaffectations des textes d’un groupe à l’autre</strong> pour maximiser cette statistique. Une réaffectation consiste donc à déplacer un texte du groupe A vers le groupe B, ou inversement, si ce déplacement augmente le χ².</p>
+<p class="afc-quinze-explication">Dans notre exemple, cinq textes peuvent être répartis en deux groupes non vides de 15 manières distinctes. L’AFC calcule une coordonnée pour chacun des cinq textes sur le premier axe factoriel. L’algorithme utilise cet ordonnancement pour examiner quatre divisions initiales, calcule leur χ², puis procède à des <strong>réaffectations des textes d’un groupe à l’autre</strong> pour maximiser cette statistique. Une réaffectation consiste donc à déplacer un texte du groupe A vers le groupe B, si ce déplacement augmente le χ².</p>
 <div class="afc-quinze-textes">
 <div class="afc-quinze-texte"><strong>T1.</strong> La philosophie de l’esprit est une approche moderne de la métaphysique.</div>
 <div class="afc-quinze-texte"><strong>T2.</strong> Dans la philosophie moderne, l’esprit n’est plus le véhicule de la conscience.</div>
@@ -1198,9 +1222,9 @@
 <tr><td>15</td><td>T1, T3, T4, T5</td><td>T2</td><td>—</td></tr>
 </tbody></table></div>
 <p class="afc-quinze-explication afc-quinze-synthese">Toutes ces 15 séparations sont mathématiquement possibles, mais, après avoir ordonné les textes T1 → T2 → T5 → T3 → T4 selon le premier axe de l’AFC, la CHD teste initialement les quatre divisions B1, B2, B3 et B4, repérées dans la dernière colonne. B3 sépare T1, T2, T5 de T3, T4.</p>
-</section><p class="phase-ref"><a href="https://www.codeandcortex.fr/comprendre-chd-methode-reinert/" rel="noopener noreferrer" target="_blank">Exemple pédagogique de la méthode Reinert</a> · <a href="https://gitlab.huma-num.fr/pratinaud/iramuteq/-/blob/3.0/Rscripts/CHD.R#L93-110" rel="noopener noreferrer" target="_blank">Code source : <code>CHD.R</code>, lignes 93–110 (<code>boostana</code>, premier axe et tri)</a>.</p></aside>
+</section><p class="phase-ref"><a href="https://gitlab.huma-num.fr/pratinaud/iramuteq/-/blob/3.0/Rscripts/CHD.R#L93-110" rel="noopener noreferrer" target="_blank">Code source : <code>CHD.R</code>, lignes 93–110</a>.</p></aside>
 <div aria-label="Comment l’AFC ordonne les textes avant la bipartition" class="afc-bulle afc-bulle--bleu" role="note">
-<div class="afc-titre-zoom"><h4>Comment l’AFC prépare-t-elle la première bipartition ?</h4><button type="button" class="chd-dendro-icone" id="afc-coord-ouvrir" aria-label="Afficher l’explication du calcul des coordonnées AFC" aria-haspopup="dialog" aria-controls="afc-coord-dialogue" title="Afficher l’explication du calcul des coordonnées AFC"><svg xmlns="http://www.w3.org/2000/svg" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m16.5 16.5 4 4"/><path d="M11 8v6M8 11h6"/></svg></button></div>
+<div class="afc-titre-zoom"><h4>Comment l’AFC prépare-t-elle la première division ?</h4><button type="button" class="chd-dendro-icone" id="afc-coord-ouvrir" aria-label="Afficher l’explication du calcul des coordonnées AFC" aria-haspopup="dialog" aria-controls="afc-coord-dialogue" title="Afficher l’explication du calcul des coordonnées AFC"><svg xmlns="http://www.w3.org/2000/svg" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m16.5 16.5 4 4"/><path d="M11 8v6M8 11h6"/></svg></button></div>
 <p><strong>1. Calcul des coordonnées par l'AFC.</strong> L'AFC analyse la matrice lexicale de cinq textes et 17 formes lexicales. Elle compare les mots présents dans chaque texte et calcule une coordonnée pour chaque texte sur le premier axe factoriel. Ces coordonnées permettent de classer les cinq textes dans un ordre.</p>
 <div class="afc-demarche-matrice">
 <div class="afc-demarche-titre">Matrice lexicale complète des cinq textes — 17 formes (0/1)</div>
@@ -1266,7 +1290,7 @@
 
 <p class="afc-transition">À ce stade, les cinq textes sont ordonnés et les quatre divisions B1 à B4 sont définies. <strong>L’étape 4 montre comment le χ² permet de choisir entre elles.</strong></p></div>
 <details class="afc-8952" id="exemple-calcul-bipartition">
-<summary class="zoom-heading"><span class="zoom-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><circle cx="10.5" cy="10.5" r="5.5" stroke="currentColor" stroke-width="2"/><path d="M15 15L20 20" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><path d="M10.5 8V13" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M8 10.5H13" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></span><span>Zoom : Exemple 1 — pourquoi l’AFC réduit-elle le nombre de bipartitions à examiner ?</span></summary>
+<summary class="zoom-heading"><span class="zoom-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><circle cx="10.5" cy="10.5" r="5.5" stroke="currentColor" stroke-width="2"/><path d="M15 15L20 20" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><path d="M10.5 8V13" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M8 10.5H13" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></span><span>Zoom : Exemple 1 — pourquoi l’AFC réduit-elle le nombre de bipartitions à examiner ?</span><svg class="afc-simulateur__chevron" viewBox="0 0 24 24" width="19" height="19" fill="none" aria-hidden="true"><path d="m6 9 6 6 6-6" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg></summary>
 <p>Après nettoyage, un corpus est composé de <strong>8 952 segments de texte</strong>. Sans ordonnancement préalable, une recherche exhaustive devrait envisager toutes les répartitions de ces segments en deux groupes non vides.</p>
 <div aria-label="Nombre de bipartitions : deux puissance n moins un, moins un" class="afc-8952-formule">N = 2<sup>n − 1</sup> − 1</div>
 <p>Avec <strong>n = 8 952</strong> : <strong>N = 2<sup>8 951</sup> − 1 ≈ 3,307 × 10<sup>2 694</sup></strong>, soit un nombre de <strong>2 695 chiffres</strong>.</p>
@@ -1397,7 +1421,7 @@
 <div class="note-interface chd-etape4-interface" role="note">
 <p>Dans le logiciel/application : <strong>Fréquence minimum d’un mot (par défaut : 3).</strong> Ce seuil écarte du calcul de la classification les formes apparaissant moins de 3 fois dans le corpus. Il limite l’influence des formes trop rares et réduit le nombre de colonnes de la matrice lexicale.</p>
 </div>
-</div><p><strong class="chi2-usages__etiquette">Deuxième usage du χ² : optimiser la réaffectation.</strong> Une fois B3 retenue, l’algorithme peut améliorer la séparation en déplaçant individuellement des segments d’un groupe à l’autre. Il recalcule <strong>le même χ² de séparation</strong> pour chaque déplacement essayé et conserve les déplacements qui l’augmentent. Les coordonnées de l’AFC ne sont pas recalculées lors de ces essais. Pour une division ultérieure, il réalise une nouvelle AFC sur le groupe à diviser, recherche de nouvelles divisions puis compare leurs χ².</p><p><strong>Principe de la CHD :</strong> AFC → quatre divisions initiales dans cet exemple → calcul du χ² → sélection de B3 → réaffectations éventuelles → nouvelles divisions. Le procédé descend du corpus entier vers des groupes de plus en plus petits.</p>
+</div><p><strong class="chi2-usages__etiquette">Deuxième usage du χ² : optimiser la réaffectation.</strong> Une fois B3 retenue, l’algorithme peut améliorer la séparation en déplaçant individuellement des segments d’un groupe à l’autre. Il recalcule <strong>le même χ² de séparation</strong> pour chaque déplacement essayé et conserve les déplacements qui l’augmentent. Les coordonnées de l’AFC ne sont pas recalculées lors de ces essais. Pour une division ultérieure, il réalise une nouvelle AFC sur le groupe à diviser, recherche de nouvelles divisions puis compare leurs χ².</p>
 <div aria-label="Vérification dans le code source officiel" class="chd-verification-code" role="note">
 <p><strong>Code source officiel d’IRaMuTeQ.</strong> Les opérations figurent explicitement dans <code>Rscripts/CHD.R</code></p>
 <p><code>MyChiSq()</code>, lignes 9–14 : calcule le χ² de Pearson avec les effectifs observés et attendus.</p>
@@ -1513,17 +1537,8 @@
  <div class="phase-block phase-06" id="etape-6">
   <article class="phase-card phase-end"><span class="phase-number">06</span><div class="phase-body"><span class="phase-tag">Description des classes obtenues</span><div class="phase6-entete-zoom"><h3>Étape 6 · Repérer les lemmes caractéristiques</h3><button type="button" class="chd-dendro-icone" id="chd-etape6-ouvrir" aria-label="Afficher le graphique des lemmes caractéristiques" aria-haspopup="dialog" aria-controls="chd-etape6-dialogue" title="Afficher le graphique des lemmes caractéristiques"><svg xmlns="http://www.w3.org/2000/svg" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m16.5 16.5 4 4"/><path d="M11 8v6M8 11h6"/></svg></button></div><p>Les classes sont désormais connues. On ne déplace plus les UCE. Pour chaque classe, le logiciel compare le nombre réel d’UCE contenant un lemme au nombre statistiquement attendu.</p></div></article>
   <aside class="phase-theory"><p><strong class="chi2-usages__etiquette">Troisième usage du χ² : caractériser les formes lexicales.</strong> Il <strong>décrit</strong> une classe, il ne sert pas à la construire. Exemple : parmi 200 UCE, 50 sont dans une classe. Prenons en exemple la forme &quot; violence &quot; qui est présente dans 30 UCE du corpus, dont 20 dans cette classe. L’effectif attendu sous indépendance est <strong>7,5 UCE</strong> ; l’effectif observé est <strong>20 UCE</strong>. Le χ² mesure cet écart.</p>
-   <div class="hypotheses-chi2" role="note" aria-label="Hypothèses statistiques et p-value du troisième usage du chi-deux">
-    <p><strong>Un test pour chaque lemme et chaque classe.</strong> Le logiciel vérifie si la présence du lemme dans les UCE est associée à leur appartenance à la classe, et non simplement si le lemme apparaît dans celle-ci.</p>
-    <p><strong>H₀ — Hypothèse nulle :</strong> la présence du lemme et l’appartenance à la classe sont indépendantes. Les écarts entre effectifs observés et attendus relèvent des fluctuations statistiques.</p>
-    <p><strong>H₁ — Hypothèse alternative :</strong> la présence du lemme est associée à l’appartenance à la classe. Il est surreprésenté ou sous-représenté par rapport à ce qui serait attendu sous H₀.</p>
-    <p><strong>p-value :</strong> probabilité, si H₀ est vraie, d’obtenir un χ² au moins aussi élevé que celui observé. Plus elle est faible, plus les données sont incompatibles avec H₀. Au seuil conventionnel de <strong>p &lt; 0,05</strong>, l’association est considérée comme statistiquement significative ; cela ne signifie pas que H₀ a 5 % de chances d’être vraie.</p>
-    <p><strong>Exemple « violence » :</strong> χ²(1) ≈ <strong>32,680</strong> ; p ≈ <strong>1,09 × 10⁻⁸</strong>. Le lemme est <strong>significativement surreprésenté</strong> dans la classe étudiée (20 UCE observées contre 7,5 attendues). Le signe de l’écart indique le sens de l’association ; la p-value renseigne sa significativité.</p>
-   </div><p class="phase-ref"><a href="https://pratinaud.gitpages.huma-num.fr/iramuteq-website/documentation/documentation_19_02_2014.pdf#page=23" target="_blank" rel="noopener noreferrer">Documentation IRaMuTeQ : profils des classes</a></p></aside>
- </div>
-</div>
-<details aria-labelledby="calculateur" class="etape6-bulle-jaune etape6-bulle-deroulante">
-<summary><h2 id="calculateur">Zoom : Étape 6 · Simulateur de χ²</h2></summary>
+   <details aria-labelledby="calculateur" class="etape6-bulle-jaune etape6-bulle-deroulante">
+<summary><h2 id="calculateur" class="zoom-heading"><span class="zoom-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><circle cx="10.5" cy="10.5" r="5.5" stroke="currentColor" stroke-width="2"/><path d="M15 15L20 20" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><path d="M10.5 8V13" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M8 10.5H13" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></span><span>Zoom : Étape 6 · Simulateur de χ²</span></h2></summary>
 <p class="section-caption">Exemple : 200 UCE, dont 50 dans une classe. &quot; Violence &quot; figure dans 30 UCE du corpus, dont 20 de cette classe. Modifiez les effectifs.</p>
 <div class="panel">
 <h3>Effectifs connus après la classification</h3>
@@ -1595,6 +1610,16 @@
 <p class="interpretation" id="interpretation" role="status" aria-live="polite"></p>
 <p class="callout" id="conditions"></p>
 </details>
+   <div class="hypotheses-chi2" role="note" aria-label="Hypothèses statistiques et p-value du troisième usage du chi-deux">
+    <p><strong>Un test pour chaque lemme et chaque classe.</strong> Le logiciel vérifie si la présence du lemme dans les UCE est associée à leur appartenance à la classe, et non simplement si le lemme apparaît dans celle-ci.</p>
+    <p><strong>H₀ — Hypothèse nulle :</strong> la présence du lemme et l’appartenance à la classe sont indépendantes. Les écarts entre effectifs observés et attendus relèvent des fluctuations statistiques.</p>
+    <p><strong>H₁ — Hypothèse alternative :</strong> la présence du lemme est associée à l’appartenance à la classe. Il est surreprésenté ou sous-représenté par rapport à ce qui serait attendu sous H₀.</p>
+    <p><strong>p-value :</strong> probabilité, si H₀ est vraie, d’obtenir un χ² au moins aussi élevé que celui observé. Plus elle est faible, plus les données sont incompatibles avec H₀. Au seuil conventionnel de <strong>p &lt; 0,05</strong>, l’association est considérée comme statistiquement significative ; cela ne signifie pas que H₀ a 5 % de chances d’être vraie.</p>
+    <p><strong>Exemple « violence » :</strong> χ²(1) ≈ <strong>32,680</strong> ; p ≈ <strong>1,09 × 10⁻⁸</strong>. Le lemme est <strong>significativement surreprésenté</strong> dans la classe étudiée (20 UCE observées contre 7,5 attendues). Le signe de l’écart indique le sens de l’association ; la p-value renseigne sa significativité.</p>
+   </div><p class="phase-ref"><a href="https://pratinaud.gitpages.huma-num.fr/iramuteq-website/documentation/documentation_19_02_2014.pdf#page=23" target="_blank" rel="noopener noreferrer">Documentation IRaMuTeQ : profils des classes</a></p></aside>
+ </div>
+</div>
+
 
 </section>
 
@@ -1774,7 +1799,7 @@ recalculer();document.querySelector('[data-preset="sur"]').setAttribute('aria-pr
    if (!tokens.length) {
      element('ponct-nombre').textContent = '0';
      element('ponct-score').textContent = '—';
-     ['ponct-valeur-signe', 'ponct-valeur-index', 'ponct-valeur-position',
+     ['ponct-valeur-signe', 'ponct-valeur-index',
        'ponct-valeur-poids', 'ponct-valeur-ecart'].forEach(id => {
        element(id).textContent = '—';
      });
@@ -1805,7 +1830,6 @@ recalculer();document.querySelector('[data-preset="sur"]').setAttribute('aria-pr
      const ecartSansCorrection = Math.abs(taille - (gagnant.i + 1));
      element('ponct-valeur-signe').textContent = gagnant.token === ' ' ? 'espace' : gagnant.token;
      element('ponct-valeur-index').textContent = String(gagnant.i + 1);
-     element('ponct-valeur-position').textContent = 'Le premier élément est numéroté 1 (mots et ponctuation).';
      element('ponct-valeur-poids').textContent = gagnant.poids.toFixed(2).replace('.', ',');
      element('ponct-valeur-ecart').textContent = String(gagnant.distance);
      // Affichage de toutes les valeurs numériques nécessaires à la reproduction du calcul.
@@ -1817,7 +1841,7 @@ recalculer();document.querySelector('[data-preset="sur"]').setAttribute('aria-pr
        `${decimals(gagnant.score)}.`;
    } else {
      // Si la fin du texte entre dans la marge autorisée, aucune division n'est à départager.
-     ['ponct-valeur-signe', 'ponct-valeur-index', 'ponct-valeur-position',
+     ['ponct-valeur-signe', 'ponct-valeur-index',
        'ponct-valeur-poids', 'ponct-valeur-ecart'].forEach(id => {
        element(id).textContent = '—';
      });
