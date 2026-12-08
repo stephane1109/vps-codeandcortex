@@ -896,6 +896,30 @@
 .afc-quinze-conteneur .afc-quinze-exemple strong {color:#204c52}
 .afc-quinze-conteneur .afc-quinze-table th {background:#d9eeec;color:#204c52}
 .afc-quinze-conteneur .afc-quinze-table-conteneur {border-color:#c5e7e4}
+
+/* Bulle de l'étape 3 : même bleu pâle que l'étape 2 et les 15 bipartitions. */
+.afc-bulle.afc-bulle--bleu {
+  background:var(--teal-soft);
+  border-color:#c5e7e4;
+  border-left-color:var(--teal);
+  color:#254a51;
+  box-shadow:0 2px 12px rgba(8,111,109,.05);
+}
+.afc-bulle--bleu h4,
+.afc-bulle--bleu .afc-demarche-titre,
+.afc-bulle--bleu .afc-mini-card h5 {color:#204c52}
+.afc-bulle--bleu .afc-demarche-matrice,
+.afc-bulle--bleu .afc-demarche-axe,
+.afc-bulle--bleu .afc-mini-card {
+  background:#f8fdfc;
+  border-color:#c5e7e4;
+}
+.afc-bulle--bleu .afc-profils,
+.afc-bulle--bleu .afc-profils tbody th,
+.afc-bulle--bleu .afc-legend {color:#254a51}
+.afc-bulle--bleu .afc-profils thead th {background:#d9eeec;color:#204c52}
+.afc-bulle--bleu .afc-profils th,
+.afc-bulle--bleu .afc-profils td {border-bottom-color:#c5e7e4}
 </style>
 </head>
 <body><main>
@@ -1086,7 +1110,7 @@
 </tbody></table></div>
 <p class="afc-quinze-explication afc-quinze-synthese">Lecture. Toutes ces 15 séparations sont mathématiquement possibles, mais, après avoir ordonné les textes T1 → T2 → T5 → T3 → T4 selon le premier axe de l’AFC, la CHD teste initialement les quatre divisions B1, B2, B3 et B4, repérées dans la dernière colonne. B3 sépare T1, T2, T5 de T3, T4.</p>
 </section><p class="phase-ref"><a href="https://www.codeandcortex.fr/comprendre-chd-methode-reinert/" rel="noopener noreferrer" target="_blank">Exemple pédagogique de la méthode Reinert</a> · <a href="https://gitlab.huma-num.fr/pratinaud/iramuteq/-/blob/3.0/Rscripts/CHD.R#L93-110" rel="noopener noreferrer" target="_blank">Code source : <code>CHD.R</code>, lignes 93–110 (<code>boostana</code>, premier axe et tri)</a>.</p></aside>
-<div aria-label="Comment l’AFC ordonne les textes avant la bipartition" class="afc-bulle" role="note">
+<div aria-label="Comment l’AFC ordonne les textes avant la bipartition" class="afc-bulle afc-bulle--bleu" role="note">
 <div class="afc-titre-zoom"><h4>Comment l’AFC prépare-t-elle la première bipartition ?</h4><button type="button" class="chd-dendro-icone" id="afc-coord-ouvrir" aria-label="Afficher l’explication du calcul des coordonnées AFC" aria-haspopup="dialog" aria-controls="afc-coord-dialogue" title="Afficher l’explication du calcul des coordonnées AFC"><svg xmlns="http://www.w3.org/2000/svg" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m16.5 16.5 4 4"/><path d="M11 8v6M8 11h6"/></svg></button></div>
 <p><strong>1. Calcul des coordonnées par l'AFC.</strong> L'AFC analyse la matrice lexicale de cinq textes et 17 formes lexicales. Elle compare les mots présents dans chaque texte et calcule une coordonnée pour chaque texte sur le premier axe factoriel. Ces coordonnées permettent de classer les cinq textes dans un ordre. L'AFC ne calcule pas les 15 regroupements possibles : c'est ensuite la CHD qui recherche la meilleure séparation entre les textes.</p>
 <div class="afc-demarche-matrice">
