@@ -1484,7 +1484,7 @@ details.vocabulaire dd {color:#304e63}
 <div class="note-interface chd-etape4-interface" role="note">
 <p>Dans le logiciel/application : <strong>Fréquence minimum d’un mot (par défaut : 3).</strong> Ce seuil écarte du calcul de la classification les formes apparaissant moins de 3 fois dans le corpus. Il limite l’influence des formes trop rares et réduit le nombre de colonnes de la matrice lexicale.</p>
 </div>
-</details><p><strong class="chi2-usages__etiquette">Deuxième usage du χ² : optimiser la réaffectation.</strong> Une fois B3 retenue, l’algorithme peut améliorer la séparation en déplaçant individuellement des segments d’un groupe à l’autre. Il recalcule <strong>le même χ² de séparation</strong> pour chaque déplacement essayé et conserve les déplacements qui l’augmentent. Les coordonnées de l’AFC ne sont pas recalculées lors de ces essais. Pour une division ultérieure, il réalise une nouvelle AFC sur le groupe à diviser, recherche de nouvelles divisions puis compare leurs χ².</p>
+</details>
 <div aria-label="Vérification dans le code source officiel" class="chd-verification-code" role="note">
 <p><strong>Code source officiel d’IRaMuTeQ.</strong> Les opérations figurent explicitement dans <code>Rscripts/CHD.R</code></p>
 <p><code>MyChiSq()</code>, lignes 9–14 : calcule le χ² de Pearson avec les effectifs observés et attendus.</p>
