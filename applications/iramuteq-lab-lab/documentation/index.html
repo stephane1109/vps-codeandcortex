@@ -1305,22 +1305,6 @@
  <p><strong>Où intervient le χ² ?</strong> Pour chacune des 999 coupures initiales, la CHD regroupe les présences lexicales des deux côtés et calcule le χ² du tableau <strong>2 groupes × formes</strong>. Elle sélectionne la coupure de χ² maximal, puis peut essayer des réaffectations d’UCE pour améliorer cette valeur.</p>
  <p class="afc-mille-exemple__renvoi">Après la première bipartition, une nouvelle AFC sera calculée sur la branche qui doit être divisée. Voir l’étape 5.</p>
 
-<section class="afc-passage-etape4" aria-labelledby="afc-passage-etape4-titre">
- <h4 id="afc-passage-etape4-titre">De l’AFC au χ² : pourquoi cette méthode évite-t-elle des milliards de comparaisons ?</h4>
- <p><strong>L’AFC ne forme pas encore les deux groupes.</strong> Elle calcule une coordonnée pour chacune des UCE retenues et les classe dans un ordre unique sur le premier axe factoriel. Cet ordre est ensuite utilisé par la CHD pour délimiter ses <strong>coupures candidates</strong>.</p>
- <div class="afc-passage-etape4__chaine" role="group" aria-label="Séquence de calcul de la première bipartition pour mille unités de contexte élémentaires">
-  <div class="afc-passage-etape4__boite"><strong>1 000 UCE</strong><span>présentes dans la matrice lexicale</span></div>
-  <span class="afc-passage-etape4__fleche" aria-hidden="true">→</span>
-  <div class="afc-passage-etape4__boite"><strong>1 000 coordonnées</strong><span>calculées par l’AFC, puis ordonnées sur l’axe 1</span></div>
-  <span class="afc-passage-etape4__fleche" aria-hidden="true">→</span>
-  <div class="afc-passage-etape4__boite"><strong>999 coupures</strong><span>au maximum, entre deux UCE successives</span></div>
-  <span class="afc-passage-etape4__fleche" aria-hidden="true">→</span>
-  <div class="afc-passage-etape4__boite"><strong>999 χ²</strong><span>au maximum, comparés par la CHD pour retenir une première division</span></div>
- </div>
- <p><strong>Le gain de temps vient de la réduction des partitions à examiner, et non de la réduction du nombre d’UCE projetées.</strong> Pour 1 000 UCE, l’ordonnancement limite la recherche initiale à 999 coupures au lieu des <strong>2<sup>999</sup> − 1 ≈ 5,36 × 10<sup>300</sup></strong> bipartitions théoriquement possibles dans une recherche exhaustive. L’AFC a elle-même un coût de calcul, mais évite cette exploration combinatoire.</p>
- <p><strong>Passage à l’étape 4.</strong> L’AFC n’est <strong>pas recalculée 999 fois</strong> : la CHD reprend l’ordre obtenu, constitue pour chaque coupure deux groupes d’UCE et calcule leur χ² à partir des présences lexicales du tableau <strong>2 groupes × formes</strong>. Elle compare les valeurs et choisit la coupure de χ² maximal, avant d’éventuelles réaffectations.</p>
- <p class="afc-passage-etape4__conclusion"><strong>À retenir :</strong> les <strong>coordonnées AFC</strong> déterminent l’ordre des UCE ; le <strong>χ² de la CHD</strong> mesure la séparation des vocabulaires entre les deux groupes. Le χ² de sélection <strong>n’est pas la distance numérique entre les coordonnées</strong>.</p>
-</section>
 </details>
 
 <details class="afc-simulateur" id="simulateur-divisions-afc" aria-labelledby="afc-simulateur-titre">
