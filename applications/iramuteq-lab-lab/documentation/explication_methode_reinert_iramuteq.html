@@ -543,6 +543,25 @@
 .chd-descente .chd-descente__note{font-size:12.5px;line-height:1.55;margin:10px 0 0}
 @media (max-width:560px){.chd-descente__groupes{grid-template-columns:1fr}.chd-descente{padding:10px 8px}}
 
+/* Schéma de la descente CHD : ouverture et fermeture natives, sans JavaScript. */
+.chd-descente-deroulante > summary.chd-descente__titre {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:12px;
+  list-style:none;
+  cursor:pointer;
+  margin-bottom:0;
+}
+.chd-descente-deroulante > summary::-webkit-details-marker {display:none}
+.chd-descente-deroulante > summary::marker {content:""}
+.chd-descente-deroulante[open] > summary.chd-descente__titre {margin-bottom:11px}
+.chd-descente-deroulante > summary:focus-visible {outline:2px solid #c29d00;outline-offset:3px}
+.chd-descente-deroulante .chd-descente__chevron {flex:none;transition:transform .18s ease}
+.chd-descente-deroulante[open] .chd-descente__chevron {transform:rotate(180deg)}
+@media (prefers-reduced-motion:reduce) {.chd-descente-deroulante .chd-descente__chevron {transition:none}}
+
+
 
 /* Démonstration exhaustive des 15 bipartitions de cinq textes (étape 3). */
 .afc-quinze-exemple{margin:13px 0 15px;padding:14px;background:#fffdf1;border:1px solid #e8d8a1;border-radius:10px}
@@ -1445,8 +1464,8 @@ details#exemple-calcul-bipartition > summary {
   <article class="phase-card"><span class="phase-number">05</span><div class="phase-body"><span class="phase-tag">Construction des classes</span><h3>Étape 5 · Produire les branches terminales et sélectionner les classes</h3><p><strong>Pourquoi une classification « hiérarchique descendante » ?</strong> Elle part du corpus entier, le divise une première fois en deux groupes, puis divise successivement certaines branches de cet arbre. Les groupes deviennent progressivement plus spécifiques. Dans IRaMuTeQ, le nombre de branches terminales règle cette phase provisoire ; <code>mincl</code> intervient pour sélectionner les classes retenues.</p></div></article>
   <aside class="phase-theory">
    <p><strong>Divisions successives.</strong> Après la première bipartition, le moteur choisit une branche à diviser (en principe la plus grande parmi celles qui peuvent encore être divisées). <strong>Il recalcule l’AFC sur la matrice binaire de cette branche</strong>, détermine un nouvel ordre des UCE, compare de nouvelles divisions par le χ² et effectue, si nécessaire, des réaffectations. <strong>Chaque nouvelle bipartition produit deux branches.</strong> Le processus se répète jusqu’aux conditions d’arrêt et de sélection des classes comme par exemple le nombre de segments minimum dans une classe. <a href="https://gitlab.huma-num.fr/pratinaud/iramuteq/-/blob/3.0/Rscripts/CHD.R#L293-386" target="_blank" rel="noopener noreferrer">Code source : <code>CHD.R</code></a>.</p>
-   <div class="chd-descente" role="note" aria-label="Schéma de la première bipartition et des divisions successives">
-    <p class="chd-descente__titre">Schéma : de la première bipartition aux branches de la CHD</p>
+   <details class="chd-descente chd-descente-deroulante" id="schema-branches-chd" aria-label="Schéma de la première bipartition et des divisions successives">
+    <summary class="chd-descente__titre"><span>Schéma : de la première bipartition aux branches de la CHD</span><svg class="chd-descente__chevron" viewBox="0 0 24 24" width="19" height="19" fill="none" aria-hidden="true"><path d="m6 9 6 6 6-6" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg></summary>
     <div class="chd-descente__corpus"><strong>Corpus initial : T1, T2, T3, T4, T5</strong><span>Première AFC → quatre divisions B1 à B4 → χ² maximal : B3</span></div>
     <div class="chd-descente__fleche" aria-hidden="true">↓</div>
     <div class="chd-descente__groupes">
@@ -1457,7 +1476,7 @@ details#exemple-calcul-bipartition > summary {
     <div class="chd-descente__corpus"><strong>Division suivante (si elle est possible)</strong><span>Nouvelle AFC sur le groupe A → nouvelles divisions → nouveaux χ² → deux nouvelles branches</span></div>
     <p class="chd-descente__note">Dans cet exemple, le groupe A est le plus grand. Les groupes sont provisoires : la division ne se poursuit que si les conditions d’effectif et de calcul sont remplies.</p>
     <p class="chd-descente__note"><strong>Deux usages distincts de l’AFC :</strong> pendant la CHD, elle ordonne les UCE pour préparer chaque bipartition ; après la CHD, une autre AFC peut représenter graphiquement les classes et les formes lexicales.</p>
-   </div>
+   </details>
    <p class="phase1-maximum-branches"><strong>Lorsque vous réglez &quot;Nombre de classes terminales de la phase 1&quot; à 10, l’algorithme cherche à produire 10 branches terminales au maximum.</strong><button type="button" class="chd-dendro-icone" id="chd-arbre-phase1-ouvrir" aria-label="Agrandir l’arbre des divisions CHD" aria-haspopup="dialog" aria-controls="chd-arbre-phase1-dialogue" title="Afficher l’arbre des divisions CHD"><svg xmlns="http://www.w3.org/2000/svg" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m16.5 16.5 4 4"/><path d="M11 8v6M8 11h6"/></svg></button></p>
    <p>En classification simple, ce paramètre fixe le nombre maximal de branches recherchées pendant la première phase, et non le nombre de classes finales effectivement obtenues. Le paramètre <code>mincl</code> intervient ensuite pour déterminer quelles branches possèdent suffisamment de segments pour être conservées comme classes distinctes. Leur combinaison influence le nombre de classes finales, mais ne détermine pas directement la division optimale, recherchée à partir du χ².</p>
     <div class="note-interface" role="note">
