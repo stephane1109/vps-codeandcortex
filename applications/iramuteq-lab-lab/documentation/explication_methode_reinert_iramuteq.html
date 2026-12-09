@@ -269,6 +269,10 @@
 .chd-etape4-tableau-contributions tbody td:last-child,.chd-etape4-tableau-contributions tfoot td:last-child{background:#fff5cb;color:#752b1f;font-weight:800}
 .chd-etape4-tableau-contributions tfoot th,.chd-etape4-tableau-contributions tfoot td{border-top:2px solid #c5b77e;background:#f8f6ec}
 .chd-etape4-formules #etape4-verification-somme{font-size:12px;color:#42505f;margin:6px 0 11px}
+/* Lisibilité des définitions et des abréviations du tableau des contributions. */
+.chd-etape4-formules #etape4-exemple-observe,.chd-etape4-formules #etape4-exemple-attendu{padding-left:12px;border-left:3px solid #c2d3e2;color:#263a49}
+.chd-etape4-formules #etape4-legende-contributions{padding:10px 12px;border-radius:7px;background:#f2f6fa;color:#263a49;font-size:13px;line-height:1.55;margin:12px 0 8px}
+
 
 .chd-etape4-repartitions{margin:11px 0}
 .chd-etape4-repartitions summary{cursor:pointer;font-size:13px;font-weight:800;color:#554213}
@@ -1573,14 +1577,18 @@ details.etape6-bulle-deroulante .math-panel {
 </div>
 <h4>Calcul du χ²</h4>
 <div aria-live="polite" class="chd-etape4-formules">
-<p><strong>Effectif attendu :</strong> E = (total du groupe × total du lemme) / total général.</p>
+<p><strong>Effectif observé (O) :</strong> nombre de textes d’un groupe dans lesquels une forme lexicale est présente. Dans cette matrice binaire, une forme compte <strong>1</strong> lorsqu’elle apparaît dans un texte et <strong>0</strong> lorsqu’elle en est absente. Même répétée plusieurs fois dans un texte, elle ne compte qu’une présence. L’effectif observé est la somme de ces présences dans le groupe ; ce n’est donc pas le nombre brut d’occurrences du mot.</p>
+<p id="etape4-exemple-observe">Exemple : « approche » apparaît dans 1 texte du groupe A (textes 1, 2 et 5), donc O(A) = <strong>1</strong>. Elle est absente des textes du groupe B (textes 3 et 4), donc O(B) = <strong>0</strong>.</p>
+<p><strong>Effectif attendu (E) :</strong> nombre <strong>théorique</strong> de présences d’une forme dans un groupe si la répartition des formes lexicales était indépendante de l’appartenance au groupe. Il est obtenu à partir des totaux du tableau, et non par un nouveau comptage dans les textes. Il peut être décimal, contrairement à un effectif observé.</p>
+<p><strong>Calcul de l’effectif attendu :</strong> E = (total des présences lexicales du groupe × total des présences de la forme dans le corpus) / total des présences lexicales du tableau.</p>
 <p id="etape4-exemple-attendu">Pour "approche" dans le groupe A : E = (15 × 1) / 26 = <strong>0,58</strong>.</p>
-<p><strong>Contribution d’une case :</strong> (O − E)² / E.</p>
+<p><strong>Contribution d’une case au χ² :</strong> (O − E)² / E. On compare donc le nombre de présences <strong>observé</strong> au nombre de présences <strong>attendu</strong> pour chaque forme dans chaque groupe.</p>
 <p id="etape4-exemple-contribution">Pour cette case : (1 − 0,58)² / 0,58 = <strong>0,31</strong>.</p>
 <p><strong>χ² de la répartition :</strong> somme des contributions de toutes les cases (deux groupes × 17 formes) : <output class="chd-etape4-chi" id="etape4-chi2">21,903</output></p>
 <p><strong>Comment obtient-on ce χ² ?</strong> On calcule les écarts aux effectifs attendus pour chaque forme lexicale dans les deux groupes. Chaque forme fournit donc deux contributions (groupe A et groupe B), puis un sous-total. Le χ² final est la somme des sous-totaux des 17 formes.</p>
 <p id="etape4-demonstration-approche">Exemple avec « approche » : contribution du groupe A = (1 − 0,577)² / 0,577 ≈ 0,310 ; contribution du groupe B = (0 − 0,423)² / 0,423 ≈ 0,423. Sous-total « approche » : 0,733.</p>
-<div class="chd-etape4-tableau-defilement"><table class="chd-etape4-tableau chd-etape4-tableau-contributions" aria-label="Détail des trente-quatre contributions au chi-deux pour les dix-sept formes lexicales">
+<p id="etape4-legende-contributions"><strong>Lecture du tableau :</strong> les lettres A et B désignent les deux groupes de textes de la bipartition sélectionnée. <strong>O (A)</strong> et <strong>O (B)</strong> indiquent les présences observées de la forme ; <strong>E (A)</strong> et <strong>E (B)</strong> ses présences théoriquement attendues ; <strong>χ² (A)</strong> et <strong>χ² (B)</strong> les contributions de chacune des deux cases. La colonne <strong>« Total par forme »</strong> additionne ces deux contributions. Enfin, le χ² global est la somme des 17 totaux par forme.</p>
+<div class="chd-etape4-tableau-defilement"><table class="chd-etape4-tableau chd-etape4-tableau-contributions" aria-label="Détail des trente-quatre contributions au chi-deux pour les dix-sept formes lexicales" aria-describedby="etape4-legende-contributions">
 <thead><tr><th scope="col">Forme</th><th scope="col">O (A)</th><th scope="col">E (A)</th><th scope="col">χ² (A)</th><th scope="col">O (B)</th><th scope="col">E (B)</th><th scope="col">χ² (B)</th><th scope="col">Total par forme</th></tr></thead>
 <tbody id="etape4-detail-contributions"><tr><th scope="row">approche</th><td>1</td><td>0,577</td><td>0,310</td><td>0</td><td>0,423</td><td>0,423</td><td><strong>0,733</strong></td></tr>
 <tr><th scope="row">attention</th><td>0</td><td>0,577</td><td>0,577</td><td>1</td><td>0,423</td><td>0,787</td><td><strong>1,364</strong></td></tr>
@@ -2167,7 +2175,9 @@ recalculer();document.querySelector('[data-preset="sur"]').setAttribute('aria-pr
     const obs = p.lignes[0][0];
     const attendu = p.attendus[0][0];
     const contribution = p.contributions[0][0];
-    document.getElementById('etape4-exemple-attendu').innerHTML = `Pour \u0022 approche \u0022 dans le groupe A : E = (${p.totauxGroupes[0]} × ${p.totauxFormes[0]}) / ${p.total} = <strong>${francais(attendu)}</strong>.`;
+    // Définir les effectifs observés et expliciter l’origine des totaux du calcul attendu.
+    document.getElementById('etape4-exemple-observe').innerHTML = `Exemple : « approche » apparaît dans ${p.lignes[0][0]} texte(s) du groupe A (textes ${documents(p.groupeA)}), donc <strong>O(A) = ${p.lignes[0][0]}</strong>. Dans le groupe B (textes ${documents(p.groupeB)}), elle apparaît dans ${p.lignes[1][0]} texte(s), donc <strong>O(B) = ${p.lignes[1][0]}</strong>.`;
+    document.getElementById('etape4-exemple-attendu').innerHTML = `Pour « approche » dans le groupe A : le groupe A cumule <strong>${p.totauxGroupes[0]} présences lexicales</strong> (toutes les formes), la forme « approche » compte <strong>${p.totauxFormes[0]} présence(s)</strong> dans les cinq textes et le tableau totalise <strong>${p.total} présences</strong>. Ainsi, E(A) = (${p.totauxGroupes[0]} × ${p.totauxFormes[0]}) / ${p.total} = <strong>${francais(attendu, 3)}</strong> (arrondi à ${francais(attendu, 2)}).`;
     document.getElementById('etape4-exemple-contribution').innerHTML = `Pour cette case : (${obs} − ${francais(attendu)})² / ${francais(attendu)} = <strong>${francais(contribution)}</strong>.`;
     document.getElementById('etape4-chi2').textContent = francais(p.chi2, 3);
     // Décomposer le chi-deux en 34 contributions et actualiser la démonstration au changement de partition.
