@@ -1151,6 +1151,8 @@ details.etape6-bulle-deroulante .math-panel {
   background:#ffffff;
 }
 
+/* Titre introductif du tableau de comparaison des divisions candidates. */
+.chd-etape4-titre-bipartitions{font-size:18px;font-weight:800;line-height:1.45;color:#263a49;margin:15px 0 11px}
 /* Tableau des quatre divisions : fond blanc, y compris les en-têtes et la ligne B3. */
 .afc-demarche-matrice.afc-divisions-blanches,
 .afc-divisions-blanches .afc-candidats,
@@ -1545,6 +1547,7 @@ details.etape6-bulle-deroulante .math-panel {
  <p><strong class="chi2-usages__etiquette">2. Optimisation par réaffectation :</strong> Réutilisation de ce même χ² global pour accepter ou rejeter les déplacements individuels de segments entre les deux groupes. Ici aussi le χ² est utilisé un peu comme une "distance". <strong>La p-value ne sert pas de critère de sélection.</strong></p>
  <p><strong class="chi2-usages__etiquette">3. Caractérisation les classes.</strong> On calcule ensuite le χ² (avec sa p-value) de chaque forme lexicale caractérisant chaque classe. Ici la p-value intervient pour décider si la forme caractérise la classe.</p>
 </div>
+<h4 class="chd-etape4-titre-bipartitions">Reprenons notre exemple avec les 5 bipartitions et leur score de X2</h4>
 <div class="afc-demarche-matrice afc-divisions-blanches">
 <div class="afc-demarche-titre">Comparer les quatre divisions candidates (matrice binaire)</div>
 <div class="afc-table-scroll"><table class="afc-profils afc-candidats"><thead><tr><th>Position</th><th>Groupe A / groupe B</th><th>χ²</th></tr></thead><tbody><tr><th scope="row">B1</th><td>T1 / T2, T5, T3, T4</td><td>12,051</td></tr><tr><th scope="row">B2</th><td>T1, T2 / T5, T3, T4</td><td>18,958</td></tr><tr class="afc-resultat-max"><th scope="row">B3</th><td>T1, T2, T5 / T3, T4</td><td>21,903</td></tr><tr><th scope="row">B4</th><td>T1, T2, T5, T3 / T4</td><td>17,550</td></tr></tbody></table></div>
