@@ -1231,17 +1231,6 @@ details.etape6-bulle-deroulante .math-panel {
   background-color: #ffffff !important;
 }
 
-/* Suivi d'audience : consentement explicite et choix révocable. */
-#chd-suivi-analytics[hidden]{display:none!important}
-#chd-suivi-analytics{position:fixed;z-index:10000;bottom:18px;left:18px;width:min(440px,calc(100vw - 36px));padding:17px 19px;background:#fff;color:#1d2937;border:1px solid #cbd5df;border-left:4px solid #086f6d;border-radius:10px;box-shadow:0 12px 40px rgba(20,33,45,.18);font-size:13px;line-height:1.55}
-#chd-suivi-analytics p{font-size:13px;line-height:1.55;margin:5px 0 12px}
-#chd-suivi-analytics strong{font-size:14px}
-#chd-suivi-analytics .chd-suivi-actions{display:flex;flex-wrap:wrap;gap:8px}
-#chd-suivi-analytics button{border:1px solid #086f6d;border-radius:7px;padding:8px 13px;cursor:pointer;background:#086f6d;color:#fff;font:inherit;font-weight:700}
-#chd-suivi-analytics button[data-choix="refuser"]{background:#fff;color:#086f6d}
-#chd-suivi-analytics button:focus-visible,#chd-suivi-preferences:focus-visible{outline:2px solid #b91c1c;outline-offset:3px}
-#chd-suivi-preferences{display:block;width:max-content;margin:30px auto 10px;padding:6px;border:0;background:transparent;color:#345773;text-decoration:underline;text-underline-offset:2px;cursor:pointer;font-family:inherit;font-size:12px;line-height:1.5}
-@media print{#chd-suivi-analytics,#chd-suivi-preferences{display:none!important}}
 </style>
 </head>
 <body><main>
@@ -2783,93 +2772,6 @@ recalculer();document.querySelector('[data-preset="sur"]').setAttribute('aria-pr
 
 
 
-<script>
-/* Google Analytics 4 : aucune balise de mesure ne charge avant accord explicite. */
-(function initialiserSuiviAudienceCHD(){
-  'use strict';
-  const identifiantMesure = 'G-8Y5FJ6KRQJ';
-  const cleConsentement = 'codeandcortex.chd.analytics.consent.v1';
-  let suiviInitialise = false;
 
-  function lireConsentement() {
-    try { return window.localStorage.getItem(cleConsentement); }
-    catch (erreur) { return null; }
-  }
-
-  function enregistrerConsentement(choix) {
-    try { window.localStorage.setItem(cleConsentement, choix); }
-    catch (erreur) { /* La décision vaut uniquement pour cette visite si le stockage est bloqué. */ }
-  }
-
-  function activerGoogleAnalytics() {
-    if (suiviInitialise) return;
-    suiviInitialise = true;
-    window.dataLayer = window.dataLayer || [];
-    window.gtag = function(){ window.dataLayer.push(arguments); };
-    window.gtag('consent', 'default', {
-      analytics_storage: 'granted',
-      ad_storage: 'denied',
-      ad_user_data: 'denied',
-      ad_personalization: 'denied'
-    });
-    window.gtag('js', new Date());
-    window.gtag('config', identifiantMesure, {
-      page_title: document.title,
-      page_location: window.location.href
-    });
-    const balise = document.createElement('script');
-    balise.async = true;
-    balise.src = 'https://www.googletagmanager.com/gtag/js?id=' + encodeURIComponent(identifiantMesure);
-    balise.onerror = function(){ console.info('Chargement de Google Analytics indisponible.'); };
-    document.head.appendChild(balise);
-  }
-
-  function ajouterInterface() {
-    const bandeau = document.createElement('aside');
-    bandeau.id = 'chd-suivi-analytics';
-    bandeau.hidden = true;
-    bandeau.setAttribute('role', 'region');
-    bandeau.setAttribute('aria-label', 'Choix du suivi statistique');
-    bandeau.innerHTML = '<strong>Statistiques de consultation</strong>' +
-      '<p>Ce didacticiel peut utiliser Google Analytics pour mesurer son audience. Aucun suivi statistique n’est activé sans votre accord. Vous pouvez modifier ce choix à tout moment.</p>' +
-      '<div class="chd-suivi-actions"><button type="button" data-choix="accepter">Accepter</button>' +
-      '<button type="button" data-choix="refuser">Refuser</button></div>';
-    document.body.appendChild(bandeau);
-
-    const preferences = document.createElement('button');
-    preferences.id = 'chd-suivi-preferences';
-    preferences.type = 'button';
-    preferences.textContent = 'Préférences de suivi statistique';
-    preferences.setAttribute('aria-controls', 'chd-suivi-analytics');
-    const contenu = document.querySelector('main');
-    (contenu || document.body).appendChild(preferences);
-    preferences.addEventListener('click', function(){ bandeau.hidden = false; });
-
-    bandeau.addEventListener('click', function(evenement){
-      const bouton = evenement.target.closest('button[data-choix]');
-      if (!bouton) return;
-      const choix = bouton.dataset.choix;
-      enregistrerConsentement(choix);
-      bandeau.hidden = true;
-      if (choix === 'accepter') {
-        activerGoogleAnalytics();
-      } else if (suiviInitialise) {
-        /* Après retrait du consentement, recharger pour désactiver la balise déjà chargée. */
-        window.location.reload();
-      }
-    });
-
-    const consentement = lireConsentement();
-    if (consentement === 'accepter') activerGoogleAnalytics();
-    else if (consentement !== 'refuser') bandeau.hidden = false;
-  }
-
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', ajouterInterface, {once:true});
-  } else {
-    ajouterInterface();
-  }
-})();
-</script>
 
 </body></html>
