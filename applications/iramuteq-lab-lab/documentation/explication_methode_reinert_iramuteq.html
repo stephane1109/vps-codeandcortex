@@ -877,13 +877,18 @@
 @keyframes videoFluoBlink{0%{opacity:1;box-shadow:0 0 6px rgba(99,243,255,.75),0 0 14px rgba(99,243,255,.45)}50%{opacity:.68;box-shadow:0 0 3px rgba(99,243,255,.35),0 0 8px rgba(99,243,255,.2)}100%{opacity:1;box-shadow:0 0 9px rgba(99,243,255,.95),0 0 20px rgba(99,243,255,.6)}}
 @media (prefers-reduced-motion:reduce){.video-fluo-badge{animation:none}}
 
-/* Trois fonctions du chi-deux : repères pédagogiques uniformes. */
+/* Trois fonctions du chi-deux : texte agrandi et signal d'attention animé. */
 .chi2-usages__etiquette{color:var(--red);font-weight:800}
-.chi2-usages__synthese{margin:0 0 15px;padding:12px 15px;border-left:4px solid var(--red);background:#fff5f5;border-radius:8px}
-.chi2-usages__synthese p{margin:0 0 6px;line-height:1.55}
+.chi2-usages__synthese{margin:0 0 18px;padding:19px 21px;border-left:4px solid var(--red);background:#fff5f5;border-radius:8px;font-size:18px;line-height:1.65}
+.chi2-usages__synthese p{margin:0 0 15px;line-height:1.65;font-size:inherit}
 .chi2-usages__synthese p:last-child{margin-bottom:0}
-.chi2-usages__synthese .chi2-usages__titre{font-weight:800;color:var(--red-dark)}
-@media print{.chi2-usages__synthese{break-inside:avoid}}
+.chi2-usages__synthese .chi2-usages__titre{display:flex;align-items:center;gap:12px;flex-wrap:wrap;font-size:20px;line-height:1.4;font-weight:800;color:var(--red-dark);margin-bottom:17px}
+.chi2-usages__attention{display:inline-flex;align-items:center;gap:7px;flex:none;padding:6px 11px;border:2px solid #b91c1c;border-radius:999px;background:#fff;color:#b91c1c;font-size:13px;font-weight:850;letter-spacing:.025em;line-height:1;box-shadow:0 0 6px rgba(185,28,28,.26);animation:chi2AttentionClignotement 1.15s ease-in-out infinite}
+.chi2-usages__attention svg{width:20px;height:20px;flex:none}
+@keyframes chi2AttentionClignotement{0%,100%{opacity:1;box-shadow:0 0 10px rgba(185,28,28,.55)}50%{opacity:.42;box-shadow:0 0 2px rgba(185,28,28,.12)}}
+@media (max-width:560px){.chi2-usages__synthese{font-size:16px;padding:16px}.chi2-usages__synthese .chi2-usages__titre{font-size:18px}}
+@media (prefers-reduced-motion:reduce){.chi2-usages__attention{animation:none}}
+@media print{.chi2-usages__synthese{break-inside:avoid}.chi2-usages__attention{animation:none}}
 
 
 /* Étape 3 : même pictogramme vidéo fluo que dans l’introduction, avec ouverture dans un nouvel onglet. */
@@ -1535,7 +1540,7 @@ details.etape6-bulle-deroulante .math-panel {
 <article class="phase-card"><span class="phase-number">04</span><div class="phase-body"><span class="phase-tag">Construction des classes</span><h3>Étape 4 · Comment l'algorithme choisit-il la meilleure division ? Test de χ²</h3><p>L’étape 3 a fourni <strong>un ordre des UCE sur l’axe 1</strong>, et non une division définitive du corpus. L’étape 4 examine alors les coupures : <strong>4 coupures</strong> dans l’exemple de cinq textes (B1 à B4). Pour chaque coupure, la CHD regroupe les présences lexicales et calcule le <strong>χ² du tableau 2 groupes × formes</strong>. Elle retient la coupure donnant le χ² le plus élevé, puis peut améliorer les deux groupes par réaffectation des UCE. Ce sont deux groupes <strong>provisoires</strong>, qui pourront être subdivisés à l’étape 5.</p></div></article>
 <aside class="phase-theory">
 <div class="chi2-usages__synthese" role="note" aria-label="Trois fonctions du chi-deux dans la CHD">
- <p class="chi2-usages__titre">Le χ² n'est pas calculé une seule fois.</p>
+ <p class="chi2-usages__titre"><span class="chi2-usages__attention"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M10.3 3.9 1.7 18.7a2 2 0 0 0 1.7 3h17.2a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z"/><path d="M12 9v5"/><circle cx="12" cy="18" r="1" fill="currentColor" stroke="none"/></svg><span>Attention</span></span><span>Le χ² n'est pas calculé une seule fois.</span></p>
  <p><strong class="chi2-usages__etiquette">1. Sélectionner la bipartition.</strong> Comparer les divisions candidates et retenir celle dont le χ² global est maximal. Ici le χ² est utilisé un peu comme une "distance". <strong>La p-value ne sert pas de critère de sélection.</strong></p>
  <p><strong class="chi2-usages__etiquette">2. Optimiser par réaffectation.</strong> Réutiliser ce même χ² global pour accepter ou rejeter les déplacements individuels de segments entre les deux groupes. Ici aussi le χ² est utilisé un peu comme une "distance".</p>
  <p><strong class="chi2-usages__etiquette">3. Caractériser les classes.</strong> Calculer ensuite le χ² (p-value) de chaque forme lexicale caractérisant chaque classe. Ici la p-value intervient.</p>
