@@ -1149,6 +1149,34 @@ details.etape6-bulle-deroulante .math-panel {
 .afc-divisions-blanches .afc-candidats .afc-resultat-max {
   font-weight:800;
 }
+
+/* Exemple chiffré du calcul des coordonnées AFC dans la fenêtre pédagogique. */
+.afc-coord-dialogue__exemple {
+  margin:16px 0;
+  padding:15px 16px;
+  background:#ffffff;
+  border:1px solid #dce6ef;
+  border-left:4px solid #5096c9;
+  border-radius:11px;
+}
+.afc-coord-dialogue__exemple h5 {margin:0 0 11px;color:#203247;font-size:16px}
+.afc-coord-dialogue__calcul {
+  padding:11px 12px;
+  margin:10px 0 13px;
+  border-radius:8px;
+  background:#f7fafc;
+  color:#203247;
+  line-height:1.6;
+  overflow-x:auto;
+  font-variant-numeric:tabular-nums;
+}
+.afc-coord-dialogue__tableau {max-width:100%;overflow-x:auto;margin:10px 0 12px}
+.afc-coord-dialogue__tableau table {width:100%;min-width:430px;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums}
+.afc-coord-dialogue__tableau th,.afc-coord-dialogue__tableau td {padding:8px 10px;border-bottom:1px solid #e1e9ee;text-align:right}
+.afc-coord-dialogue__tableau th:first-child {text-align:left}
+.afc-coord-dialogue__tableau thead th {background:#f1f5f8;color:#203247}
+.afc-coord-dialogue__exemple .afc-coord-dialogue__precision {margin-bottom:0;font-size:12px;color:#526477}
+@media (max-width:760px){.afc-coord-dialogue__exemple{padding:12px}}
 </style>
 </head>
 <body><main>
@@ -2593,6 +2621,26 @@ recalculer();document.querySelector('[data-preset="sur"]').setAttribute('aria-pr
    </ul>
    <div class="afc-coord-dialogue__formule">Coordonnée principale d’un texte i sur l’axe 1 :&nbsp; f<sub>i1</sub> = (1 / √r<sub>i</sub>) × u<sub>i1</sub> × σ<sub>1</sub></div>
    <p>Dans cette écriture, <code>r<sub>i</sub></code> est la masse de la ligne <em>i</em> (poids du texte), <code>u<sub>i1</sub></code> la composante du vecteur singulier associé au premier axe, et <code>σ<sub>1</sub></code> la première valeur singulière. En pratique, vous n’avez pas besoin de refaire ce calcul à la main : l’idée importante est que la coordonnée résume la position lexicale du texte sur le premier contraste dégagé par l’AFC.</p>
+   <section class="afc-coord-dialogue__exemple" aria-labelledby="afc-coord-exemple-titre">
+    <h5 id="afc-coord-exemple-titre">Exemple chiffré : calculer la coordonnée de T1</h5>
+    <p>Dans notre matrice binaire de <strong>5 textes × 17 formes</strong>, on compte <strong>26 présences lexicales</strong>. Le texte T1 contient cinq formes présentes (approche, esprit, moderne, métaphysique et philosophie). Sa masse vaut donc <strong>r<sub>1</sub> = 5 / 26 ≈ 0,1923</strong>.</p>
+    <p>La décomposition de la matrice des écarts standardisés à l’indépendance fournit, pour le premier axe, <strong>σ<sub>1</sub> ≈ 0,9238</strong> et, pour T1, <strong>u<sub>11</sub> ≈ −0,4865</strong>.</p>
+    <div class="afc-coord-dialogue__calcul">f<sub>11</sub> = (1 / √(5 / 26)) × (−0,4865) × 0,9238 ≈ <strong>−1,025</strong></div>
+    <p>Cette valeur est la position de <strong>T1 sur l’axe 1</strong>. Le même calcul, avec la masse et la composante singulière propres à chaque texte, donne :</p>
+    <div class="afc-coord-dialogue__tableau">
+     <table aria-label="Exemple de calcul des coordonnées du premier axe pour les cinq textes">
+      <thead><tr><th scope="col">Texte</th><th scope="col">Masse r<sub>i</sub></th><th scope="col">u<sub>i1</sub></th><th scope="col">Coordonnée f<sub>i1</sub></th></tr></thead>
+      <tbody>
+       <tr><th scope="row">T1</th><td>5 / 26</td><td>−0,4865</td><td>−1,025</td></tr>
+       <tr><th scope="row">T2</th><td>5 / 26</td><td>−0,3524</td><td>−0,742</td></tr>
+       <tr><th scope="row">T5</th><td>5 / 26</td><td>−0,2731</td><td>−0,575</td></tr>
+       <tr><th scope="row">T3</th><td>5 / 26</td><td>0,4690</td><td>0,988</td></tr>
+       <tr><th scope="row">T4</th><td>6 / 26</td><td>0,5870</td><td>1,129</td></tr>
+      </tbody>
+     </table>
+    </div>
+    <p class="afc-coord-dialogue__precision">Les composantes u<sub>i1</sub> et la valeur singulière σ<sub>1</sub> sont calculées par l’AFC ; elles ne correspondent pas à des fréquences brutes. Les résultats sont arrondis.</p>
+   </section>
    <p><strong>Dans votre exemple</strong>, l’AFC produit cinq coordonnées : <strong>T1, T2, T5, T3, T4</strong>. La CHD les trie de la plus petite à la plus grande, puis examine seulement les coupures entre textes successifs : <strong>B1, B2, B3 et B4</strong>. L’AFC ne calcule donc pas directement les 15 bipartitions théoriques ; elle fournit l’ordre à partir duquel la CHD teste les séparations contiguës.</p>
    <div class="afc-coord-dialogue__note"><strong>À retenir.</strong> Le signe des coordonnées (négatif ou positif) n’a pas de sens absolu : l’axe pourrait être inversé sans changer l’analyse. Ce qui compte est <strong>l’ordre des textes sur l’axe</strong> et leur éloignement relatif.</div>
   </div>
