@@ -903,11 +903,11 @@
 @media (max-width:560px){.chi2-usages__synthese{font-size:16px;padding:16px}.chi2-usages__synthese .chi2-usages__titre{font-size:18px}}
 @media (prefers-reduced-motion:reduce){.chi2-usages__attention{animation:none}}
 @media print{.chi2-usages__synthese{break-inside:avoid}.chi2-usages__attention{animation:none}}
-/* Références au code source : caractères volontairement discrets, sous les trois usages du χ². */
-.chi2-usages__synthese .chi2-usages__sources{font-size:12px;line-height:1.55;color:#5a6672;margin:13px 0 0;padding-top:9px;border-top:1px solid #e8ced0;overflow-wrap:anywhere}
-.chi2-usages__sources strong{color:#455263;font-weight:700}
-.chi2-usages__sources a{color:#345773;text-decoration:underline;text-underline-offset:2px}
-.chi2-usages__sources a:hover{color:#b91c1c}
+/* Chaque référence au code source se trouve directement sous l’usage du χ² concerné. */
+.chi2-usages__synthese p.chi2-usages__source{font-size:12px;line-height:1.45;color:#5a6672;margin:-8px 0 17px;overflow-wrap:anywhere}
+.chi2-usages__synthese p.chi2-usages__source:last-child{margin-bottom:0}
+.chi2-usages__source a{color:#345773;text-decoration:underline;text-underline-offset:2px}
+.chi2-usages__source a:hover{color:#b91c1c}
 
 
 
@@ -1564,9 +1564,11 @@ details.etape6-bulle-deroulante .math-panel {
 <div class="chi2-usages__synthese" role="note" aria-label="Trois fonctions du chi-deux dans la CHD">
  <p class="chi2-usages__titre"><span class="chi2-usages__attention"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M10.3 3.9 1.7 18.7a2 2 0 0 0 1.7 3h17.2a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z"/><path d="M12 9v5"/><circle cx="12" cy="18" r="1" fill="currentColor" stroke="none"/></svg><span>Attention</span></span><span>Le χ² n'est pas calculé une seule fois.</span></p>
  <p><strong class="chi2-usages__etiquette">1. Sélection de la (meilleure) bipartition :</strong> Pour comparer les divisions candidates on analyse les χ² et on retient celle dont le χ² global est maximal. Ici le χ² est utilisé un peu comme une "distance". <strong>La p-value ne sert pas de critère de sélection.</strong></p>
+ <p class="chi2-usages__source"><a href="https://gitlab.huma-num.fr/pratinaud/iramuteq/-/blob/3.0/Rscripts/CHD.R#L23-53" target="_blank" rel="noopener noreferrer">Code source IRaMuTeQ 3.0 : CHD.R, fonction find.max(), lignes 23–53</a></p>
  <p><strong class="chi2-usages__etiquette">2. Optimisation par réaffectation :</strong> Réutilisation de ce même χ² global pour accepter ou rejeter les déplacements individuels de segments entre les deux groupes. Ici aussi le χ² est utilisé un peu comme une "distance". <strong>La p-value ne sert pas de critère de sélection.</strong></p>
+ <p class="chi2-usages__source"><a href="https://gitlab.huma-num.fr/pratinaud/iramuteq/-/blob/3.0/Rscripts/CHD.R#L174-218" target="_blank" rel="noopener noreferrer">Code source IRaMuTeQ 3.0 : CHD.R, recalcul lors des réaffectations, lignes 174–218</a></p>
  <p><strong class="chi2-usages__etiquette">3. Caractérisation les classes.</strong> On calcule ensuite le χ² (avec sa p-value) de chaque forme lexicale caractérisant chaque classe. Ici la p-value intervient pour décider si la forme caractérise la classe.</p>
-<div class="chi2-usages__sources" aria-label="Trois références au code source officiel d’IRaMuTeQ, branche 3.0"><strong>Code source IRaMuTeQ (branche 3.0) :</strong> <a href="https://gitlab.huma-num.fr/pratinaud/iramuteq/-/blob/3.0/Rscripts/CHD.R#L23-53" target="_blank" rel="noopener noreferrer">1. Sélection des bipartitions — <code>CHD.R</code>, <code>find.max()</code></a> · <a href="https://gitlab.huma-num.fr/pratinaud/iramuteq/-/blob/3.0/Rscripts/CHD.R#L174-218" target="_blank" rel="noopener noreferrer">2. Réaffectations — <code>CHD.R</code>, <code>MyChiSq()</code></a> · <a href="https://gitlab.huma-num.fr/pratinaud/iramuteq/-/blob/3.0/Rscripts/chdfunct.R#L388-419" target="_blank" rel="noopener noreferrer">3. Caractérisation des classes — <code>chdfunct.R</code>, χ² et <code>pchisq()</code></a>.</div>
+ <p class="chi2-usages__source"><a href="https://gitlab.huma-num.fr/pratinaud/iramuteq/-/blob/3.0/Rscripts/chdfunct.R#L388-419" target="_blank" rel="noopener noreferrer">Code source IRaMuTeQ 3.0 : chdfunct.R, χ² des classes et p-value, lignes 388–419</a></p>
 </div>
 <h4 class="chd-etape4-titre-bipartitions">Reprenons notre exemple avec les 5 bipartitions et leur score de X2</h4>
 <div class="afc-demarche-matrice afc-divisions-blanches">
