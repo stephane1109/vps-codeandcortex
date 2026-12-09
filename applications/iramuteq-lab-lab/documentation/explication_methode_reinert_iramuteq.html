@@ -1133,6 +1133,22 @@ details.etape6-bulle-deroulante > .section-caption {
 details.etape6-bulle-deroulante .math-panel {
   background:#ffffff;
 }
+
+/* Tableau des quatre divisions : fond blanc, y compris les en-têtes et la ligne B3. */
+.afc-demarche-matrice.afc-divisions-blanches,
+.afc-divisions-blanches .afc-candidats,
+.afc-divisions-blanches .afc-candidats thead,
+.afc-divisions-blanches .afc-candidats tbody,
+.afc-divisions-blanches .afc-candidats tr,
+.afc-divisions-blanches .afc-candidats th,
+.afc-divisions-blanches .afc-candidats td,
+.afc-divisions-blanches .afc-candidats .afc-resultat-max {
+  background:#ffffff;
+  background-color:#ffffff;
+}
+.afc-divisions-blanches .afc-candidats .afc-resultat-max {
+  font-weight:800;
+}
 </style>
 </head>
 <body><main>
@@ -1471,7 +1487,7 @@ details.etape6-bulle-deroulante .math-panel {
  <p><strong class="chi2-usages__etiquette">2. Optimiser par réaffectation.</strong> Réutiliser ce même χ² global pour accepter ou rejeter les déplacements individuels de segments entre les deux groupes. Ici aussi le χ² est utilisé un peu comme une "distance".</p>
  <p><strong class="chi2-usages__etiquette">3. Caractériser les classes.</strong> Calculer ensuite le χ² (p-value) de chaque forme lexicale caractérisant chaque classe. Ici la p-value intervient.</p>
 </div>
-<div class="afc-demarche-matrice">
+<div class="afc-demarche-matrice afc-divisions-blanches">
 <div class="afc-demarche-titre">Comparer les quatre divisions candidates (matrice binaire)</div>
 <div class="afc-table-scroll"><table class="afc-profils afc-candidats"><thead><tr><th>Position</th><th>Groupe A / groupe B</th><th>χ²</th></tr></thead><tbody><tr><th scope="row">B1</th><td>T1 / T2, T5, T3, T4</td><td>12,051</td></tr><tr><th scope="row">B2</th><td>T1, T2 / T5, T3, T4</td><td>18,958</td></tr><tr class="afc-resultat-max"><th scope="row">B3</th><td>T1, T2, T5 / T3, T4</td><td>21,903</td></tr><tr><th scope="row">B4</th><td>T1, T2, T5, T3 / T4</td><td>17,550</td></tr></tbody></table></div>
 <p class="afc-notation">Les quatre valeurs proviennent <strong>du même calcul de χ² de Pearson sur la matrice binaire</strong> (26 présences lexicales). B3 est maximale : χ² = <strong>21,903</strong>.</p>
