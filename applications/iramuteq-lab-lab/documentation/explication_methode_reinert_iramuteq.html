@@ -880,12 +880,10 @@
 @media print{.chi2-usages__synthese{break-inside:avoid}}
 
 
-/* Zoom vidéo de l’étape 3 : conserve le style fluo des autres icônes. */
+/* Étape 3 : même pictogramme vidéo fluo que dans l’introduction, avec ouverture dans un nouvel onglet. */
 .phase3-entete-video{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
 .phase3-entete-video h3{margin:0}
-.phase3-entete-video .chd-dendro-icone{float:none;flex:none;margin:0}
-/* Le bouton Zoom de l'étape 3 ouvre la vidéo dans un nouvel onglet. */
-.phase3-entete-video .chd-dendro-icone{text-decoration:none}
+.phase3-entete-video .video-fluo-link{flex:none;margin:0}
 
 /* Fond bleu pâle harmonisé avec la pastille de l’étape 2 (var(--teal-soft)). */
 .phase-stack .phase-theory.afc-quinze-conteneur {
@@ -1343,7 +1341,7 @@ details.etape6-bulle-deroulante .math-panel {
  </div>
  <div class="phase-connector" aria-hidden="true"></div>
  <div class="phase-block phase-03" id="etape-3">
-<article class="phase-card"><span class="phase-number">03</span><div class="phase-body"><span class="phase-tag">Construction des classes</span><div class="phase3-entete-video"><h3>Étape 3 · Ordonner les UCE avec l’AFC</h3><a class="chd-dendro-icone" id="chd-video-barnier-ouvrir" href="https://www.youtube.com/watch?v=T9r8T5WZYHY" target="_blank" rel="noopener noreferrer" aria-label="Voir la vidéo de Julien Barnier dans un nouvel onglet" title="Voir la vidéo de Julien Barnier (nouvel onglet)"><svg xmlns="http://www.w3.org/2000/svg" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m16.5 16.5 4 4"/><path d="M11 8v6M8 11h6"/></svg></a></div><p>L’AFC place chaque segment de texte (UCE) sur un axe, selon les mots qu’il contient. La CHD range ensuite les segments dans cet ordre. Pour former deux groupes, elle essaie les séparations entre deux segments voisins, plutôt que toutes les combinaisons possibles. Avec cinq textes, elle n’a ainsi que quatre séparations à comparer, au lieu de 15 regroupements possibles. Elle utilise ensuite le χ² pour choisir la séparation qui distingue le mieux les deux groupes (étape 4).</p></div></article>
+<article class="phase-card"><span class="phase-number">03</span><div class="phase-body"><span class="phase-tag">Construction des classes</span><div class="phase3-entete-video"><h3>Étape 3 · Ordonner les UCE avec l’AFC</h3><a class="video-fluo-link" id="chd-video-barnier-ouvrir" href="https://www.youtube.com/watch?v=T9r8T5WZYHY" target="_blank" rel="noopener noreferrer" aria-label="Voir la vidéo de Julien Barnier dans un nouvel onglet" title="Voir la vidéo de Julien Barnier (nouvel onglet)"><span class="video-fluo-badge"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="2" y="4.5" width="20" height="15" rx="4" fill="none" stroke="currentColor" stroke-width="2"/><path d="M10 8l6 4-6 4z" fill="currentColor"/></svg><span>Vidéo</span></span></a></div><p>L’AFC place chaque segment de texte (UCE) sur un axe, selon les mots qu’il contient. La CHD range ensuite les segments dans cet ordre. Pour former deux groupes, elle essaie les séparations entre deux segments voisins, plutôt que toutes les combinaisons possibles. Avec cinq textes, elle n’a ainsi que quatre séparations à comparer, au lieu de 15 regroupements possibles. Elle utilise ensuite le χ² pour choisir la séparation qui distingue le mieux les deux groupes (étape 4).</p></div></article>
 <aside class="phase-theory afc-quinze-conteneur"><section aria-labelledby="afc-quinze-titre" class="afc-quinze-exemple">
 <h4 id="afc-quinze-titre">Les 15 bipartitions possibles avec nos cinq textes</h4>
 <p class="afc-quinze-explication">Dans notre exemple, cinq textes peuvent être répartis en deux groupes non vides de 15 manières distinctes. L’AFC calcule une coordonnée pour chacun des cinq textes sur le premier axe factoriel. L’algorithme utilise cet ordonnancement pour examiner quatre divisions initiales, calcule leur χ², puis procède à des <strong>réaffectations des textes d’un groupe à l’autre</strong> pour maximiser cette statistique. Une réaffectation consiste donc à déplacer un texte du groupe A vers le groupe B, si ce déplacement augmente le χ².</p>
