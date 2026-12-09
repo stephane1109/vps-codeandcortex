@@ -264,6 +264,12 @@
 .chd-etape4-formules p{margin:0 0 8px}
 .chd-etape4-formules p:last-child{margin-bottom:0}
 .chd-etape4-formules .chd-etape4-chi{font-size:22px;font-weight:850;color:#9d201d;display:inline-block;margin-left:6px;vertical-align:middle;font-variant-numeric:tabular-nums}
+/* Détail complet du χ² : deux contributions par forme et somme vérifiable. */
+.chd-etape4-tableau-contributions{min-width:850px;margin:12px 0}
+.chd-etape4-tableau-contributions tbody td:last-child,.chd-etape4-tableau-contributions tfoot td:last-child{background:#fff5cb;color:#752b1f;font-weight:800}
+.chd-etape4-tableau-contributions tfoot th,.chd-etape4-tableau-contributions tfoot td{border-top:2px solid #c5b77e;background:#f8f6ec}
+.chd-etape4-formules #etape4-verification-somme{font-size:12px;color:#42505f;margin:6px 0 11px}
+
 .chd-etape4-repartitions{margin:11px 0}
 .chd-etape4-repartitions summary{cursor:pointer;font-size:13px;font-weight:800;color:#554213}
 .chd-etape4-repartitions .chd-etape4-tableau{min-width:540px}
@@ -1550,6 +1556,30 @@ details.etape6-bulle-deroulante .math-panel {
 <p><strong>Contribution d’une case :</strong> (O − E)² / E.</p>
 <p id="etape4-exemple-contribution">Pour cette case : (1 − 0,58)² / 0,58 = <strong>0,31</strong>.</p>
 <p><strong>χ² de la répartition :</strong> somme des contributions de toutes les cases (deux groupes × 17 formes) : <output class="chd-etape4-chi" id="etape4-chi2">21,903</output></p>
+<p><strong>Comment obtient-on ce χ² ?</strong> On calcule les écarts aux effectifs attendus pour chaque forme lexicale dans les deux groupes. Chaque forme fournit donc deux contributions (groupe A et groupe B), puis un sous-total. Le χ² final est la somme des sous-totaux des 17 formes.</p>
+<p id="etape4-demonstration-approche">Exemple avec « approche » : contribution du groupe A = (1 − 0,577)² / 0,577 ≈ 0,310 ; contribution du groupe B = (0 − 0,423)² / 0,423 ≈ 0,423. Sous-total « approche » : 0,733.</p>
+<div class="chd-etape4-tableau-defilement"><table class="chd-etape4-tableau chd-etape4-tableau-contributions" aria-label="Détail des trente-quatre contributions au chi-deux pour les dix-sept formes lexicales">
+<thead><tr><th scope="col">Forme</th><th scope="col">O (A)</th><th scope="col">E (A)</th><th scope="col">χ² (A)</th><th scope="col">O (B)</th><th scope="col">E (B)</th><th scope="col">χ² (B)</th><th scope="col">Total par forme</th></tr></thead>
+<tbody id="etape4-detail-contributions"><tr><th scope="row">approche</th><td>1</td><td>0,577</td><td>0,310</td><td>0</td><td>0,423</td><td>0,423</td><td><strong>0,733</strong></td></tr>
+<tr><th scope="row">attention</th><td>0</td><td>0,577</td><td>0,577</td><td>1</td><td>0,423</td><td>0,787</td><td><strong>1,364</strong></td></tr>
+<tr><th scope="row">conscience</th><td>1</td><td>0,577</td><td>0,310</td><td>0</td><td>0,423</td><td>0,423</td><td><strong>0,733</strong></td></tr>
+<tr><th scope="row">culbuto</th><td>1</td><td>1,154</td><td>0,021</td><td>1</td><td>0,846</td><td>0,028</td><td><strong>0,048</strong></td></tr>
+<tr><th scope="row">esprit</th><td>2</td><td>1,154</td><td>0,621</td><td>0</td><td>0,846</td><td>0,846</td><td><strong>1,467</strong></td></tr>
+<tr><th scope="row">historique</th><td>1</td><td>0,577</td><td>0,310</td><td>0</td><td>0,423</td><td>0,423</td><td><strong>0,733</strong></td></tr>
+<tr><th scope="row">lutins</th><td>0</td><td>1,154</td><td>1,154</td><td>2</td><td>0,846</td><td>1,573</td><td><strong>2,727</strong></td></tr>
+<tr><th scope="row">matérialiste</th><td>1</td><td>0,577</td><td>0,310</td><td>0</td><td>0,423</td><td>0,423</td><td><strong>0,733</strong></td></tr>
+<tr><th scope="row">moderne</th><td>2</td><td>1,154</td><td>0,621</td><td>0</td><td>0,846</td><td>0,846</td><td><strong>1,467</strong></td></tr>
+<tr><th scope="row">monsieur</th><td>0</td><td>0,577</td><td>0,577</td><td>1</td><td>0,423</td><td>0,787</td><td><strong>1,364</strong></td></tr>
+<tr><th scope="row">monta</th><td>0</td><td>0,577</td><td>0,577</td><td>1</td><td>0,423</td><td>0,787</td><td><strong>1,364</strong></td></tr>
+<tr><th scope="row">métaphysique</th><td>2</td><td>1,154</td><td>0,621</td><td>0</td><td>0,846</td><td>0,846</td><td><strong>1,467</strong></td></tr>
+<tr><th scope="row">oui-oui</th><td>0</td><td>1,154</td><td>1,154</td><td>2</td><td>0,846</td><td>1,573</td><td><strong>2,727</strong></td></tr>
+<tr><th scope="row">philosophie</th><td>3</td><td>1,731</td><td>0,931</td><td>0</td><td>1,269</td><td>1,269</td><td><strong>2,200</strong></td></tr>
+<tr><th scope="row">salua</th><td>0</td><td>0,577</td><td>0,577</td><td>1</td><td>0,423</td><td>0,787</td><td><strong>1,364</strong></td></tr>
+<tr><th scope="row">véhicule</th><td>1</td><td>1,154</td><td>0,021</td><td>1</td><td>0,846</td><td>0,028</td><td><strong>0,048</strong></td></tr>
+<tr><th scope="row">écria</th><td>0</td><td>0,577</td><td>0,577</td><td>1</td><td>0,423</td><td>0,787</td><td><strong>1,364</strong></td></tr></tbody>
+<tfoot><tr><th scope="row">χ² total</th><td colspan="6">Somme des 34 contributions</td><td id="etape4-total-contributions"><strong>21,903</strong></td></tr></tfoot>
+</table></div>
+<p id="etape4-verification-somme"><strong>Vérification :</strong> les 17 sous-totaux, calculés sans arrondis intermédiaires, donnent χ² = 21,903 pour la partition affichée. Les valeurs présentées dans le tableau sont arrondies à trois décimales.</p>
 <p id="etape4-contributions-formes">Contributions cumulées des deux groupes, par forme : approche 0,73 ; attention 1,36 ; conscience 0,73 ; culbuto 0,05 ; esprit 1,47 ; historique 0,73 ; lutins 2,73 ; matérialiste 0,73 ; moderne 1,47 ; monsieur 1,36 ; monta 1,36 ; métaphysique 1,47 ; oui-oui 2,73 ; philosophie 2,20 ; salua 1,36 ; véhicule 0,05 ; écria 1,36.</p>
 </div>
 <details class="chd-etape4-repartitions">
@@ -2118,6 +2148,17 @@ recalculer();document.querySelector('[data-preset="sur"]').setAttribute('aria-pr
     document.getElementById('etape4-exemple-attendu').innerHTML = `Pour \u0022 approche \u0022 dans le groupe A : E = (${p.totauxGroupes[0]} × ${p.totauxFormes[0]}) / ${p.total} = <strong>${francais(attendu)}</strong>.`;
     document.getElementById('etape4-exemple-contribution').innerHTML = `Pour cette case : (${obs} − ${francais(attendu)})² / ${francais(attendu)} = <strong>${francais(contribution)}</strong>.`;
     document.getElementById('etape4-chi2').textContent = francais(p.chi2, 3);
+    // Décomposer le chi-deux en 34 contributions et actualiser la démonstration au changement de partition.
+    const resultatParForme = noms.map((nom, j) => {
+      const contributionA = p.contributions[0][j];
+      const contributionB = p.contributions[1][j];
+      return `<tr><th scope="row">${nom}</th><td>${francais(p.lignes[0][j], 0)}</td><td>${francais(p.attendus[0][j], 3)}</td><td>${francais(contributionA, 3)}</td><td>${francais(p.lignes[1][j], 0)}</td><td>${francais(p.attendus[1][j], 3)}</td><td>${francais(contributionB, 3)}</td><td><strong>${francais(contributionA + contributionB, 3)}</strong></td></tr>`;
+    });
+    document.getElementById('etape4-detail-contributions').innerHTML = resultatParForme.join('');
+    document.getElementById('etape4-total-contributions').innerHTML = `<strong>${francais(p.chi2, 3)}</strong>`;
+    document.getElementById('etape4-demonstration-approche').innerHTML = `Exemple avec « approche » : contribution du groupe A = (${p.lignes[0][0]} − ${francais(p.attendus[0][0], 3)})² / ${francais(p.attendus[0][0], 3)} ≈ <strong>${francais(p.contributions[0][0], 3)}</strong> ; contribution du groupe B = (${p.lignes[1][0]} − ${francais(p.attendus[1][0], 3)})² / ${francais(p.attendus[1][0], 3)} ≈ <strong>${francais(p.contributions[1][0], 3)}</strong>. Sous-total « approche » : <strong>${francais(p.contributions[0][0] + p.contributions[1][0], 3)}</strong>.`;
+    document.getElementById('etape4-verification-somme').innerHTML = `<strong>Vérification :</strong> les 17 sous-totaux, calculés sans arrondis intermédiaires, donnent <strong>χ² = ${francais(p.chi2, 3)}</strong> pour la partition affichée. Les valeurs présentées dans le tableau sont arrondies à trois décimales.`;
+
     document.getElementById('etape4-contributions-formes').textContent = 'Contributions cumulées des deux groupes, par forme : ' + noms.map((nom, j) => `${nom} ${francais(p.contributions[0][j] + p.contributions[1][j])}`).join(' ; ') + '.';
   }
 
