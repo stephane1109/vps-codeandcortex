@@ -1888,6 +1888,107 @@ run_batch <- function() {
     output_dir = output_dir
   )
 
+  # Exporter une synthèse lisible reprenant les indicateurs du logiciel IRaMuTeQ.
+  # Les statistiques viennent du résumé réel ; la durée vient du chronomètre.
+  # Cette étape ne modifie ni le corpus, ni la matrice, ni la classification.
+  fichier_durees <- file.path(output_dir, "durees_etapes_analyse.csv")
+  duree_totale_secondes <- NA_real_
+  if (file.exists(fichier_durees)) {
+    mesures_durees <- tryCatch(
+      utils::read.csv(fichier_durees, stringsAsFactors = FALSE),
+      error = function(erreur) NULL
+    )
+    if (is.data.frame(mesures_durees) &&
+        all(c("code", "duree_secondes", "statut") %in% names(mesures_durees))) {
+      indices_duree <- which(
+        mesures_durees$code == "analyse_complete" &
+          mesures_durees$statut == "terminee"
+      )
+      if (length(indices_duree)) {
+        duree_totale_secondes <- suppressWarnings(as.numeric(
+          mesures_durees$duree_secondes[tail(indices_duree, 1L)]
+        ))
+      }
+    }
+  }
+
+  duree_lisible <- "indisponible"
+  if (length(duree_totale_secondes) == 1L &&
+      is.finite(duree_totale_secondes) && duree_totale_secondes >= 0) {
+    duree_arrondie <- as.integer(round(duree_totale_secondes))
+    heures <- duree_arrondie %/% 3600L
+    minutes <- (duree_arrondie %% 3600L) %/% 60L
+    secondes <- duree_arrondie %% 60L
+    duree_lisible <- sprintf("%dh %dm %ds", heures, minutes, secondes)
+  }
+
+  nombre_segments <- as.integer(summary$n_segments)
+  nombre_segments_classes <- if (is.null(classes)) {
+    NA_integer_
+  } else {
+    as.integer(sum(!is.na(classes) & classes > 0L))
+  }
+  proportion_classee <- if (!is.na(nombre_segments_classes) &&
+                            nombre_segments > 0L) {
+    sprintf("%.2f", 100 * nombre_segments_classes / nombre_segments)
+  } else {
+    NA_character_
+  }
+  moyenne_formes_segment <- if (nombre_segments > 0L) {
+    sprintf("%.6f", as.numeric(summary$n_tokens) / nombre_segments)
+  } else {
+    "indisponible"
+  }
+
+  infos_lignes <- c(
+    "+-+-+-+-+-+-+-+-+-+",
+    paste0(
+      "|i|R|a|M|u|T|e|Q| Lab - ",
+      format(Sys.time(), "%a %b %d %H:%M:%S %Y", tz = "Europe/Paris")
+    ),
+    "+-+-+-+-+-+-+-+-+-+",
+    "",
+    sprintf("Nombre de textes: %d", as.integer(summary$n_texts)),
+    sprintf("Nombre de segments de texte: %d", nombre_segments),
+    sprintf("Nombre de formes: %d", as.integer(summary$n_formes)),
+    sprintf("Nombre d'occurrences: %d", as.integer(summary$n_tokens)),
+    sprintf("Nombre d'hapax: %d", as.integer(summary$n_hapax)),
+    sprintf("Nombre de lemmes: %d", as.integer(summary$n_lemmes)),
+    sprintf("Nombre de formes actives: %d", as.integer(summary$n_formes_actives)),
+    sprintf(
+      "Nombre de formes supplémentaires: %d",
+      as.integer(summary$n_formes_supplementaires)
+    ),
+    sprintf(
+      "Nombre de formes actives avec une fréquence >= %d: %d",
+      scalar_int(config$min_docfreq, 3L, 1L),
+      as.integer(summary$n_formes_chd)
+    ),
+    paste0("Moyenne de formes par segment: ", moyenne_formes_segment),
+    if (isTRUE(run_chd)) {
+      sprintf("Nombre de classes: %d", as.integer(summary$n_classes))
+    } else {
+      "Nombre de classes: non calculé"
+    },
+    if (!is.na(nombre_segments_classes)) {
+      sprintf(
+        "%d segments classés sur %d (%s%%)",
+        nombre_segments_classes, nombre_segments, proportion_classee
+      )
+    } else {
+      "Segments classés: non calculés"
+    },
+    "",
+    "###########################",
+    paste0("temps : ", duree_lisible),
+    "###########################"
+  )
+
+  chemin_infos <- file.path(output_dir, "infos.txt")
+  writeLines(enc2utf8(infos_lignes), con = chemin_infos, useBytes = TRUE)
+  artifacts$infos_txt <- relative_to_output(chemin_infos)
+  log_info("Synthèse de l'analyse exportée dans infos.txt.", progress = 99)
+
   log_info("Analyse terminée.", progress = 100)
   payload <- list(
     success = TRUE,
