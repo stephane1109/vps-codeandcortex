@@ -302,6 +302,56 @@ run_batch <- function() {
     }
   }
 
+  # IRaMuTeQ 3.0 transmet à CHD() toutes les UCE, y compris les lignes
+  # sans forme active. La fonction CHD() les écarte elle-même avant l'AFC,
+  # puis conserve leur indice et leur classe 0 dans les résultats.
+  # Quanteda a retiré ces lignes lors de la préparation de la DFM.
+  # Restaurer leur position dans la classification simple historique,
+  # sans modifier le lexique, les fréquences ou les autres modes de CHD.
+  if (isTRUE(run_chd) &&
+      identical(mode_segmentation_applique, "iramuteq_3") &&
+      identical(classif_mode, "simple") &&
+      identical(engine_classes_mode, "manuel")) {
+    ids_segments_complets <- as.character(quanteda::docnames(segmented_corpus))
+    ids_segments_actifs <- as.character(quanteda::docnames(dfm_obj))
+    ids_segments_vides <- ids_segments_complets[
+      !(ids_segments_complets %in% ids_segments_actifs)
+    ]
+
+    if (length(ids_segments_vides)) {
+      if (anyDuplicated(ids_segments_complets) ||
+          anyDuplicated(ids_segments_actifs) ||
+          !all(ids_segments_actifs %in% ids_segments_complets)) {
+        stop("Conformité IRaMuTeQ 3.0 : identifiants d'UCE incohérents.")
+      }
+
+      matrice_active <- methods::as(dfm_obj, "dgCMatrix")
+      lignes_completes <- match(ids_segments_actifs, ids_segments_complets)
+      matrice_complete <- Matrix::sparseMatrix(
+        i = lignes_completes[matrice_active@i + 1L],
+        j = rep.int(seq_len(ncol(matrice_active)), diff(matrice_active@p)),
+        x = matrice_active@x,
+        dims = c(length(ids_segments_complets), ncol(matrice_active)),
+        dimnames = list(ids_segments_complets, colnames(matrice_active))
+      )
+      dfm_complete <- quanteda::as.dfm(matrice_complete)
+      corpus_complet <- c(filtered_corpus, segmented_corpus[ids_segments_vides])
+      corpus_complet <- corpus_complet[ids_segments_complets]
+      if (quanteda::ndoc(dfm_complete) != length(ids_segments_complets) ||
+          quanteda::ndoc(corpus_complet) != length(ids_segments_complets)) {
+        stop("Conformité IRaMuTeQ 3.0 : reconstruction incomplète des UCE.")
+      }
+
+      dfm_obj <- dfm_complete
+      filtered_corpus <- corpus_complet
+      log_info(paste0(
+        "Conformité IRaMuTeQ 3.0 : ", length(ids_segments_vides),
+        " UCE sans forme active réinsérées dans la matrice CHD ; ",
+        length(ids_segments_complets), " UCE au total."
+      ), progress = 42)
+    }
+  }
+
   log_info(paste0("DFM préparé : ", quanteda::ndoc(dfm_obj), " segments / ", quanteda::nfeat(dfm_obj), " termes."), progress = 42)
   log_info(
     "IRaMuTeQ-lab : paramètres de prétraitement / DFM (min_docfreq, stopwords, ponctuation, dictionnaire) appliqués dans backend/r/run_iramuteq_batch.R",
