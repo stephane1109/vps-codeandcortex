@@ -13254,6 +13254,9 @@ function formatSummaryValue(value) {
 
 // Formater les durées sans les confondre avec un temps estimé.
 function formaterDureeTraitement(millisecondes) {
+  if (millisecondes === null || millisecondes === undefined || millisecondes === "") {
+    return "Non mesuré";
+  }
   const duree = Number(millisecondes);
   if (!Number.isFinite(duree) || duree < 0) return "Non mesuré";
   const secondesTotales = Math.max(0, Math.round(duree / 1000));
