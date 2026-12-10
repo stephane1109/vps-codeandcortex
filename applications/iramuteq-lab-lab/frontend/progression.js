@@ -5,8 +5,25 @@ export function createProgressionController({
   progressBarElement,
   progressValueElement,
   mainProgressElement = null,
-  mainProgressLabelElement = null
+  mainProgressLabelElement = null,
+  elapsedTimeElement = null
 } = {}) {
+  let debutHorloge = null;
+  let minuterie = null;
+
+  // Actualiser la durée affichée indépendamment des messages de progression.
+  function actualiserTempsEcoule() {
+    if (!elapsedTimeElement || debutHorloge === null) return;
+    const secondes = Math.max(0, Math.floor((performance.now() - debutHorloge) / 1000));
+    const heures = Math.floor(secondes / 3600);
+    const minutes = Math.floor((secondes % 3600) / 60);
+    const resteSecondes = secondes % 60;
+    const duree = heures > 0
+      ? `${heures} h ${String(minutes).padStart(2, "0")} min ${String(resteSecondes).padStart(2, "0")} s`
+      : `${minutes} min ${String(resteSecondes).padStart(2, "0")} s`;
+    elapsedTimeElement.textContent = `Temps écoulé : ${duree}`;
+  }
+
   function forceOpenState() {
     if (!dialog) return;
     dialog.setAttribute("open", "open");
@@ -20,6 +37,11 @@ export function createProgressionController({
   }
 
   function open(title, message) {
+    if (elapsedTimeElement && debutHorloge === null) {
+      debutHorloge = performance.now();
+      actualiserTempsEcoule();
+      minuterie = window.setInterval(actualiserTempsEcoule, 1000);
+    }
     if (titleElement) {
       titleElement.textContent = title;
     }
@@ -56,6 +78,12 @@ export function createProgressionController({
   }
 
   function close() {
+    actualiserTempsEcoule();
+    if (minuterie !== null) {
+      window.clearInterval(minuterie);
+      minuterie = null;
+    }
+    debutHorloge = null;
     if (dialog?.open) {
       if (typeof dialog.close === "function") {
         try {
