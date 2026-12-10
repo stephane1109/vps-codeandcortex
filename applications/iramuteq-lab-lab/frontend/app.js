@@ -33,6 +33,7 @@ const runProgressTitle = document.getElementById("runProgressTitle");
 const runProgressMessage = document.getElementById("runProgressMessage");
 const runProgressBar = document.getElementById("runProgressBar");
 const runProgressValue = document.getElementById("runProgressValue");
+const runProgressElapsed = document.getElementById("runProgressElapsed");
 const stopAnalysisBtn = document.getElementById("stopAnalysisBtn");
 const startupBootstrapDialog = document.getElementById("startupBootstrapDialog");
 const startupBootstrapTitle = document.getElementById("startupBootstrapTitle");
@@ -585,6 +586,7 @@ const progression = createProgressionController({
   messageElement: runProgressMessage,
   progressBarElement: runProgressBar,
   progressValueElement: runProgressValue,
+  elapsedTimeElement: runProgressElapsed,
   mainProgressElement: progress,
   mainProgressLabelElement: progressLabel
 });
@@ -13250,6 +13252,20 @@ function formatSummaryValue(value) {
   return String(value);
 }
 
+// Formater les durées sans les confondre avec un temps estimé.
+function formaterDureeTraitement(millisecondes) {
+  const duree = Number(millisecondes);
+  if (!Number.isFinite(duree) || duree < 0) return "Non mesuré";
+  const secondesTotales = Math.max(0, Math.round(duree / 1000));
+  const heures = Math.floor(secondesTotales / 3600);
+  const minutes = Math.floor((secondesTotales % 3600) / 60);
+  const secondes = secondesTotales % 60;
+  if (heures > 0) {
+    return `${heures} h ${String(minutes).padStart(2, "0")} min ${String(secondes).padStart(2, "0")} s`;
+  }
+  return `${minutes} min ${String(secondes).padStart(2, "0")} s`;
+}
+
 function getClassesModeLabel(mode) {
   if (mode === "discrimination_simple") return "CHD distance optimisée";
   return "Normal";
@@ -13313,6 +13329,12 @@ function renderAnalysisSummary(summary) {
   ];
   const estSyntheseChd = Object.prototype.hasOwnProperty.call(summary, "n_classes");
   if (estSyntheseChd) {
+    // Mesure du moteur de classification, hors AFC et génération des exports.
+    const dureeChd = Number.isFinite(Number(summary.duree_calcul_chd_secondes)) &&
+      summary.duree_calcul_chd_secondes !== null
+      ? formaterDureeTraitement(Number(summary.duree_calcul_chd_secondes) * 1000)
+      : "Non mesuré";
+    indicateurs.unshift(["Durée du calcul CHD", dureeChd]);
     indicateurs.push(
       ["Nombre de lemmes", summary.n_lemmes],
       ["Nombre de formes actives", summary.n_formes_actives],
@@ -15206,6 +15228,7 @@ const etatPreparationCorpus = {
   revision: 0, signature: "", signaturePrete: "", synthese: null,
   cacheId: "", minuterie: null, statut: "vide",
   corpusDejaImporte: false,
+  dureeTraitementMs: null, preparationReutilisee: false,
   horloge: null, debutHorloge: 0, masquageDialogue: null,
   configurationEnCours: null, configurationValidee: null
 };
@@ -15364,7 +15387,11 @@ function afficherSynthesePreparationCorpus() {
   if (valide) {
     const grille = document.createElement("div");
     grille.className = "summary-grid";
+    const tempsImportation = etatPreparationCorpus.preparationReutilisee
+      ? "Cache réutilisé"
+      : formaterDureeTraitement(etatPreparationCorpus.dureeTraitementMs);
     const statistiques = [
+      ["Durée de l'importation et du traitement", tempsImportation],
       ["Nombre de segments de texte", resume.n_segments],
       ["Nombre d'occurrences", resume.n_tokens],
       ["Nombre de formes", resume.n_formes],
@@ -15448,6 +15475,8 @@ function reinitialiserPreparationCorpus() {
   etatPreparationCorpus.configurationEnCours = null;
   etatPreparationCorpus.statut = "vide";
   etatPreparationCorpus.corpusDejaImporte = false;
+  etatPreparationCorpus.dureeTraitementMs = null;
+  etatPreparationCorpus.preparationReutilisee = false;
   afficherDialogueTraitementImport("masque", "");
   afficherSynthesePreparationCorpus();
 }
@@ -15464,6 +15493,8 @@ function invaliderImportationCorpus() {
   etatPreparationCorpus.configurationValidee = null;
   etatPreparationCorpus.configurationEnCours = null;
   etatPreparationCorpus.statut = "a_valider";
+  etatPreparationCorpus.dureeTraitementMs = null;
+  etatPreparationCorpus.preparationReutilisee = false;
   afficherDialogueTraitementImport("masque", "");
   afficherSynthesePreparationCorpus();
 }
@@ -15497,6 +15528,8 @@ function programmerPreparationCorpus(delai = 0) {
   etatPreparationCorpus.configurationValidee = null;
   etatPreparationCorpus.configurationEnCours = configuration;
   etatPreparationCorpus.statut = "calcul";
+  etatPreparationCorpus.dureeTraitementMs = null;
+  etatPreparationCorpus.preparationReutilisee = false;
   afficherDialogueTraitementImport("calcul", "Initialisation de la préparation lexicale…");
   etatPreparationCorpus.revision += 1;
   const revision = etatPreparationCorpus.revision;
@@ -15516,6 +15549,12 @@ function terminerPreparationCorpus(revision, jobId, resume, depuisCache, debutTr
   etatPreparationCorpus.configurationValidee = etatPreparationCorpus.configurationEnCours;
   etatPreparationCorpus.configurationEnCours = null;
   etatPreparationCorpus.statut = "pret";
+  // Le temps porte sur la préparation réellement exécutée, pas sur un cache.
+  const debutPreparation = etatPreparationCorpus.debutHorloge || debutTraitement;
+  etatPreparationCorpus.preparationReutilisee = Boolean(depuisCache);
+  etatPreparationCorpus.dureeTraitementMs = depuisCache || !Number.isFinite(debutPreparation)
+    ? null
+    : Math.max(0, performance.now() - debutPreparation);
   // Un corpus validé reste disponible pour de nouvelles CHD, même si les
   // paramètres de préparation sont modifiés entre deux analyses.
   etatPreparationCorpus.corpusDejaImporte = true;
