@@ -835,13 +835,12 @@ preparer_pipeline_chd <- function(segmented_corpus, config, preparation_initiale
     ),
     "iramuteq_3"
   )
-  # En mode IRaMuTeQ 3.0, conserver le découpage historique par espaces
-  # avant la lemmatisation par lexique_fr.txt. Dans les autres modes,
-  # quanteda conserve sa tokenisation lorsque la lemmatisation est activée.
-  # Le filtrage optionnel des stopwords avec quanteda reste indépendant.
+  # Le tokenizer de quanteda n'intervient que si la lemmatisation
+  # par dictionnaire est demandée. Sinon, respecter les mots déjà délimités
+  # par la segmentation, sans seconde tokenisation linguistique.
   lemmatisation_dictionnaire <- !isTRUE(utiliser_spacy) &&
     scalar_bool(config$lexique_utiliser_lemmes, TRUE)
-  if (isTRUE(lemmatisation_dictionnaire) && !isTRUE(est_segmentation_officielle)) {
+  if (isTRUE(lemmatisation_dictionnaire)) {
     tok <- quanteda::tokens(
       textes_tok,
       # En mode officiel, les séparateurs sont déjà éliminés après découpage.
@@ -857,17 +856,10 @@ preparer_pipeline_chd <- function(segmented_corpus, config, preparation_initiale
         !est_segmentation_officielle,
       supprimer_chiffres = scalar_bool(config$supprimer_chiffres, FALSE)
     )
-    if (isTRUE(est_segmentation_officielle)) {
-      log_info(
-        "IRaMuTeQ 3.0 : tokenisation historique par espaces ; lemmatisation par dictionnaire conservée.",
-        progress = 33
-      )
-    } else {
-      log_info(
-        "Lemmatisation désactivée : UCE reprises sans seconde tokenisation quanteda.",
-        progress = 33
-      )
-    }
+    log_info(
+      "Lemmatisation désactivée : UCE reprises sans seconde tokenisation quanteda.",
+      progress = 33
+    )
   }
   quanteda::docnames(tok) <- ids_docs
   tok <- quanteda::tokens_tolower(tok)
