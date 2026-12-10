@@ -319,6 +319,8 @@ run_batch <- function() {
   filtered_corpus_ok <- NULL
   dfm_ok <- NULL
   classes_ok <- NULL
+  # Durée du seul moteur CHD, distincte du temps des exports et de l’AFC.
+  duree_calcul_chd_secondes <- NA_real_
 
   if (run_chd) {
     log_info("Calcul CHD.", progress = 52)
@@ -410,7 +412,7 @@ run_batch <- function() {
         NULL
       }
     )
-    chronometre$terminer("moteur_chd")
+    duree_calcul_chd_secondes <- chronometre$terminer("moteur_chd")
     chronometre$demarrer("post_chd_total", "Traitements post-CHD", "total")
     log_info(sprintf("Durée calcul CHD : %.2f s.",
                      proc.time()[["elapsed"]] - t_chd), progress = 59)
@@ -1830,7 +1832,7 @@ run_batch <- function() {
   }
 
   if (run_chd) chronometre$terminer("post_chd_total")
-  chronometre$terminer("analyse_complete")
+  duree_analyse_secondes <- chronometre$terminer("analyse_complete")
   log_info("Fichier de performance : durees_etapes_analyse.csv.")
   summary <- list(
     corpus = basename(input_path),
@@ -1849,6 +1851,8 @@ run_batch <- function() {
     n_formes_chd = corpus_stats$n_formes_chd %||% quanteda::nfeat(dfm_obj),
     n_features = quanteda::nfeat(dfm_obj),
     n_classes = if (is.null(classes_ok)) 0L else length(unique(classes_ok)),
+    duree_calcul_chd_secondes = duree_calcul_chd_secondes,
+    duree_analyse_secondes = duree_analyse_secondes,
     classes_mode = classes_mode,
     classes_mode_label = classes_mode_label,
     auto_classes_selected = if (is.list(classes_info$auto_selection)) classes_info$auto_selection$k_selected %||% NA_integer_ else NA_integer_,
