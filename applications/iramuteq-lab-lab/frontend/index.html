@@ -1337,7 +1337,10 @@
         <h2>Traitement</h2>
         <p id="runProgressMessage" class="muted">Initialisation...</p>
         <progress id="runProgressBar" max="100" value="0"></progress>
-        <p id="runProgressValue" class="progress-value">0%</p>
+        <div class="progress-details">
+          <p id="runProgressElapsed" class="progress-elapsed" role="timer">Temps écoulé : 0 min 00 s</p>
+          <p id="runProgressValue" class="progress-value">0%</p>
+        </div>
         <div class="toolbar toolbar--end">
           <button id="stopAnalysisBtn" class="secondary-button secondary-button--danger" type="button" disabled>
             Stopper l'analyse
