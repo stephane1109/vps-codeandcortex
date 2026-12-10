@@ -4187,6 +4187,21 @@ body.comparison-ab-fullscreen-open {
   text-align: right;
 }
 
+.progress-dialog-card .progress-details {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.35rem 0.75rem;
+}
+
+.progress-dialog-card .progress-elapsed {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.86rem;
+  font-variant-numeric: tabular-nums;
+}
+
 .progress-wrap--dialog {
   margin-bottom: 0;
 }
