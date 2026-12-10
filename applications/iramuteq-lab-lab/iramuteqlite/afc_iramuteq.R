@@ -1449,16 +1449,11 @@ tracer_afc_variables_etoilees <- function(
   lim <- .calculer_limites_trace_afc(c(x_m, x_c), c(y_m, y_c), axis_info$has_second)
 
 
-  # Couleurs par classe (classe max)
+  # Réutiliser la palette des formes actives et des classes CHD.
+  # La couleur dépend de l'identifiant de classe, pas de l'ordre d'affichage.
   classes <- sort(unique(rownames(rc)))
-  ncl <- length(classes)
-  pal <- if (requireNamespace("RColorBrewer", quietly = TRUE) && ncl <= 8) {
-    RColorBrewer::brewer.pal(max(3, ncl), "Set2")[seq_len(ncl)]
-  } else {
-    grDevices::rainbow(ncl)
-  }
-  col_map <- setNames(pal, classes)
-  col_m <- col_map[st$Classe_max]
+  col_map <- stats::setNames(.couleurs_classes_dendrogramme_afc(classes), classes)
+  col_m <- unname(col_map[as.character(st$Classe_max)])
   col_m[is.na(col_m)] <- "gray40"
 
   # Tailles : fréquence globale des modalités
