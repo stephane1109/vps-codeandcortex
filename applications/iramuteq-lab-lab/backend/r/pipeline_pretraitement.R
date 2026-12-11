@@ -404,6 +404,9 @@ filtrer_formes_par_occurrences <- function(dfm_obj, frequence_minimale) {
 # Applique les dictionnaires d'expressions sans modifier les options existantes.
 appliquer_expressions_configurees <- function(textes_orig, config,
                                              source_dictionnaire, infos_langue) {
+  # Composer les accents Unicode avant le dictionnaire, y compris si celui-ci
+  # est désactivé. Les formes lexicales restent identiques en NFC et en NFD.
+  textes_orig <- stringi::stri_trans_nfc(as.character(textes_orig))
   expressions_actives_df <- NULL
 
   if (scalar_bool(config$expression_utiliser_dictionnaire, FALSE)) {
@@ -548,7 +551,9 @@ appliquer_expressions_configurees <- function(textes_orig, config,
 # Alignement de l'ordre officiel : lower, firstclean, charact,
 # expressions, apos et tiret, puis make_uces() sur le texte préparé.
 preparer_corpus_avant_segmentation_iramuteq3 <- function(corpus_importe, config) {
-  textes <- as.character(corpus_importe)
+  # NFC dès l'entrée : éviter que le nettoyage transforme un accent combinant
+  # en espace et fragmente des formes comme "métier" en "me tier".
+  textes <- stringi::stri_trans_nfc(as.character(corpus_importe))
   textes[is.na(textes)] <- ""
   textes <- tolower(gsub("\u00a0", " ", textes, fixed = TRUE))
   textes <- gsub("[’´ʼʹ]", "'", textes, perl = TRUE)
