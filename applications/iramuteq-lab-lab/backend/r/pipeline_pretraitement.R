@@ -560,7 +560,8 @@ preparer_corpus_avant_segmentation_iramuteq3 <- function(corpus_importe, config)
   textes <- gsub("…", " £$£ ", textes, fixed = TRUE)
   textes <- gsub("([?!.,;:])", " \\1 ", textes, perl = TRUE)
 
-  # Caractères nettoyés avant les expressions, apostrophes/tirets ensuite.
+  # Caractères nettoyés avant les expressions, sans réduire les espaces :
+  # corpus.py applique make_expression() avant make_uces(), qui les réduit.
   textes <- appliquer_nettoyage_iramuteq(
     textes = textes,
     activer_nettoyage = scalar_bool(config$nettoyage_caracteres, TRUE),
@@ -568,7 +569,8 @@ preparer_corpus_avant_segmentation_iramuteq3 <- function(corpus_importe, config)
     supprimer_chiffres = scalar_bool(config$supprimer_chiffres, FALSE),
     supprimer_apostrophes = FALSE,
     remplacer_tirets_espaces = FALSE,
-    compatibilite_corpus_iramuteq = FALSE
+    compatibilite_corpus_iramuteq = FALSE,
+    reduire_espaces = FALSE
   )
   source_dictionnaire <- normaliser_source_dictionnaire(
     scalar_chr(config$source_dictionnaire, "lexique_fr")

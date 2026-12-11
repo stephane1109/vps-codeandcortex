@@ -8,7 +8,8 @@ appliquer_nettoyage_iramuteq <- function(textes,
                                          supprimer_chiffres = FALSE,
                                          supprimer_apostrophes = FALSE,
                                          remplacer_tirets_espaces = FALSE,
-                                         compatibilite_corpus_iramuteq = FALSE) {
+                                         compatibilite_corpus_iramuteq = FALSE,
+                                         reduire_espaces = TRUE) {
   x <- as.character(textes)
   if (length(x) == 0) return(character(0))
 
@@ -44,8 +45,12 @@ appliquer_nettoyage_iramuteq <- function(textes,
     x <- gsub(regex_a_supprimer, " ", x, perl = TRUE)
   }
 
-  x <- gsub("\\s+", " ", x, perl = TRUE)
-  x <- trimws(x)
+  # En mode historique, ne réduire les espaces qu’après le remplacement
+  # des expressions, comme dans corpus.py avant make_uces().
+  if (isTRUE(reduire_espaces)) {
+    x <- gsub("\\s+", " ", x, perl = TRUE)
+    x <- trimws(x)
+  }
 
   # Le corpus est toujours normalisé en minuscules avant tokenisation.
   x <- tolower(x)
