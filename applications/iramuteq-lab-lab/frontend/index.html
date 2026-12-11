@@ -6,6 +6,24 @@
     <link rel="icon" href="./logo_iramuteqlab.png?v=20260928-logo" type="image/png" />
     <link rel="apple-touch-icon" href="./logo_iramuteqlab.png?v=20260928-logo" />
     <link rel="stylesheet" href="./styles.css?v=20261130-chd-attente" />
+    <style>
+      /* Clignotement rouge réservé à la phrase d'avertissement. */
+      .section-copy.alerte-iramuteq-clignotante {
+        color: #b91c1c;
+        font-weight: 700;
+        animation: clignotement-parametres-iramuteq 1.4s step-end infinite;
+      }
+
+      @keyframes clignotement-parametres-iramuteq {
+        0%, 100% { opacity: 1; }
+        50% { opacity: 0.18; }
+      }
+
+      /* Éviter les animations pour les personnes qui les désactivent. */
+      @media (prefers-reduced-motion: reduce) {
+        .section-copy.alerte-iramuteq-clignotante { animation: none; }
+      }
+    </style>
 <!-- Google Analytics : même propriété que la home Code & Cortex. -->
 <script>
 (function () {
@@ -36,7 +54,7 @@
           <div class="brand-heading">
             <img class="brand-logo" src="./logo_iramuteqlab.png?v=20260928-logo" alt="" width="42" height="42" />
             <div>
-              <p class="eyebrow">IRAMUTEQ Lab</p>
+              <p class="eyebrow">Lexicométrie - Classification Hiérarchique Descendante</p>
               <h1>IRAMUTEQ Lab</h1>
             </div>
           </div>
@@ -124,7 +142,7 @@
               <div>
                 <p class="section-kicker">Importation</p>
                 <h2>Importer le corpus</h2>
-                <p class="section-copy" style="color: #b91c1c;">Les paramètres présélectionnés visent à reproduire au plus près les résultats du logiciel IRaMuTeQ.</p>
+                <p class="section-copy alerte-iramuteq-clignotante">Les paramètres présélectionnés visent à reproduire au plus près les résultats du logiciel IRaMuTeQ.</p>
                 <p class="field-help">Lors du prétraitement, le logiciel IRaMuTeQ original peut parfois décomposer incorrectement certains mots en plusieurs formes, dans des cas difficiles à repérer (par exemple, "métier" devient "me tier"). Nous avons choisi de ne pas reproduire ce comportement dans IRaMuTeQ-Lab, ce qui peut expliquer de légères différences dans les statistiques lexicales.</p>
               </div>
             </div>
@@ -1295,7 +1313,7 @@
           <div>
             <p class="dialog-kicker">Paramétrage</p>
             <h2>Paramètres de l'analyse CHD</h2>
-            <p class="section-copy" style="color: #b91c1c;">Les paramètres présélectionnés visent à reproduire au plus près les résultats du logiciel IRaMuTeQ.</p>
+            <p class="section-copy alerte-iramuteq-clignotante">Les paramètres présélectionnés visent à reproduire au plus près les résultats du logiciel IRaMuTeQ.</p>
             <p class="field-help">Dans le logiciel IRaMuTeQ original, la CHD classe les segments selon leurs profils lexicaux par divisions successives, puis mesure l'association des formes aux classes à l'aide du χ². Les résultats dépendent du nettoyage et de la lemmatisation en amont ; la normalisation NFC de Lab peut donc introduire de légers écarts dans les statistiques lexicales.</p>
           </div>
         </header>
