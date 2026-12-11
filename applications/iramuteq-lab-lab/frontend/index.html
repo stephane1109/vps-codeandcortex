@@ -125,7 +125,7 @@
                 <p class="section-kicker">Importation</p>
                 <h2>Importer le corpus</h2>
                 <p class="section-copy" style="color: #b91c1c;">Les paramètres présélectionnés visent à reproduire au plus près les résultats du logiciel IRaMuTeQ.</p>
-                <p class="field-help">Selon les options activées, le logiciel IRaMuTeQ original met les textes en minuscules, nettoie les caractères, applique le dictionnaire d'expressions, traite les apostrophes et les tirets, puis découpe les textes en segments. Un accent Unicode décomposé peut être remplacé par un espace et fragmenter un mot (par exemple "métier" en "me tier"). IRaMuTeQ-Lab normalise désormais les caractères en NFC avant le nettoyage pour conserver le mot entier.</p>
+                <p class="field-help">Lors du prétraitement, le logiciel IRaMuTeQ original peut parfois décomposer incorrectement certains mots en plusieurs formes, dans des cas difficiles à repérer (par exemple, "métier" devient "me tier"). Nous avons choisi de ne pas reproduire ce comportement dans IRaMuTeQ-Lab, ce qui peut expliquer de légères différences dans les statistiques lexicales.</p>
               </div>
             </div>
 
