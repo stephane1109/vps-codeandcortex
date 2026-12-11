@@ -844,8 +844,37 @@ run_batch <- function() {
     res_stats_df$p_scientifique <- formatter_p_scientifique_batch(res_stats_df$p, p_log)
     res_stats_df$p_seuil_01 <- formatter_p_seuil_01_batch(res_stats_df$p)
     res_stats_df$p_log <- NULL
+
+    # Identifier explicitement la classe de chaque forme dans le fichier global.
+    # Conserver aussi la colonne historique Classe pour les traitements existants.
+    res_stats_df <- data.frame(
+      classe = as.integer(res_stats_df$Classe),
+      res_stats_df,
+      check.names = FALSE
+    )
     ecrire_csv_6_decimales(res_stats_df, stats_file, row.names = FALSE)
     artifacts$stats_par_classe <- relative_to_output(stats_file)
+
+    # Exporter un fichier par classe sans modifier les statistiques calculées.
+    # Une forme absente de la classe (eff_st nul) n'appartient pas à son
+    # vocabulaire observé ; les chi2 négatifs des formes présentes sont conservés.
+    artifacts$stats_classes <- list()
+    classes_stats <- sort(unique(res_stats_df$classe[!is.na(res_stats_df$classe)]))
+    for (numero_classe in classes_stats) {
+      lignes_classe <- res_stats_df$classe == numero_classe &
+        !is.na(res_stats_df$eff_st) & res_stats_df$eff_st > 0
+      statistiques_classe <- res_stats_df[lignes_classe, , drop = FALSE]
+      chemin_classe <- file.path(
+        output_dir, paste0("stats_classe", numero_classe, ".csv")
+      )
+      ecrire_csv_6_decimales(statistiques_classe, chemin_classe, row.names = FALSE)
+      artifacts$stats_classes[[paste0("classe", numero_classe)]] <-
+        relative_to_output(chemin_classe)
+    }
+    log_info(paste0(
+      "Statistiques CHD exportées : un fichier global et ",
+      length(classes_stats), " fichier(s) de classe."
+    ))
     chronometre$terminer("statistiques_chd")
 
     # Reproduire le stockage des UCE d'IRaMuTeQ : les segments affichés
