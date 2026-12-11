@@ -595,7 +595,7 @@ def nom_base_archive_analyse(record: dict[str, Any]) -> str | None:
         resume = record.get("summary")
         terme = str((resume if isinstance(resume, dict) else {}).get("term") or "").strip()
         terme = unicodedata.normalize("NFC", terme)
-        forme = re.sub(r"[^\\w-]+", "-", terme, flags=re.UNICODE).strip("-").lower() or "forme"
+        forme = re.sub(r"[^\w-]+", "-", terme, flags=re.UNICODE).strip("-").lower() or "forme"
         return f"specificité_{forme}"
 
     if type_analyse != "chd":
@@ -603,8 +603,8 @@ def nom_base_archive_analyse(record: dict[str, Any]) -> str | None:
 
     # Conserver le titre du fichier importé, sans son extension.
     fichier = str(record.get("corpusName") or "corpus.txt").replace(chr(92), "/").split("/")[-1]
-    titre = re.sub(r"\\.[^.]+$", "", fichier)
-    titre = re.sub(r"[^\\w-]+", "-", unicodedata.normalize("NFC", titre), flags=re.UNICODE)
+    titre = re.sub(r"\.[^.]+$", "", fichier)
+    titre = re.sub(r"[^\w-]+", "-", unicodedata.normalize("NFC", titre), flags=re.UNICODE)
     titre = titre.strip("-").lower() or "corpus"
 
     # Le format UTC évite les décalages entre serveur et navigateur.
