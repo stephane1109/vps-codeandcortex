@@ -12,6 +12,8 @@ import subprocess
 import sys
 import time
 import zipfile
+import unicodedata
+from datetime import datetime, timezone
 from io import BytesIO
 from pathlib import Path
 from typing import Any
@@ -582,6 +584,40 @@ def safe_archive_name(name: str) -> str:
     if sanitized.endswith(".zip"):
         return sanitized
     return f"{sanitized}.zip"
+
+
+def nom_base_archive_analyse(record: dict[str, Any]) -> str | None:
+    """Nommer les archives CHD et les spécificités à partir de leurs métadonnées."""
+    type_analyse = str(record.get("analysisKind") or "").strip().lower()
+
+    if type_analyse == "specificites":
+        # Conserver le nom de la forme, accents compris, sans caractères interdits.
+        resume = record.get("summary")
+        terme = str((resume if isinstance(resume, dict) else {}).get("term") or "").strip()
+        terme = unicodedata.normalize("NFC", terme)
+        forme = re.sub(r"[^\\w-]+", "-", terme, flags=re.UNICODE).strip("-").lower() or "forme"
+        return f"specificité_{forme}"
+
+    if type_analyse != "chd":
+        return None
+
+    # Conserver le titre du fichier importé, sans son extension.
+    fichier = str(record.get("corpusName") or "corpus.txt").replace(chr(92), "/").split("/")[-1]
+    titre = re.sub(r"\\.[^.]+$", "", fichier)
+    titre = re.sub(r"[^\\w-]+", "-", unicodedata.normalize("NFC", titre), flags=re.UNICODE)
+    titre = titre.strip("-").lower() or "corpus"
+
+    # Le format UTC évite les décalages entre serveur et navigateur.
+    horodatage = str(record.get("createdAt") or "").strip()
+    try:
+        date_analyse = datetime.fromisoformat(horodatage.replace("Z", "+00:00"))
+        if date_analyse.tzinfo is None:
+            date_analyse = date_analyse.replace(tzinfo=timezone.utc)
+        suffixe_date = date_analyse.astimezone(timezone.utc).strftime("%Y-%m-%d_%H-%M")
+    except ValueError:
+        suffixe_date = "sans-date"
+
+    return f"CHD_{titre}_{suffixe_date}"
 
 
 def safe_text_name(name: str) -> str:
@@ -1940,8 +1976,12 @@ def build_archive_manifest(entries: list[str]) -> str:
     return "\n".join(lines)
 
 
-def build_results_archive(output_dir: Path) -> bytes:
-    root_prefix = output_dir.name or "exports"
+def build_results_archive(output_dir: Path, root_name: str | None = None) -> bytes:
+    # Nommer le dossier extrait comme l'archive quand un nom est demandé.
+    root_prefix = (
+        safe_archive_name(root_name).removesuffix(".zip")
+        if root_name else (output_dir.name or "exports")
+    )
     buffer = BytesIO()
     archive_paths: list[str] = []
 
@@ -1972,7 +2012,7 @@ def download_results_archive(output_dir: str, archive_name: str | None = None) -
         raise FileNotFoundError("Le dossier de résultats à télécharger est introuvable.")
 
     filename = safe_archive_name(archive_name or output_dir_path.name or "resultats.zip")
-    payload = build_results_archive(output_dir_path)
+    payload = build_results_archive(output_dir_path, root_name=filename.removesuffix(".zip"))
     return {
         "filename": filename,
         "mimeType": "application/zip",
@@ -1988,7 +2028,7 @@ def save_results_archive(output_dir: str, archive_name: str | None = None) -> di
 
     filename = safe_archive_name(archive_name or output_dir_path.name or "resultats.zip")
     target_path = next_available_path(downloads_root(), filename)
-    target_path.write_bytes(build_results_archive(output_dir_path))
+    target_path.write_bytes(build_results_archive(output_dir_path, root_name=filename.removesuffix(".zip")))
     return {
         "filename": target_path.name,
         "savedPath": str(target_path),

@@ -1325,9 +1325,28 @@ function sanitizeFilenameSegment(value) {
 }
 
 function getAnalysisHistoryArchiveBaseName(entry) {
-  const corpusPart = sanitizeFilenameSegment(entry?.corpusName) || "iramuteq";
-  const kindPart = sanitizeFilenameSegment(getAnalysisKindLabel(entry?.analysisKind)) || "analyse";
+  // Nommer l'archive des spécificités à partir de la forme sélectionnée.
+  if (entry?.analysisKind === "specificites") {
+    const terme = String(entry?.summary?.term || "").normalize("NFC").trim();
+    const forme = terme.replace(/[^\p{L}\p{N}_-]+/gu, "-")
+      .replace(/-+/g, "-").replace(/^-|-$/g, "").toLowerCase() || "forme";
+    return `specificité_${forme}`;
+  }
+
+  const corpusPart = sanitizeFilenameSegment(entry?.corpusName) ||
+    (entry?.analysisKind === "chd" ? "corpus" : "iramuteq");
   const createdAt = entry?.createdAt ? new Date(entry.createdAt) : new Date();
+
+  // La date UTC assure un nom identique dans le navigateur et sur le serveur.
+  if (entry?.analysisKind === "chd") {
+    const dateAnalyse = Number.isNaN(createdAt.getTime())
+      ? "sans-date"
+      : createdAt.toISOString().slice(0, 16).replace("T", "_").replace(":", "-");
+    return `CHD_${corpusPart}_${dateAnalyse}`;
+  }
+
+  // Conserver les noms existants pour les autres types d'analyses.
+  const kindPart = sanitizeFilenameSegment(getAnalysisKindLabel(entry?.analysisKind)) || "analyse";
   const datePart = Number.isNaN(createdAt.getTime())
     ? "resultats"
     : [
@@ -10906,6 +10925,7 @@ function viderResultatsMotDialogue() {
   if (specificitiesDialogArchive) {
     specificitiesDialogArchive.hidden = true;
     specificitiesDialogArchive.removeAttribute("href");
+    specificitiesDialogArchive.removeAttribute("download");
   }
 }
 
@@ -10975,6 +10995,10 @@ function afficherResultatsMotDialogue(payload, terme, variable, index) {
   const identifiant = String(payload?.analysisId || payload?.analysis?.id || "").trim();
   if (identifiant && specificitiesDialogArchive) {
     specificitiesDialogArchive.href = `/api/analyses/${encodeURIComponent(identifiant)}/archive`;
+    specificitiesDialogArchive.download = `${getAnalysisHistoryArchiveBaseName({
+      analysisKind: "specificites",
+      summary: { term: terme }
+    })}.zip`;
     specificitiesDialogArchive.hidden = false;
   }
   if (specificitiesDialogResults) specificitiesDialogResults.hidden = false;

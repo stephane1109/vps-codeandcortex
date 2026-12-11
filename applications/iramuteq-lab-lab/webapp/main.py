@@ -1,9 +1,11 @@
 from __future__ import annotations
 
 import json
+import unicodedata
 from io import BytesIO
 from pathlib import Path
 from typing import Any
+from urllib.parse import quote
 from urllib.request import Request as URLRequest, urlopen
 
 from fastapi import FastAPI, HTTPException, Request
@@ -373,12 +375,29 @@ def download_analysis_archive(analysis_id: str, request: Request) -> StreamingRe
     if not snapshot.get("completed") or not snapshot.get("success"):
         raise HTTPException(status_code=409, detail="Cette analyse n'est pas prête à être téléchargée.")
 
-    archive = runtime.build_results_archive(Path(owned_output_dir(record, snapshot)))
+    # Les archives CHD et spécificités reçoivent un nom descriptif.
+    nom_archive = runtime.nom_base_archive_analyse(record)
+    archive = runtime.build_results_archive(
+        Path(owned_output_dir(record, snapshot)), root_name=nom_archive
+    )
+    if nom_archive:
+        nom_fichier = f"{nom_archive}.zip"
+        # filename* véhicule les accents en UTF-8, le repli ASCII reste compatible.
+        nom_ascii = unicodedata.normalize("NFKD", nom_fichier).encode(
+            "ascii", "ignore"
+        ).decode("ascii")
+        disposition = (
+            f'attachment; filename="{nom_ascii}"; '
+            f"filename*=UTF-8''{quote(nom_fichier, safe='')}"
+        )
+    else:
+        disposition = f'attachment; filename="iramuteq-{record["jobId"]}-resultats.zip"'
+
     response = StreamingResponse(
         BytesIO(archive),
         media_type="application/zip",
         headers={
-            "Content-Disposition": f'attachment; filename="iramuteq-{record["jobId"]}-resultats.zip"',
+            "Content-Disposition": disposition,
             "Cache-Control": "no-store",
         },
     )
