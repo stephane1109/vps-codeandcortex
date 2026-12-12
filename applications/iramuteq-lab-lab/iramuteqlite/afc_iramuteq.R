@@ -1037,7 +1037,7 @@ tracer_afc_classes_termes <- function(
 }
 
 # Construction table Classes × Modalités à partir des docvars (ou fallback texte)
-calculer_table_classes_modalites <- function(corpus_aligne, groupes, max_modalites = 400, variables_etoilees = NULL, modalites_etoilees = NULL) {
+calculer_table_classes_modalites <- function(corpus_aligne, groupes, max_modalites = 400, variables_etoilees = NULL, modalites_etoilees = NULL, min_modalites = 2L) {
   if (is.null(corpus_aligne)) stop("AFC variables étoilées : corpus_aligne requis.")
   dv <- quanteda::docvars(corpus_aligne)
   variables_sel <- .normaliser_selection_variables_etoilees(variables_etoilees)
@@ -1117,7 +1117,7 @@ calculer_table_classes_modalites <- function(corpus_aligne, groupes, max_modalit
   if (length(modalites_sel) > 0 && length(all_mods) > 0) {
     all_mods <- all_mods[vapply(all_mods, .extraire_modalite_etoilee_normalisee, character(1)) %in% modalites_sel]
   }
-  if (length(all_mods) < 2) stop("AFC variables étoilées : aucune modalité détectée.")
+  if (length(all_mods) < min_modalites) stop("AFC variables étoilées : aucune modalité détectée.")
 
   # Comptages classes × modalités (présence/absence par segment)
   classes <- unique(g2)
@@ -1143,7 +1143,7 @@ calculer_table_classes_modalites <- function(corpus_aligne, groupes, max_modalit
   freq <- colSums(tab)
   keepm <- freq > 0
   tab <- tab[, keepm, drop = FALSE]
-  if (ncol(tab) < 2) stop("AFC variables étoilées : table trop pauvre après filtrage.")
+  if (ncol(tab) < min_modalites) stop("AFC variables étoilées : table trop pauvre après filtrage.")
 
   if (ncol(tab) > max_modalites) {
     ord <- order(colSums(tab), decreasing = TRUE)
