@@ -859,6 +859,7 @@ run_batch <- function() {
     # Une forme absente de la classe (eff_st nul) n'appartient pas à son
     # vocabulaire observé ; les chi2 négatifs des formes présentes sont conservés.
     artifacts$stats_classes <- list()
+    artifacts$antiprofils_classes <- list()
     classes_stats <- sort(unique(res_stats_df$classe[!is.na(res_stats_df$classe)]))
     for (numero_classe in classes_stats) {
       lignes_classe <- res_stats_df$classe == numero_classe &
@@ -870,10 +871,30 @@ run_batch <- function() {
       ecrire_csv_6_decimales(statistiques_classe, chemin_classe, row.names = FALSE)
       artifacts$stats_classes[[paste0("classe", numero_classe)]] <-
         relative_to_output(chemin_classe)
+
+      # L'anti-profil contient les formes significativement sous-représentées.
+      # Inclure également les formes absentes de la classe (eff_st = 0),
+      # dès lors que leur sous-représentation est statistiquement significative.
+      lignes_antiprofil <- !is.na(res_stats_df$classe) &
+        res_stats_df$classe == numero_classe &
+        is.finite(res_stats_df$chi2) & res_stats_df$chi2 < 0 &
+        !is.na(res_stats_df$p) & res_stats_df$p < 0.05
+      antiprofil_classe <- res_stats_df[lignes_antiprofil, , drop = FALSE]
+      antiprofil_classe <- antiprofil_classe[
+        order(antiprofil_classe$chi2, na.last = TRUE),
+        , drop = FALSE
+      ]
+      chemin_antiprofil <- file.path(
+        output_dir, paste0("antiprofil_classe", numero_classe, ".csv")
+      )
+      ecrire_csv_6_decimales(antiprofil_classe, chemin_antiprofil, row.names = FALSE)
+      artifacts$antiprofils_classes[[paste0("classe", numero_classe)]] <-
+        relative_to_output(chemin_antiprofil)
     }
     log_info(paste0(
-      "Statistiques CHD exportées : un fichier global et ",
-      length(classes_stats), " fichier(s) de classe."
+      "Statistiques CHD exportées : un fichier global, ",
+      length(classes_stats), " fichier(s) de classe et ",
+      length(artifacts$antiprofils_classes), " fichier(s) d'anti-profil."
     ))
     chronometre$terminer("statistiques_chd")
 
