@@ -852,19 +852,75 @@ run_batch <- function() {
       res_stats_df,
       check.names = FALSE
     )
-    ecrire_csv_6_decimales(res_stats_df, stats_file, row.names = FALSE)
+    # Reconstituer les profils des variables étoilées pour les inclure dans
+    # le MÊME tableau que les formes lexicales, comme dans IRaMuTeQ.
+    # La sélection des modalités du graphique AFC ne limite pas ces profils.
+    # L'objet res_stats_df lexical reste inchangé pour le concordancier,
+    # les réseaux lexicaux, les anti-profils et les autres traitements.
+    stats_export_df <- res_stats_df
+    stats_variables_etoilees <- tryCatch(
+      construire_stats_variables_etoilees_chd(
+        corpus_aligne = filtered_corpus_ok,
+        classes = classes_ok
+      ),
+      error = function(e) {
+        log_info(paste0(
+          "Profils variables étoilées CHD indisponibles : ",
+          conditionMessage(e)
+        ))
+        NULL
+      }
+    )
+    if (is.data.frame(stats_variables_etoilees) &&
+        nrow(stats_variables_etoilees) > 0L) {
+      stats_variables_etoilees$Classe <- normaliser_id_classe_local(
+        stats_variables_etoilees$Classe
+      )
+      log_p_modalites <- stats_variables_etoilees$p_log
+      stats_variables_etoilees$p_affiche <- formatter_p_affiche_batch(
+        stats_variables_etoilees$p
+      )
+      stats_variables_etoilees$p_scientifique <- formatter_p_scientifique_batch(
+        stats_variables_etoilees$p, log_p_modalites
+      )
+      stats_variables_etoilees$p_seuil_01 <- formatter_p_seuil_01_batch(
+        stats_variables_etoilees$p
+      )
+      stats_variables_etoilees$p_log <- NULL
+      stats_variables_etoilees <- data.frame(
+        classe = as.integer(stats_variables_etoilees$Classe),
+        stats_variables_etoilees,
+        check.names = FALSE
+      )
+      stats_export_df <- dplyr::bind_rows(
+        stats_export_df, stats_variables_etoilees
+      )
+      stats_export_df <- stats_export_df[
+        order(
+          suppressWarnings(as.integer(stats_export_df$classe)),
+          -suppressWarnings(as.numeric(stats_export_df$chi2)),
+          na.last = TRUE
+        ),
+        , drop = FALSE
+      ]
+      log_info(paste0(
+        "Profils CHD : ",
+        length(unique(stats_variables_etoilees$Terme)),
+        " modalités étoilées ajoutées aux tableaux des formes lexicales."
+      ))
+    }
+    ecrire_csv_6_decimales(stats_export_df, stats_file, row.names = FALSE)
     artifacts$stats_par_classe <- relative_to_output(stats_file)
 
-    # Exporter un fichier par classe sans modifier les statistiques calculées.
-    # Une forme absente de la classe (eff_st nul) n'appartient pas à son
-    # vocabulaire observé ; les chi2 négatifs des formes présentes sont conservés.
+    # Exporter un fichier par classe, regroupant formes et variables étoilées.
+    # Les formes/modalités absentes de la classe restent dans le fichier global.
     artifacts$stats_classes <- list()
     artifacts$antiprofils_classes <- list()
-    classes_stats <- sort(unique(res_stats_df$classe[!is.na(res_stats_df$classe)]))
+    classes_stats <- sort(unique(stats_export_df$classe[!is.na(stats_export_df$classe)]))
     for (numero_classe in classes_stats) {
-      lignes_classe <- res_stats_df$classe == numero_classe &
-        !is.na(res_stats_df$eff_st) & res_stats_df$eff_st > 0
-      statistiques_classe <- res_stats_df[lignes_classe, , drop = FALSE]
+      lignes_classe <- stats_export_df$classe == numero_classe &
+        !is.na(stats_export_df$eff_st) & stats_export_df$eff_st > 0
+      statistiques_classe <- stats_export_df[lignes_classe, , drop = FALSE]
       chemin_classe <- file.path(
         output_dir, paste0("stats_classe", numero_classe, ".csv")
       )
