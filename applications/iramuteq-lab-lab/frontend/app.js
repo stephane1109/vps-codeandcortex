@@ -12123,6 +12123,18 @@ function construireVueSegmentsChd({ classes, terme, formesAssociees, texteAvantL
       )
     : null;
   let mode = "original";
+  let colorationClassesActive = false;
+
+  // Palette officielle des classes CHD, identique au dendrogramme R.
+  const paletteClassesChd = [
+    "#f1261c", "#64f041", "#66d8dd", "#6d24e8",
+    "#1225f5", "#6f6f6f", "#ff9800", "#8bc34a"
+  ];
+  function couleurClasseChd(numeroClasse) {
+    const numero = Number.parseInt(String(numeroClasse ?? "").match(/\\d+/)?.[0] || "", 10);
+    if (!Number.isInteger(numero) || numero < 1) return null;
+    return paletteClassesChd[(numero - 1) % paletteClassesChd.length];
+  }
 
   // Le surlignage utilise des nœuds texte afin de ne jamais interpréter
   // comme du HTML le contenu du corpus importé.
@@ -12190,6 +12202,10 @@ function construireVueSegmentsChd({ classes, terme, formesAssociees, texteAvantL
       segments.forEach((texte, indice) => {
         const paragraphe = document.createElement("p");
         paragraphe.className = "segment-popup-item";
+        if (colorationClassesActive) {
+          const couleur = couleurClasseChd(entree.classLabel);
+          if (couleur) paragraphe.style.color = couleur;
+        }
         const detail = details[indice] || {};
         const contenu = mode === "analyse" ? detail.texteAnalyse || texte : texte;
         ajouterTexteSurligne(paragraphe, contenu, mode === "analyse" ? new RegExp(
@@ -12203,6 +12219,26 @@ function construireVueSegmentsChd({ classes, terme, formesAssociees, texteAvantL
       zoneSegments.appendChild(section);
     });
   }
+
+  // Bouton visible dans la boîte « Segments dans les classes ».
+  // La bascule modifie seulement la présentation, pas le corpus ni l'export.
+  const barreCouleurs = document.createElement("div");
+  barreCouleurs.className = "term-action-display-modes";
+  const boutonCouleurs = document.createElement("button");
+  boutonCouleurs.type = "button";
+  boutonCouleurs.className = "term-action-display-button";
+  boutonCouleurs.textContent = "Mettre le texte en couleurs des classes";
+  boutonCouleurs.setAttribute("aria-pressed", "false");
+  boutonCouleurs.addEventListener("click", () => {
+    colorationClassesActive = !colorationClassesActive;
+    boutonCouleurs.setAttribute("aria-pressed", String(colorationClassesActive));
+    boutonCouleurs.textContent = colorationClassesActive
+      ? "Retirer les couleurs des classes"
+      : "Mettre le texte en couleurs des classes";
+    afficherSegments();
+  });
+  barreCouleurs.appendChild(boutonCouleurs);
+  conteneur.appendChild(barreCouleurs);
 
   if (texteAvantLemmatisation) {
     const barre = document.createElement("div");
