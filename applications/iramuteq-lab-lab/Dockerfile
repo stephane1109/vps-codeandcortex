@@ -170,6 +170,13 @@ WORKDIR /app
 
 COPY --chown=app:app . /app
 
+# Publication des didacticiels dans le répertoire statique servi par FastAPI.
+# Les deux versions sont copiées à chaque construction, depuis leur source GitHub.
+COPY --chown=app:app documentation/explication_methode_reinert_iramuteq.html /app/frontend/explication_methode_reinert_iramuteq.html
+COPY --chown=app:app documentation/explication_methode_reinert_iramuteq_en.html /app/frontend/explication_methode_reinert_iramuteq_en.html
+COPY --chown=app:app documentation/images/miniature_chd_methode_reinert.jpg /app/frontend/miniature_chd_methode_reinert.jpg
+
+
 # #### VPS / COOLIFY
 # Sur VPS/Coolify, le bootstrap build-time reste desactive par defaut.
 # Le premier lancement peut donc verifier/installer les packages manquants
