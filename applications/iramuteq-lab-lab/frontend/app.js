@@ -2686,7 +2686,7 @@ function syncSimiTermsChoicesFromChdStats(parsed) {
   const termsMap = new Map();
   parsed.rows.forEach((row) => {
     const term = String(row[termIndex] || "").trim();
-    if (!term) return;
+    if (!term || term.startsWith("*")) return;
     const frequency = Number.parseFloat(String(row[frequencyIndex] || "").replace(",", "."));
     const safeFrequency = Number.isFinite(frequency) ? frequency : 0;
     const existing = termsMap.get(term);
@@ -14849,7 +14849,7 @@ function renderChdStatsByClass(container, parsed, options = {}) {
   searchField.className = "stats-table-search";
   searchField.innerHTML = `
     <label for="chdStatsSearch">Rechercher</label>
-    <input id="chdStatsSearch" type="search" placeholder="Rechercher un mot" autocomplete="off" />
+    <input id="chdStatsSearch" type="search" placeholder="Rechercher une forme ou une variable étoilée" autocomplete="off" />
   `;
   const searchInput = searchField.querySelector("input");
 
@@ -14904,7 +14904,9 @@ function renderChdStatsByClass(container, parsed, options = {}) {
           const termColumnIndex = headerIndex(headers, ["forme", "terme"]);
           if (columnIndex !== termColumnIndex) return null;
           const termValue = String(cell || "").trim();
-          if (!termValue) return null;
+          // Les modalités étoilées sont des métadonnées et non des mots du corpus :
+          // elles figurent dans les profils, mais n'ouvrent pas un concordancier lexical.
+          if (!termValue || termValue.startsWith("*")) return null;
           const isNonSignificant = cloneParsed.rowClasses[rowIndex] === "is-chd-non-significant";
           const isSignificant = Boolean(cloneParsed.significantRows?.[rowIndex]);
           return {
