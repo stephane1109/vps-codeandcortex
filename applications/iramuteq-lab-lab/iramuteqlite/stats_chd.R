@@ -62,6 +62,124 @@ construire_type_lexique_fr <- function(termes, lexique_fr_df) {
 }
 
 
+
+# Calculer les profils des modalités étoilées avec la même unité statistique
+# que les formes lexicales : la présence dans chaque UCE classée.
+# Ces modalités restent illustratives et ne modifient jamais la CHD.
+construire_stats_variables_etoilees_chd <- function(
+  corpus_aligne,
+  classes,
+  variables_etoilees = NULL,
+  modalites_etoilees = NULL
+) {
+  if (is.null(corpus_aligne) || length(classes) != quanteda::ndoc(corpus_aligne)) {
+    stop("Statistiques CHD : corpus et classes non alignés pour les variables étoilées.")
+  }
+
+  classes_numeriques <- suppressWarnings(as.integer(classes))
+  classes_valides <- classes_numeriques[!is.na(classes_numeriques) & classes_numeriques > 0L]
+  if (length(unique(classes_valides)) < 2L) return(data.frame())
+
+  # Reprendre la même extraction des docvars que l'AFC des modalités.
+  # Contrairement au graphique AFC, ne limiter ni à 400 modalités ni à
+  # deux modalités : toutes les variables étoilées doivent figurer au tableau.
+  table_modalites <- calculer_table_classes_modalites(
+    corpus_aligne = corpus_aligne,
+    groupes = classes,
+    max_modalites = .Machine$integer.max,
+    variables_etoilees = variables_etoilees,
+    modalites_etoilees = modalites_etoilees,
+    min_modalites = 1L
+  )
+  table_modalites <- as.matrix(table_modalites)
+  # Exclure les docvars techniques et les champs non étoilés.
+  est_modalite <- grepl("^\\*", colnames(table_modalites))
+  table_modalites <- table_modalites[, est_modalite, drop = FALSE]
+  if (!ncol(table_modalites)) return(data.frame())
+
+  n_segments <- length(classes_valides)
+  effectifs_classes <- table(classes_valides)
+  totaux_modalites <- as.numeric(colSums(table_modalites))
+  sorties <- vector("list", length(effectifs_classes))
+
+  for (i in seq_along(effectifs_classes)) {
+    numero_classe <- as.integer(names(effectifs_classes)[[i]])
+    n_classe <- as.numeric(effectifs_classes[[i]])
+    ligne_classe <- match(paste0("Classe ", numero_classe), rownames(table_modalites))
+    if (is.na(ligne_classe)) {
+      stop(paste0("Statistiques CHD : classe absente du tableau des modalités : ", numero_classe))
+    }
+
+    a <- as.numeric(table_modalites[ligne_classe, ])
+    b <- totaux_modalites - a
+    c <- n_classe - a
+    d <- (n_segments - n_classe) - b
+
+    # Tableau 2 × 2, sans correction de Yates, comme les profils lexicaux.
+    denominateur <- (a + b) * (c + d) * (a + c) * (b + d)
+    chi2_absolu <- rep(0, length(a))
+    valides <- is.finite(denominateur) & denominateur > 0
+    chi2_absolu[valides] <- (
+      n_segments * (a[valides] * d[valides] - b[valides] * c[valides])^2
+    ) / denominateur[valides]
+    chi2_absolu[!is.finite(chi2_absolu)] <- 0
+
+    effectif_attendu <- n_classe * totaux_modalites / n_segments
+    chi2_signe <- chi2_absolu * ifelse(a >= effectif_attendu, 1, -1)
+    log_p <- suppressWarnings(stats::pchisq(
+      chi2_absolu, df = 1, lower.tail = FALSE, log.p = TRUE
+    ))
+    log_p[!is.finite(log_p) & !is.infinite(log_p)] <- 0
+    p_valeur <- exp(log_p)
+
+    # Calcul du rapport de vraisemblance, cohérent avec les profils des formes.
+    attendus <- list(
+      (a + b) * (a + c) / n_segments,
+      (a + b) * (b + d) / n_segments,
+      (c + d) * (a + c) / n_segments,
+      (c + d) * (b + d) / n_segments
+    )
+    observes <- list(a, b, c, d)
+    lr <- rep(0, length(a))
+    for (j in seq_along(observes)) {
+      indexes <- observes[[j]] > 0 & attendus[[j]] > 0
+      lr[indexes] <- lr[indexes] + observes[[j]][indexes] *
+        log(observes[[j]][indexes] / attendus[[j]][indexes])
+    }
+    lr <- 2 * lr
+    lr[!is.finite(lr)] <- 0
+
+    sorties[[i]] <- data.frame(
+      Terme = colnames(table_modalites),
+      chi2 = as.numeric(chi2_signe),
+      lr = as.numeric(lr),
+      frequency = as.numeric(a),
+      docprop = as.numeric(a / n_classe),
+      eff_st = as.numeric(a),
+      eff_total = as.numeric(totaux_modalites),
+      pourcentage = as.numeric(ifelse(
+        totaux_modalites > 0, 100 * a / totaux_modalites, 0
+      )),
+      eff_docs_st = as.numeric(a),
+      eff_docs_total = as.numeric(totaux_modalites),
+      occ_st = as.numeric(a),
+      occ_total = as.numeric(totaux_modalites),
+      p = as.numeric(p_valeur),
+      p_log = as.numeric(log_p),
+      Classe = as.integer(numero_classe),
+      Classe_brut = as.character(numero_classe),
+      p_value = as.numeric(p_valeur),
+      p_value_filter = "≤ 1",
+      Type = "variable étoilée",
+      stringsAsFactors = FALSE
+    )
+  }
+
+  resultat <- do.call(rbind, sorties)
+  resultat[order(resultat$Classe, -resultat$chi2), , drop = FALSE]
+}
+
+
 extraire_stats_chd_classe <- function(res_stats_df,
                                       classe,
                                       n_max = NULL,
