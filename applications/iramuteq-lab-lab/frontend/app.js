@@ -12131,7 +12131,7 @@ function construireVueSegmentsChd({ classes, terme, formesAssociees, texteAvantL
     "#1225f5", "#6f6f6f", "#ff9800", "#8bc34a"
   ];
   function couleurClasseChd(numeroClasse) {
-    const numero = Number.parseInt(String(numeroClasse ?? "").match(/\\d+/)?.[0] || "", 10);
+    const numero = Number.parseInt(String(numeroClasse ?? "").match(/\d+/)?.[0] || "", 10);
     if (!Number.isInteger(numero) || numero < 1) return null;
     return paletteClassesChd[(numero - 1) % paletteClassesChd.length];
   }
