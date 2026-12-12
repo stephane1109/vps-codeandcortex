@@ -12515,6 +12515,19 @@ function renderConcordancierFrame(container, htmlText, emptyMessage) {
       return;
     }
 
+    // Reprendre strictement la palette des classes utilisée pour la CHD R.
+    const couleursClassesChd = [
+      "#f1261c", "#64f041", "#66d8dd", "#6d24e8",
+      "#1225f5", "#6f6f6f", "#ff9800", "#8bc34a"
+    ];
+    let texteEnCouleurs = false;
+    const cadresClasses = [];
+
+    const couleurPourClasse = (classe) => {
+      const numero = Number.parseInt(String(classe), 10);
+      return couleursClassesChd[(Number.isInteger(numero) && numero > 0 ? numero - 1 : 0) % couleursClassesChd.length];
+    };
+
     const bodyChildren = Array.from(doc.body?.children || []);
     const firstBlock = classBlocks[0];
     const commonHeaderHtml = bodyChildren
@@ -12525,48 +12538,81 @@ function renderConcordancierFrame(container, htmlText, emptyMessage) {
     const tabs = document.createElement("div");
     tabs.className = "concordancier-class-tabs";
 
-    const panels = document.createElement("div");
-    panels.className = "concordancier-class-panels";
+    const panneaux = document.createElement("div");
+    panneaux.className = "concordancier-class-panels";
 
-    const activateClassTab = (activeIndex) => {
-      tabs.querySelectorAll(".concordancier-class-tab").forEach((button, index) => {
-        button.classList.toggle("is-active", index === activeIndex);
+    const creerDocumentClasse = (blocHtml, couleur) => {
+      // Ne pas modifier le surlignage des formes ni les textes d'origine.
+      const styleColoration = texteEnCouleurs
+        ? `<style>p.segment{color:${couleur} !important;}p.segment span.highlight{color:inherit !important;}</style>`
+        : "";
+      return buildConcordancierHtmlDocument(
+        `${doc.head?.innerHTML || ""}${styleColoration}`,
+        `${commonHeaderHtml}${blocHtml}`
+      );
+    };
+
+    const boutonCouleurs = document.createElement("button");
+    boutonCouleurs.type = "button";
+    boutonCouleurs.className = "secondary-button";
+    boutonCouleurs.textContent = "Mettre le texte en couleurs des classes";
+    boutonCouleurs.setAttribute("aria-pressed", "false");
+    boutonCouleurs.addEventListener("click", () => {
+      texteEnCouleurs = !texteEnCouleurs;
+      boutonCouleurs.setAttribute("aria-pressed", String(texteEnCouleurs));
+      boutonCouleurs.textContent = texteEnCouleurs
+        ? "Retirer les couleurs des classes"
+        : "Mettre le texte en couleurs des classes";
+      cadresClasses.forEach(({ cadre, blocHtml, couleur }) => {
+        cadre.srcdoc = creerDocumentClasse(blocHtml, couleur);
       });
-      panels.querySelectorAll(".concordancier-class-panel").forEach((panel, index) => {
-        panel.hidden = index !== activeIndex;
-        panel.classList.toggle("is-active", index === activeIndex);
+    });
+
+    const barreOutils = document.createElement("div");
+    barreOutils.className = "concordancier-class-toolbar";
+    barreOutils.style.marginBottom = "0.75rem";
+    barreOutils.appendChild(boutonCouleurs);
+
+    const activerOngletClasse = (indiceActif) => {
+      tabs.querySelectorAll(".concordancier-class-tab").forEach((button, index) => {
+        button.classList.toggle("is-active", index === indiceActif);
+      });
+      panneaux.querySelectorAll(".concordancier-class-panel").forEach((panel, index) => {
+        panel.hidden = index !== indiceActif;
+        panel.classList.toggle("is-active", index === indiceActif);
       });
     };
 
     classBlocks.forEach((block, index) => {
       const heading = block.querySelector(".classe-heading, h2");
       const classLabel = String(heading?.textContent || `Classe ${index + 1}`).trim();
+      const numeroClasse = classLabel.match(/\bclasse\s*(\d+)\b/i)?.[1] || String(index + 1);
+      const couleur = couleurPourClasse(numeroClasse);
 
       const button = document.createElement("button");
       button.type = "button";
       button.className = "secondary-button concordancier-class-tab";
       button.textContent = `Concor ${classLabel}`;
-      button.addEventListener("click", () => activateClassTab(index));
+      button.addEventListener("click", () => activerOngletClasse(index));
       tabs.appendChild(button);
 
       const panel = document.createElement("div");
       panel.className = "concordancier-class-panel";
       panel.hidden = index !== 0;
-      panel.appendChild(
-        createEmbeddedFrame(
-          buildConcordancierHtmlDocument(
-            doc.head?.innerHTML || "",
-            `${commonHeaderHtml}${block.outerHTML}`
-          ),
-          "embedded-frame embedded-frame--concordancier"
-        )
+      const blocHtml = block.outerHTML;
+      const cadre = createEmbeddedFrame(
+        creerDocumentClasse(blocHtml, couleur),
+        "embedded-frame embedded-frame--concordancier"
       );
-      panels.appendChild(panel);
+      cadresClasses.push({ cadre, blocHtml, couleur });
+      panel.appendChild(cadre);
+      panneaux.appendChild(panel);
     });
 
+    container.appendChild(barreOutils);
     container.appendChild(tabs);
-    container.appendChild(panels);
-    activateClassTab(0);
+    container.appendChild(panneaux);
+    activerOngletClasse(0);
   } catch (error) {
     log(`[error] Découpage du concordancier par classe impossible : ${error?.message || String(error)}`);
     container.appendChild(createEmbeddedFrame(`${getConcordancierInjectedStyle()}${htmlText}`));
