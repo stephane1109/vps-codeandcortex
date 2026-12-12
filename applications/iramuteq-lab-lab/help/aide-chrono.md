@@ -64,16 +64,6 @@ Ce χ² chronologique est différent du χ² lexical de la CHD :
 
 Le tableau indique également le V de Cramér, qui décrit l’intensité de cette association.
 
-## Lire les écarts
-
-Les résidus standardisés comparent les effectifs observés aux effectifs attendus :
-
-- une valeur supérieure ou égale à `1,96` indique une classe surreprésentée ;
-- une valeur inférieure ou égale à `-1,96` indique une classe sous-représentée ;
-- une valeur comprise entre ces limites reste proche de l’effectif attendu.
-
-Sur la carte des écarts, le bleu représente une surreprésentation et le rouge une sous-représentation.
-
 ## Précautions
 
 Une évolution peut provenir du contenu éditorial, mais aussi d’un changement du nombre d’articles, de leur longueur ou de la composition des sources. Les tableaux d’effectifs et de pourcentages doivent donc être lus ensemble.
