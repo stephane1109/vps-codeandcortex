@@ -14726,6 +14726,12 @@ function extractChdStatsCloneParsed(parsed, classLabel, options = {}) {
     });
 
     rows.sort((left, right) => {
+      // Présenter les variables étoilées en tête de chaque tableau CHD.
+      // Conserver ensuite l'ordre décroissant du χ² pour chaque catégorie.
+      const gaucheEtoilee = String(left[termIndex] ?? "").trim().startsWith("*");
+      const droiteEtoilee = String(right[termIndex] ?? "").trim().startsWith("*");
+      if (gaucheEtoilee !== droiteEtoilee) return gaucheEtoilee ? -1 : 1;
+
       const rightChi2 = parseTableNumber(right[chi2Index]);
       const leftChi2 = parseTableNumber(left[chi2Index]);
       if (rightChi2 !== leftChi2) return rightChi2 - leftChi2;
