@@ -81,6 +81,10 @@ run_batch <- function() {
   run_afc <- scalar_bool(analyses$afc, TRUE)
   run_simi <- scalar_bool(analyses$simi, TRUE)
 
+  if (!run_chd && run_simi) {
+    log_info("Mode similitudes seul : classification CHD et AFC désactivées.")
+  }
+
   artifacts <- list()
   chronometre <- creer_chronometre_pipeline(
     file.path(output_dir, "durees_etapes_analyse.csv"),
@@ -165,13 +169,16 @@ run_batch <- function() {
         !is.null(cache_lu$segmented_corpus) && !is.null(cache_lu$pipeline) &&
         !is.null(cache_lu$pipeline$tokens_avant_lemmatisation)) {
       cache_preparation <- cache_lu
-      log_info("Réutilisation du prétraitement déjà calculé avant la CHD.", progress = 15)
+      log_info("Réutilisation de la segmentation, de la préparation lexicale et de la DFM déjà calculées.", progress = 15)
     } else {
       log_info("Cache de préparation invalide : prétraitement recalculé.", progress = 15)
     }
   }
 
   if (is.null(cache_preparation)) {
+  if (!run_chd && run_simi) {
+    log_info("Similitudes : cache lexical absent ou incompatible ; recalcul du prétraitement uniquement, sans CHD.", progress = 15)
+  }
   chronometre$demarrer("preparation_initiale", "Préparation avant segmentation", "corpus")
   preparation_initiale <- NULL
   corpus_a_segmenter <- corpus_importe
