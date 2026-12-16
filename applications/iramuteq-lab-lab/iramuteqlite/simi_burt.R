@@ -255,8 +255,8 @@ enrichir_indicateurs_burt_communautes <- function(graphe_complet, indicateurs) {
 # Les sommets retenus comprennent les ponts prioritaires et leurs voisins
 # intercommunautaires ; le reste de la place revient aux termes fréquents.
 preparer_vue_reseau_burt <- function(graphe_complet, indicateurs,
-                                     maximum_sommets = 55L,
-                                     maximum_liens = 110L) {
+                                     maximum_sommets = 36L,
+                                     maximum_liens = 70L) {
   poids <- suppressWarnings(as.numeric(igraph::E(graphe_complet)$weight))
   graphe <- igraph::subgraph.edges(
     graphe_complet, eids = which(is.finite(poids) & poids > 0),
@@ -269,7 +269,11 @@ preparer_vue_reseau_burt <- function(graphe_complet, indicateurs,
   ponts <- as.character(head(
     indicateurs$mot[indicateurs$mot_pont %in% TRUE], 12L
   ))
-  retenus <- unique(ponts)
+  liaisons <- as.character(head(
+    indicateurs$mot[indicateurs$liaison_prioritaire %in% TRUE], 6L
+  ))
+  ponts <- unique(c(ponts, liaisons))
+  retenus <- ponts
   appartenance <- stats::setNames(
     as.integer(indicateurs$communaute), as.character(indicateurs$mot)
   )
@@ -324,61 +328,118 @@ preparer_vue_reseau_burt <- function(graphe_complet, indicateurs,
   graphe_vue
 }
 
-# Représentation du réseau lexical : couleurs = communautés de Louvain ;
-# cercles épais = mots-ponts potentiels, identifiés sur le graphe complet.
+# Représentation en îlots de communautés, conçue pour la lecture des ponts.
+# Les îlots correspondent à Louvain calculé sur le réseau complet ; leurs
+# positions n'expriment aucune distance statistique entre communautés.
 tracer_reseau_ponts_burt <- function(graphe_complet, indicateurs) {
   graphe <- preparer_vue_reseau_burt(graphe_complet, indicateurs)
   if (igraph::vcount(graphe) < 1L) {
     graphics::plot.new()
-    graphics::text(0.5, 0.5, "Aucun réseau disponible pour Burt.")
+    graphics::text(0.5, 0.5, "Aucun réseau disponible pour les mots-ponts.")
     return(invisible(NULL))
   }
+
   noms <- as.character(igraph::V(graphe)$name)
   indices <- match(noms, as.character(indicateurs$mot))
-  ponts <- indicateurs$mot_pont[indices] %in% TRUE
   groupes <- as.integer(indicateurs$communaute[indices])
-  palette <- grDevices::hcl.colors(
-    max(3L, length(unique(groupes))), palette = "Dark 3"
+  groupes[!is.finite(groupes)] <- 0L
+  groupes_uniques <- sort(unique(groupes))
+  nb_groupes <- length(groupes_uniques)
+  couleurs <- grDevices::hcl.colors(max(3L, nb_groupes),
+                                    palette = "Dark 3")[seq_len(nb_groupes)]
+  palette <- stats::setNames(couleurs, as.character(groupes_uniques))
+  frequences <- as.numeric(indicateurs$frequence[indices])
+  frequences[!is.finite(frequences)] <- 0
+  ponts <- indicateurs$mot_pont[indices] %in% TRUE
+  liaisons <- indicateurs$liaison_prioritaire[indices] %in% TRUE
+
+  # Une position stable et lisible pour chaque îlot ; l'espace entre eux
+  # sert exclusivement à rendre visibles les liens intercommunautaires.
+  rayon_centres <- if (nb_groupes <= 2L) 3.2 else 4.3 + nb_groupes * 0.16
+  angles_centres <- seq(0, 2 * pi, length.out = nb_groupes + 1L)[-(nb_groupes + 1L)]
+  centres <- cbind(
+    rayon_centres * cos(angles_centres),
+    rayon_centres * sin(angles_centres)
   )
-  couleurs <- palette[match(groupes, sort(unique(groupes)))]
-  frequences <- suppressWarnings(as.numeric(indicateurs$frequence[indices]))
-  frequences[!is.finite(frequences)] <- 1
-  tailles <- 7 + 7 * sqrt(pmax(0, frequences) / max(1, max(frequences)))
-  if (igraph::ecount(graphe) > 0L) {
-    couleurs_liens <- ifelse(
-      groupes[as.matrix(igraph::ends(graphe, igraph::E(graphe), names = FALSE))[, 1]] !=
-      groupes[as.matrix(igraph::ends(graphe, igraph::E(graphe), names = FALSE))[, 2]],
-      "#D28B44AA", "#A7AFBA55"
+  if (nb_groupes == 1L) centres[,] <- 0
+  position <- matrix(0, nrow = length(noms), ncol = 2L)
+  for (k in seq_along(groupes_uniques)) {
+    membres <- which(groupes == groupes_uniques[[k]])
+    nb <- length(membres)
+    if (!nb) next
+    priorite <- order(
+      !(ponts[membres] | liaisons[membres]),
+      -as.numeric(indicateurs$intermediarite[indices[membres]]),
+      noms[membres], na.last = TRUE
     )
-    poids <- as.numeric(igraph::E(graphe)$weight)
-    largeur <- 0.3 + 1.5 * sqrt(poids / max(poids))
-    disposition <- igraph::layout_with_fr(
-      graphe, weights = poids, niter = 500
-    )
-  } else {
-    couleurs_liens <- character()
-    largeur <- numeric()
-    disposition <- igraph::layout_in_circle(graphe)
+    membres <- membres[priorite]
+    interieurs <- seq_len(nb) > ceiling(nb / 2)
+    rayon <- ifelse(interieurs, 0.48, 1.02)
+    angle <- 2 * pi * (seq_len(nb) - 1L) / max(1L, ceiling(nb / 2))
+    angle[interieurs] <- 2 * pi *
+      (seq_len(nb)[interieurs] - ceiling(nb / 2) - 0.5) /
+      max(1L, floor(nb / 2))
+    position[membres, 1L] <- centres[k, 1L] + rayon * cos(angle)
+    position[membres, 2L] <- centres[k, 2L] + rayon * sin(angle)
   }
+
   ancienne_par <- graphics::par(no.readonly = TRUE)
   on.exit(graphics::par(ancienne_par), add = TRUE)
-  graphics::par(bg = "#F2F3F5", mar = c(2.5, 2, 4, 2))
-  graphics::plot(
-    graphe, layout = disposition,
-    vertex.color = couleurs,
-    vertex.frame.color = ifelse(ponts, "#B42318", "#526277"),
-    vertex.frame.width = ifelse(ponts, 3.5, 0.7),
-    vertex.size = tailles, vertex.label = noms,
-    vertex.label.cex = ifelse(ponts, 0.87, 0.68),
-    vertex.label.color = "#192333",
-    edge.color = couleurs_liens,
-    edge.width = largeur,
-    edge.curved = FALSE,
-    main = "Mots-ponts entre communautés lexicales"
+  graphics::par(bg = "#FFFFFF", mar = c(2.5, 1.5, 4, 1.5))
+  marge <- 2.0
+  graphics::plot.new()
+  graphics::plot.window(
+    xlim = range(centres[, 1L]) + c(-marge, marge),
+    ylim = range(centres[, 2L]) + c(-marge, marge),
+    asp = 1
   )
+  for (k in seq_along(groupes_uniques)) {
+    t <- seq(0, 2 * pi, length.out = 120L)
+    graphics::polygon(
+      centres[k, 1L] + 1.53 * cos(t),
+      centres[k, 2L] + 1.53 * sin(t),
+      col = grDevices::adjustcolor(couleurs[[k]], alpha.f = 0.09),
+      border = grDevices::adjustcolor(couleurs[[k]], alpha.f = 0.5),
+      lwd = 1.6
+    )
+    graphics::text(
+      centres[k, 1L], centres[k, 2L] + 1.45,
+      labels = paste("Communauté", groupes_uniques[[k]]),
+      col = couleurs[[k]], font = 2, cex = 0.83
+    )
+  }
+  if (igraph::ecount(graphe) > 0L) {
+    extremites <- igraph::ends(graphe, igraph::E(graphe), names = FALSE)
+    for (i in seq_len(nrow(extremites))) {
+      a <- extremites[i, 1L]
+      b <- extremites[i, 2L]
+      externe <- groupes[[a]] != groupes[[b]]
+      graphics::segments(
+        position[a, 1L], position[a, 2L],
+        position[b, 1L], position[b, 2L],
+        col = if (externe) "#B66A2BB0" else "#98A5B140",
+        lwd = if (externe) 1.7 else 0.65
+      )
+    }
+  }
+  couleurs_mots <- palette[as.character(groupes)]
+  graphics::points(
+    position[, 1L], position[, 2L],
+    pch = 21, bg = couleurs_mots,
+    col = ifelse(ponts, "#B42318",
+                 ifelse(liaisons, "#CE7D21", "#576675")),
+    lwd = ifelse(ponts | liaisons, 3.2, 0.8),
+    cex = ifelse(ponts, 2.2, ifelse(liaisons, 1.8, 1.35))
+  )
+  graphics::text(
+    position[, 1L], position[, 2L], labels = noms,
+    pos = 3, offset = 0.45, cex = ifelse(ponts | liaisons, 0.86, 0.72),
+    font = ifelse(ponts | liaisons, 2, 1), col = "#17212f"
+  )
+  graphics::title(main = "Communautés lexicales et mots de liaison")
   graphics::mtext(
-    "Contour rouge : mot-pont potentiel ; couleurs : communautés de Louvain.",
-    side = 1, line = 0.4, cex = 0.8
+    "Rouge : articulation intercommunautaire ; orange : liaison ; gris : lien interne.",
+    side = 1, line = 0.7, cex = 0.73
   )
   invisible(NULL)
 }
