@@ -3379,6 +3379,60 @@ body.comparison-ab-fullscreen-open {
   font-size: 0.88rem;
 }
 
+/* Action commune de copie, alignée à droite au-dessus des tableaux. */
+.result-table-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 0.55rem;
+  margin: 0 0 0.65rem;
+}
+
+.result-table-toolbar .result-table-caption {
+  flex: 1 1 14rem;
+  margin: 0;
+}
+
+.result-table-copy-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  flex: 0 0 auto;
+  padding: 0.34rem 0.65rem;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--ink-soft);
+  cursor: pointer;
+  font-size: 0.82rem;
+  font-weight: 600;
+  line-height: 1.2;
+  transition: background 140ms ease, color 140ms ease, border-color 140ms ease;
+}
+
+.result-table-copy-button svg {
+  display: block;
+  flex: 0 0 auto;
+}
+
+.result-table-copy-button:hover:not(:disabled) {
+  background: var(--accent-soft);
+  border-color: var(--accent-line);
+  color: var(--accent);
+}
+
+.result-table-copy-button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+
+.result-table-copy-button:disabled {
+  opacity: 0.7;
+  cursor: default;
+}
+
 .annotation-import-help {
   margin-bottom: 1rem;
 }
