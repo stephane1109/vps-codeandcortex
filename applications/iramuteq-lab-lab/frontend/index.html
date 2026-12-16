@@ -76,6 +76,7 @@
           <button class="nav-link" data-tab-target="resultats_chd" type="button">CHD</button>
           <button class="nav-link" data-tab-target="afc" type="button">AFC</button>
           <button class="nav-link" data-tab-target="similitudes" type="button">Similitudes</button>
+          <button class="nav-link" data-tab-target="intermediarite_structurale" type="button">Intermédiarité et trous structuraux</button>
           <button class="nav-link" data-tab-target="specificites" type="button">Calcul de spécificités</button>
           <button class="nav-link" data-tab-target="chronologie_croisee" type="button">Analyse chronologique</button>
           <button class="nav-link" data-tab-target="distance_intertextuelle" type="button">Distance intertextuelle</button>
@@ -873,6 +874,113 @@
                 </article>
               </div>
             </section>
+          </section>
+
+          <section class="panel" data-panel="intermediarite_structurale" hidden>
+            <div class="page-heading">
+              <div>
+                <p class="section-kicker">Analyse structurale du réseau lexical</p>
+                <h2>Intermédiarité et trous structuraux entre communautés lexicales</h2>
+                <p class="section-copy">
+                  Module indépendant de l'onglet « Similitudes ». Les positions lexicales
+                  sont étudiées à partir des plus courts chemins entre communautés
+                  et de la contrainte pondérée de Burt. Les résultats d'une analyse
+                  de similitudes déjà réalisée peuvent également être réutilisés.
+                </p>
+              </div>
+            </div>
+            <div class="section-stack">
+              <article class="card">
+                <h3>Construire un réseau pour cette analyse</h3>
+                <p class="field-help">
+                  Vous pouvez utiliser le corpus actuellement importé ou rouvert
+                  depuis une CHD historique. Ce calcul ne relance jamais la CHD.
+                  Les paramètres de cette section sont indépendants de ceux de
+                  l'onglet « Similitudes ». Les indicateurs utilisent le réseau
+                  pondéré avant toute réduction en arbre couvrant.
+                </p>
+                <div class="fields-grid">
+                  <div class="field">
+                    <label for="structuralMethod">Indice de relation lexicale</label>
+                    <select id="structuralMethod">
+                      <option value="cooc">Cooccurrence</option>
+                      <option value="Braun-Blanquet">Braun-Blanquet</option>
+                      <option value="Chi-squared">Chi-squared</option>
+                      <option value="correlation">Corrélation</option>
+                      <option value="cosine">Cosinus</option>
+                      <option value="jaccard">Jaccard</option>
+                      <option value="Pearson">Pearson</option>
+                    </select>
+                  </div>
+                  <div class="field">
+                    <label for="structuralTopTerms">Nombre de mots étudiés</label>
+                    <input id="structuralTopTerms" type="number" min="5" max="400" value="100" />
+                  </div>
+                  <div class="field">
+                    <label for="structuralThreshold">Seuil minimal des relations</label>
+                    <input id="structuralThreshold" type="number" min="0" step="any" value="1" />
+                  </div>
+                </div>
+                <button id="structuralRunBtn" class="primary-button" type="button">Calculer l'intermédiarité et les trous structuraux</button>
+                <p id="structuralSourceStatus" class="field-help" aria-live="polite">
+                  Aucun réseau structural chargé. Sélectionnez une analyse existante dans l'historique
+                  ou lancez un calcul à partir du corpus actif.
+                </p>
+              </article>
+              <article class="card">
+                <h3>Résultats et profils structuraux</h3>
+                <p class="field-help">
+                  L'intermédiarité intercommunautaire correspond à la proportion
+                  des plus courts chemins reliant des mots de communautés différentes
+                  qui passent par le mot considéré, extrémités exclues.
+                  Les distances sont l'inverse des poids des liens.
+                  La contrainte de Burt caractérise la redondance des relations locales.
+                  Le coefficient de participation indique dans quelle mesure la force
+                  des relations est répartie entre plusieurs communautés.
+                </p>
+                <p id="structuralSummary" class="field-help" aria-live="polite"></p>
+                <div class="toolbar">
+                  <label for="structuralSearch">Rechercher un mot</label>
+                  <input id="structuralSearch" type="search" placeholder="Filtrer les résultats..." />
+                  <button id="structuralExportCsv" class="secondary-button" type="button" disabled>Exporter les indicateurs CSV</button>
+                </div>
+                <div id="structuralTable" class="result-pane"></div>
+              </article>
+              <article class="card">
+                <h3>Intermédiarité intercommunautaire × contrainte de Burt</h3>
+                <p class="field-help">
+                  Chaque point représente un mot, coloré selon sa communauté lexicale.
+                  Les mots situés en bas à droite possèdent une forte intermédiarité
+                  intercommunautaire et une contrainte relativement faible.
+                  Cette position est une caractéristique structurale, pas une preuve
+                  de médiation discursive. Cliquez sur un point pour afficher ses relations.
+                </p>
+                <div id="structuralScatter" class="result-pane"></div>
+                <div id="structuralSelection" class="field-help" aria-live="polite"></div>
+              </article>
+              <article class="card">
+                <h3>Réseau des communautés et des mots intermédiaires</h3>
+                <p class="field-help">
+                  Les communautés sont disposées en îlots ; les relations intercommunautaires
+                  sont mises en évidence. Il s'agit d'une vue simplifiée pour la lecture.
+                  Les indicateurs du tableau sont calculés sur la totalité du réseau.
+                  Les points d'articulation, lorsqu'ils existent, restent distingués
+                  des mots présentant simplement une forte intermédiarité.
+                </p>
+                <div id="structuralNetworkStatus" class="field-help" aria-live="polite"></div>
+                <div id="structuralNetwork" class="simi-burt-network-stage"></div>
+              </article>
+              <article class="card">
+                <h3>Interprétation et vérification</h3>
+                <p class="field-help">
+                  Une forte intermédiarité et une faible contrainte ne constituent
+                  pas une preuve d'ambivalence sémantique. Les résultats doivent
+                  être confrontés aux concordances, à la fréquence des mots, au degré
+                  et à la stabilité des mesures lorsque le seuil des relations varie.
+                  Les communautés de Louvain ne se confondent pas avec les classes CHD.
+                </p>
+              </article>
+            </div>
           </section>
 
           <section class="panel" data-panel="specificites" hidden>
@@ -1768,7 +1876,7 @@
     </dialog>
 
     <script src="./web-runtime.js"></script>
-    <script type="module" src="./app.js?v=20261216-similitudes-historique-chd"></script>
+    <script type="module" src="./app.js?v=20261216-structure-module"></script>
     <script type="module" src="./specifilexicalevariables.js?v=20261111-historique-reset"></script>
   </body>
 </html>
