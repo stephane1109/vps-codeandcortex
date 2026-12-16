@@ -93,6 +93,244 @@ calculer_indicateurs_burt <- function(graphe_complet) {
   resultat[ordre, , drop = FALSE]
 }
 
+# Ajouter une lecture intercommunautaire sans confondre faible contrainte et pont.
+# Les communautés sont déterminées par Louvain sur le réseau pondéré complet.
+# Un mot-pont potentiel touche, parmi ses voisins directs, au moins deux
+# communautés distinctes et possède au moins un lien intercommunautaire.
+enrichir_indicateurs_burt_communautes <- function(graphe_complet, indicateurs) {
+  resultat <- indicateurs
+  champs <- list(
+    communaute = integer(nrow(resultat)),
+    communautes_voisines = character(nrow(resultat)),
+    nombre_communautes_voisines = integer(nrow(resultat)),
+    liens_intercommunautaires = integer(nrow(resultat)),
+    force_intercommunautaire = numeric(nrow(resultat)),
+    intermediarite = numeric(nrow(resultat)),
+    mot_pont = logical(nrow(resultat))
+  )
+  if (!nrow(resultat)) {
+    for (nom in names(champs)) resultat[[nom]] <- champs[[nom]]
+    return(resultat)
+  }
+
+  poids_bruts <- suppressWarnings(as.numeric(igraph::E(graphe_complet)$weight))
+  graphe <- igraph::subgraph.edges(
+    graphe_complet, eids = which(is.finite(poids_bruts) & poids_bruts > 0),
+    delete.vertices = FALSE
+  )
+  noms <- as.character(igraph::V(graphe)$name)
+  nb <- igraph::vcount(graphe)
+  appartenance <- seq_len(nb)
+
+  if (igraph::ecount(graphe) > 0L && nb >= 2L) {
+    partitions <- igraph::cluster_louvain(
+      graphe, weights = igraph::E(graphe)$weight
+    )
+    appartenance <- as.integer(igraph::membership(partitions))
+  }
+  matrice <- if (igraph::ecount(graphe) > 0L) {
+    as.matrix(igraph::as_adjacency_matrix(
+      graphe, attr = "weight", sparse = FALSE
+    ))
+  } else {
+    matrix(0, nrow = nb, ncol = nb)
+  }
+  matrice[!is.finite(matrice) | matrice <= 0] <- 0
+  diag(matrice) <- 0
+
+  # Une forte cooccurrence signifie une relation plus courte pour le calcul
+  # des chemins : l'intermédiarité emploie donc l'inverse des poids.
+  intermediarite <- if (igraph::ecount(graphe) > 0L) {
+    as.numeric(igraph::betweenness(
+      graphe, directed = FALSE,
+      weights = 1 / igraph::E(graphe)$weight, normalized = TRUE
+    ))
+  } else {
+    rep(0, nb)
+  }
+  indice_mots <- match(as.character(resultat$mot), noms)
+  if (anyNA(indice_mots)) {
+    stop("Burt : les mots du tableau ne correspondent pas au réseau.")
+  }
+
+  communaute <- appartenance[indice_mots]
+  communautes_voisines <- character(nrow(resultat))
+  nombres_communautes <- integer(nrow(resultat))
+  nombres_liens_externes <- integer(nrow(resultat))
+  forces_externes <- numeric(nrow(resultat))
+  mots_ponts <- logical(nrow(resultat))
+  for (ligne in seq_along(indice_mots)) {
+    i <- indice_mots[[ligne]]
+    voisins <- which(matrice[i, ] > 0)
+    groupes_voisins <- sort(unique(appartenance[voisins]))
+    externes <- voisins[appartenance[voisins] != appartenance[[i]]]
+    communautes_voisines[[ligne]] <- paste0(
+      "C", groupes_voisins, collapse = ", "
+    )
+    nombres_communautes[[ligne]] <- length(groupes_voisins)
+    nombres_liens_externes[[ligne]] <- length(externes)
+    forces_externes[[ligne]] <- sum(matrice[i, externes])
+    mots_ponts[[ligne]] <- length(voisins) >= 2L &&
+      length(groupes_voisins) >= 2L && length(externes) >= 1L
+  }
+
+  resultat$communaute <- communaute
+  resultat$communautes_voisines <- communautes_voisines
+  resultat$nombre_communautes_voisines <- nombres_communautes
+  resultat$liens_intercommunautaires <- nombres_liens_externes
+  resultat$force_intercommunautaire <- forces_externes
+  resultat$intermediarite <- intermediarite[indice_mots]
+  resultat$mot_pont <- mots_ponts
+  resultat$interpretation <- ifelse(
+    resultat$mot_pont, "Mot-pont potentiel : vérifier les contextes",
+    ifelse(resultat$degre < 2L,
+           "Degré insuffisant pour interpréter un trou structural",
+           "Pas de pont intercommunautaire direct selon cette partition")
+  )
+
+  # Les mots-ponts passent en tête ; une faible contrainte affine la lecture.
+  ordre <- order(
+    !resultat$mot_pont, -resultat$nombre_communautes_voisines,
+    resultat$contrainte_burt, -resultat$intermediarite,
+    resultat$mot, na.last = TRUE
+  )
+  resultat[ordre, , drop = FALSE]
+}
+
+# Préparer une vue lisible du réseau tout en conservant les calculs complets.
+# Les sommets retenus comprennent les ponts prioritaires et leurs voisins
+# intercommunautaires ; le reste de la place revient aux termes fréquents.
+preparer_vue_reseau_burt <- function(graphe_complet, indicateurs,
+                                     maximum_sommets = 160L,
+                                     maximum_liens = 2500L) {
+  poids <- suppressWarnings(as.numeric(igraph::E(graphe_complet)$weight))
+  graphe <- igraph::subgraph.edges(
+    graphe_complet, eids = which(is.finite(poids) & poids > 0),
+    delete.vertices = FALSE
+  )
+  noms <- as.character(igraph::V(graphe)$name)
+  if (!length(noms)) return(graphe)
+
+  maximum_sommets <- as.integer(max(20L, maximum_sommets))
+  ponts <- as.character(head(
+    indicateurs$mot[indicateurs$mot_pont %in% TRUE], 35L
+  ))
+  retenus <- unique(ponts)
+  appartenance <- stats::setNames(
+    as.integer(indicateurs$communaute), as.character(indicateurs$mot)
+  )
+  if (length(retenus) && igraph::ecount(graphe)) {
+    for (mot in ponts) {
+      sommet <- match(mot, noms)
+      if (is.na(sommet)) next
+      voisin_ids <- as.integer(igraph::neighbors(graphe, sommet))
+      if (!length(voisin_ids)) next
+      noms_voisins <- noms[voisin_ids]
+      groupes <- unique(appartenance[noms_voisins])
+      for (groupe in groupes) {
+        candidats <- noms_voisins[appartenance[noms_voisins] == groupe]
+        candidats <- candidats[!is.na(candidats)]
+        if (!length(candidats)) next
+        poids_voisins <- igraph::E(graphe)[
+          igraph::incident(graphe, sommet)
+        ]$weight
+        # Classer les voisins par force de leur relation avec le mot-pont.
+        adj <- as.numeric(igraph::as_adjacency_matrix(
+          graphe, attr = "weight", sparse = FALSE
+        )[sommet, match(candidats, noms)])
+        meilleur <- candidats[which.max(adj)]
+        retenus <- unique(c(retenus, meilleur))
+        if (length(retenus) >= maximum_sommets) break
+      }
+      if (length(retenus) >= maximum_sommets) break
+    }
+  }
+
+  frequences <- stats::setNames(
+    suppressWarnings(as.numeric(indicateurs$frequence)),
+    as.character(indicateurs$mot)
+  )
+  candidats <- noms[order(-frequences[noms], noms, na.last = TRUE)]
+  retenus <- unique(c(retenus, candidats))
+  retenus <- head(retenus, maximum_sommets)
+  graphe_vue <- igraph::induced_subgraph(
+    graphe, vids = which(noms %in% retenus)
+  )
+
+  if (igraph::ecount(graphe_vue) > maximum_liens) {
+    donnees <- igraph::as_data_frame(graphe_vue, what = "edges")
+    ponts_vue <- donnees$from %in% ponts | donnees$to %in% ponts
+    groupes_differents <- appartenance[as.character(donnees$from)] !=
+      appartenance[as.character(donnees$to)]
+    priorite <- as.numeric(donnees$weight) *
+      ifelse(ponts_vue & groupes_differents, 4, ifelse(ponts_vue, 2, 1))
+    indices <- head(order(priorite, decreasing = TRUE), maximum_liens)
+    graphe_vue <- igraph::subgraph.edges(
+      graphe_vue, eids = indices, delete.vertices = FALSE
+    )
+  }
+  graphe_vue
+}
+
+# Représentation du réseau lexical : couleurs = communautés de Louvain ;
+# cercles épais = mots-ponts potentiels, identifiés sur le graphe complet.
+tracer_reseau_ponts_burt <- function(graphe_complet, indicateurs) {
+  graphe <- preparer_vue_reseau_burt(graphe_complet, indicateurs)
+  if (igraph::vcount(graphe) < 1L) {
+    graphics::plot.new()
+    graphics::text(0.5, 0.5, "Aucun réseau disponible pour Burt.")
+    return(invisible(NULL))
+  }
+  noms <- as.character(igraph::V(graphe)$name)
+  indices <- match(noms, as.character(indicateurs$mot))
+  ponts <- indicateurs$mot_pont[indices] %in% TRUE
+  groupes <- as.integer(indicateurs$communaute[indices])
+  palette <- grDevices::hcl.colors(
+    max(3L, length(unique(groupes))), palette = "Dark 3"
+  )
+  couleurs <- palette[match(groupes, sort(unique(groupes)))]
+  frequences <- suppressWarnings(as.numeric(indicateurs$frequence[indices]))
+  frequences[!is.finite(frequences)] <- 1
+  tailles <- 7 + 7 * sqrt(pmax(0, frequences) / max(1, max(frequences)))
+  if (igraph::ecount(graphe) > 0L) {
+    couleurs_liens <- ifelse(
+      groupes[as.matrix(igraph::ends(graphe, igraph::E(graphe), names = FALSE))[, 1]] !=
+      groupes[as.matrix(igraph::ends(graphe, igraph::E(graphe), names = FALSE))[, 2]],
+      "#D28B44AA", "#A7AFBA55"
+    )
+    poids <- as.numeric(igraph::E(graphe)$weight)
+    largeur <- 0.3 + 1.5 * sqrt(poids / max(poids))
+    disposition <- igraph::layout_with_fr(
+      graphe, weights = poids, niter = 500
+    )
+  } else {
+    couleurs_liens <- character()
+    largeur <- numeric()
+    disposition <- igraph::layout_in_circle(graphe)
+  }
+  ancienne_par <- graphics::par(no.readonly = TRUE)
+  on.exit(graphics::par(ancienne_par), add = TRUE)
+  graphics::par(bg = "#F2F3F5", mar = c(2.5, 2, 4, 2))
+  igraph::plot.igraph(
+    graphe, layout = disposition,
+    vertex.color = couleurs,
+    vertex.frame.color = ifelse(ponts, "#B42318", "#526277"),
+    vertex.frame.width = ifelse(ponts, 3.5, 0.7),
+    vertex.size = tailles, vertex.label = noms,
+    vertex.label.cex = ifelse(ponts, 0.87, 0.68),
+    vertex.label.color = "#192333",
+    edge.color = couleurs_liens,
+    edge.width = largeur,
+    edge.curved = FALSE,
+    main = "Mots-ponts entre communautés lexicales"
+  )
+  graphics::mtext(
+    "Contour rouge : mot-pont potentiel ; couleurs : communautés de Louvain.",
+    side = 1, line = 0.4, cex = 0.8
+  )
+  invisible(NULL)
+}
+
 exporter_liens_burt <- function(graphe_complet) {
   liens_vides <- data.frame(
     mot_1 = character(), mot_2 = character(), poids = numeric(),
