@@ -50,6 +50,7 @@ source(file.path(repo_root, "iramuteqlite", "wordcloud_iramuteq.R"), local = TRU
 source(file.path(repo_root, "iramuteqlite", "concordancier-iramuteq.R"), local = TRUE)
 source(file.path(repo_root, "iramuteqlite", "simi.R"), local = TRUE)
 source(file.path(repo_root, "iramuteqlite", "simi_graph.R"), local = TRUE)
+source(file.path(repo_root, "iramuteqlite", "simi_burt.R"), local = TRUE)
 source(file.path(repo_root, "iramuteqlite", "simi_igraph.R"), local = TRUE)
 source(file.path(repo_root, "iramuteqlite", "stats_chd.R"), local = TRUE)
 source(file.path(repo_root, "iramuteqlite", "ui_chd_stats_mode_iramuteq.R"), local = TRUE)
@@ -1945,6 +1946,39 @@ run_batch <- function() {
       graph_json = relative_to_output(simi_json),
       graph_png = relative_to_output(simi_png)
     )
+
+    # Analyse expérimentale de Burt, indépendante de l'option arbre maximal.
+    # Les indicateurs ne doivent jamais bloquer l'analyse historique de similitudes.
+    tryCatch({
+      indicateurs_burt <- calculer_indicateurs_burt(simi$graph_complet_burt)
+      liens_burt <- exporter_liens_burt(simi$graph_complet_burt)
+      fichier_burt_stats <- file.path(output_dir, "burt_indicateurs.csv")
+      fichier_burt_liens <- file.path(output_dir, "burt_liens.csv")
+      fichier_burt_png <- file.path(output_dir, "burt_contraintes.png")
+      ecrire_csv_6_decimales(indicateurs_burt, fichier_burt_stats, row.names = FALSE)
+      ecrire_csv_6_decimales(liens_burt, fichier_burt_liens, row.names = FALSE)
+
+      grDevices::png(
+        fichier_burt_png, width = 2000, height = 1400,
+        res = 180, bg = "#F2F3F5"
+      )
+      tryCatch(
+        tracer_indicateurs_burt(indicateurs_burt, maximum = 20L),
+        finally = grDevices::dev.off()
+      )
+      artifacts$simi$burt_indicateurs_csv <- relative_to_output(fichier_burt_stats)
+      artifacts$simi$burt_liens_csv <- relative_to_output(fichier_burt_liens)
+      artifacts$simi$burt_contraintes_png <- relative_to_output(fichier_burt_png)
+      log_info(paste0(
+        "Burt expérimental : ", nrow(indicateurs_burt),
+        " mots analysés sur le réseau complet avant arbre couvrant."
+      ), progress = 86)
+    }, error = function(erreur_burt) {
+      log_info(paste0(
+        "Indicateurs de Burt indisponibles (analyse de similitudes conservée) : ",
+        conditionMessage(erreur_burt)
+      ))
+    })
     log_info("Graphe de similitudes généré.", progress = 86)
   }
 
