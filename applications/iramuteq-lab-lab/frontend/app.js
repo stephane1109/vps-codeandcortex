@@ -16927,11 +16927,14 @@ function preparerElementsReseauBurt(statistiques, liens) {
     index.has(lien.target) && Number.isFinite(lien.poids) && lien.poids > 0
   );
 
-  const ponts = tousLesMots.filter((mot) => mot.pont).slice(0, 35);
+  const ponts = tousLesMots.filter((mot) => mot.pont)
+    .sort((a, b) => (b.intermediarite || 0) - (a.intermediarite || 0) ||
+      (a.contrainte || 0) - (b.contrainte || 0))
+    .slice(0, 12);
   const selection = new Set(ponts.map((mot) => mot.mot));
   // Inclure le lien le plus fort de chaque communauté voisine des ponts.
   for (const mot of ponts) {
-    if (selection.size >= 160) break;
+    if (selection.size >= 55) break;
     const parGroupe = new Map();
     for (const lien of toutesAretes) {
       const autre = lien.source === mot.mot ? lien.target
@@ -16945,14 +16948,14 @@ function preparerElementsReseauBurt(statistiques, liens) {
     }
     for (const voisin of parGroupe.values()) {
       selection.add(voisin.mot);
-      if (selection.size >= 160) break;
+      if (selection.size >= 55) break;
     }
   }
 
   for (const mot of [...tousLesMots].sort((a, b) =>
     (b.frequence || 0) - (a.frequence || 0) || a.mot.localeCompare(b.mot, "fr")
   )) {
-    if (selection.size >= 160) break;
+    if (selection.size >= 55) break;
     selection.add(mot.mot);
   }
 
@@ -16968,7 +16971,7 @@ function preparerElementsReseauBurt(statistiques, liens) {
         return lien.poids * (pont && externe ? 4 : pont ? 2 : 1);
       };
       return importance(b) - importance(a);
-    }).slice(0, 2500);
+    }).slice(0, 110);
 
   const groupes = [...new Set(motsVisibles.map((mot) => mot.groupe))]
     .sort((a, b) => a - b);
@@ -16988,7 +16991,8 @@ function preparerElementsReseauBurt(statistiques, liens) {
         couleur: palette.get(mot.groupe),
         groupe: mot.groupe,
         pont: mot.pont ? 1 : 0,
-        taille: 24 + Math.min(42, 4 * Math.sqrt(Math.max(0, mot.frequence || 0))),
+        taille: 20 + Math.min(35, 7 * Math.sqrt(Math.max(0, mot.intermediarite || 0) * 100)),
+        rangPont: mot.pont ? ponts.findIndex((candidat) => candidat.mot === mot.mot) + 1 : 0,
         contrainte: mot.contrainte,
         groupesVoisins: mot.groupesVoisins,
         intermediarite: mot.intermediarite,
@@ -17090,7 +17094,8 @@ async function rendreReseauBurtInteractif() {
             "border-color": "#B42318",
             "border-width": 5,
             "font-weight": 700,
-            "font-size": 16
+            "font-size": 16,
+            "z-index": 20
           }
         },
         {
@@ -17098,7 +17103,7 @@ async function rendreReseauBurtInteractif() {
           style: {
             "width": "data(largeur)",
             "line-color": "data(couleur)",
-            "opacity": 0.68,
+            "opacity": 0.34,
             "curve-style": "straight"
           }
         },
@@ -17114,13 +17119,13 @@ async function rendreReseauBurtInteractif() {
       donnees.affichesLiens + " liens affichés, sur " +
       donnees.nombreMots + " mots et " + donnees.nombreLiens +
       " liens analysés. " + donnees.pontsAffiches +
-      " mots-ponts potentiels visibles. Cliquer sur un mot pour ses mesures.";
+      " mots-ponts prioritaires visibles (classés par intermédiarité). Cliquer sur un mot pour ses mesures.";
     statut.textContent = message;
     cy.on("tap", "node", (evenement) => {
       const m = evenement.target.data();
       const f = (v) => Number.isFinite(v) ? v.toFixed(3) : "non défini";
       statut.textContent = m.label + " (C" + m.groupe + ") : " +
-        (m.pont ? "mot-pont potentiel ; " : "pas de pont direct ; ") +
+        (m.pont ? "mot-pont prioritaire (rang " + m.rangPont + ") ; " : "non retenu parmi les ponts prioritaires ; ") +
         "communautés voisines " + (m.groupesVoisins || "aucune") +
         " ; contrainte " + f(m.contrainte) +
         " ; intermédiarité " + f(m.intermediarite) +
@@ -17131,10 +17136,10 @@ async function rendreReseauBurtInteractif() {
       quality: "default",
       animate: false,
       randomize: true,
-      nodeRepulsion: 7500,
-      idealEdgeLength: 115,
+      nodeRepulsion: 12500,
+      idealEdgeLength: 155,
       edgeElasticity: 0.18,
-      gravity: 0.2,
+      gravity: 0.12,
       numIter: 1500,
       fit: true,
       padding: 60
