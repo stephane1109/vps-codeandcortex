@@ -10325,6 +10325,122 @@ async function openAfcLeafletExplorer() {
   }
 }
 
+// Transformer un graphique image ou SVG en image PNG destinée au presse-papiers.
+// Les coordonnées, les textes et la résolution du graphique restent inchangés.
+async function convertirGraphiqueEnPng(source) {
+  let fichier;
+  if (source instanceof Blob) {
+    fichier = source;
+  } else if (source instanceof SVGElement) {
+    const copieSvg = source.cloneNode(true);
+    copieSvg.setAttribute("xmlns", "http://www.w3.org/2000/svg");
+    fichier = new Blob([new XMLSerializer().serializeToString(copieSvg)], {
+      type: "image/svg+xml;charset=utf-8"
+    });
+  } else if (source instanceof HTMLImageElement) {
+    const reponse = await fetch(source.currentSrc || source.src);
+    if (!reponse.ok) throw new Error("Image du graphique introuvable.");
+    fichier = await reponse.blob();
+  } else {
+    throw new Error("Format de graphique non pris en charge.");
+  }
+
+  if (fichier.type === "image/png") return fichier;
+
+  // Pour SVG/JPEG/WebP, fabriquer un PNG compatible avec le presse-papiers.
+  const url = URL.createObjectURL(fichier);
+  try {
+    const image = new Image();
+    await new Promise((resolve, reject) => {
+      image.onload = resolve;
+      image.onerror = () => reject(new Error("Conversion du graphique impossible."));
+      image.src = url;
+    });
+    const largeur = image.naturalWidth;
+    const hauteur = image.naturalHeight;
+    if (!largeur || !hauteur) throw new Error("Dimensions du graphique indisponibles.");
+    const canevas = document.createElement("canvas");
+    canevas.width = largeur;
+    canevas.height = hauteur;
+    const contexte = canevas.getContext("2d");
+    if (!contexte) throw new Error("Conversion PNG indisponible.");
+    contexte.drawImage(image, 0, 0);
+    return await new Promise((resolve, reject) => {
+      canevas.toBlob(
+        (resultat) => resultat ? resolve(resultat) : reject(new Error("Conversion PNG impossible.")),
+        "image/png"
+      );
+    });
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+}
+
+// Copier l'image réelle, plutôt qu'une URL ou une capture de l'interface.
+function creerBoutonCopieGraphique(obtenirSource, nomGraphique = "graphique") {
+  const bouton = document.createElement("button");
+  bouton.type = "button";
+  bouton.className = "result-table-copy-button result-graph-copy-button";
+  bouton.title = "Copier l'image du graphique";
+  bouton.setAttribute("aria-label", "Copier le graphique " + nomGraphique);
+
+  const dessin = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  for (const [attribut, valeur] of Object.entries({
+    viewBox: "0 0 24 24", width: "16", height: "16", fill: "none",
+    stroke: "currentColor", "stroke-width": "1.8",
+    "stroke-linecap": "round", "stroke-linejoin": "round", "aria-hidden": "true"
+  })) dessin.setAttribute(attribut, valeur);
+  const rectangle = document.createElementNS("http://www.w3.org/2000/svg", "rect");
+  for (const [attribut, valeur] of Object.entries({
+    x: "8", y: "8", width: "13", height: "13", rx: "2"
+  })) rectangle.setAttribute(attribut, valeur);
+  const trace = document.createElementNS("http://www.w3.org/2000/svg", "path");
+  trace.setAttribute("d", "M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3");
+  dessin.append(rectangle, trace);
+
+  const libelle = document.createElement("span");
+  libelle.textContent = "Copier";
+  libelle.setAttribute("aria-live", "polite");
+  bouton.append(dessin, libelle);
+
+  bouton.addEventListener("click", async () => {
+    if (bouton.disabled) return;
+    if (!navigator.clipboard?.write || typeof ClipboardItem === "undefined") {
+      libelle.textContent = "Copie non prise en charge";
+      bouton.title = "Ce navigateur ne permet pas la copie directe des images.";
+      return;
+    }
+    bouton.disabled = true;
+    libelle.textContent = "Copie…";
+    try {
+      // Déclencher l'écriture directement depuis le clic ; le PNG peut être
+      // produit de manière asynchrone sans perdre l'activation du navigateur.
+      const source = obtenirSource();
+      const png = convertirGraphiqueEnPng(source);
+      await navigator.clipboard.write([
+        new ClipboardItem({ "image/png": png })
+      ]);
+      libelle.textContent = "Copié";
+    } catch (erreur) {
+      libelle.textContent = "Copie impossible";
+      log("[error] Copie du graphique impossible : " + (erreur?.message || String(erreur)));
+    } finally {
+      window.setTimeout(() => {
+        libelle.textContent = "Copier";
+        bouton.disabled = false;
+      }, 1800);
+    }
+  });
+  return bouton;
+}
+
+function ajouterCopieGraphiqueAuConteneur(conteneur, obtenirSource, titre = "graphique") {
+  const barre = document.createElement("div");
+  barre.className = "result-table-toolbar result-graph-toolbar";
+  barre.appendChild(creerBoutonCopieGraphique(obtenirSource, titre));
+  conteneur.appendChild(barre);
+}
+
 function renderImage(container, file, altText, emptyMessage = "Aucun fichier image disponible.") {
   if (!clearContainer(container)) {
     return;
@@ -10342,6 +10458,7 @@ function renderImage(container, file, altText, emptyMessage = "Aucun fichier ima
   }
   image.alt = altText;
   image.src = createObjectUrl(file);
+  ajouterCopieGraphiqueAuConteneur(container, () => file, altText);
   container.appendChild(image);
   if (container === resultContainers.afcTermsPlot) {
     applyAfcTermsZoom();
@@ -10385,6 +10502,7 @@ function renderImageGallery(container, items, emptyMessage, options = {}) {
     if (previewKicker) {
       registerPreviewableImage(image, { title, kicker: previewKicker });
     }
+    ajouterCopieGraphiqueAuConteneur(card, () => file, title);
     card.appendChild(image);
 
     gallery.appendChild(card);
@@ -14333,6 +14451,7 @@ function renderZipfChart(summary) {
   lineLegendText.textContent = "Regression log-log";
   svg.appendChild(lineLegendText);
 
+  ajouterCopieGraphiqueAuConteneur(zipfChart, () => svg, "Loi de Zipf");
   zipfChart.appendChild(svg);
 }
 
