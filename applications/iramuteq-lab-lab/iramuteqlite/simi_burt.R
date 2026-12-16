@@ -311,7 +311,7 @@ tracer_reseau_ponts_burt <- function(graphe_complet, indicateurs) {
   ancienne_par <- graphics::par(no.readonly = TRUE)
   on.exit(graphics::par(ancienne_par), add = TRUE)
   graphics::par(bg = "#F2F3F5", mar = c(2.5, 2, 4, 2))
-  igraph::plot.igraph(
+  graphics::plot(
     graphe, layout = disposition,
     vertex.color = couleurs,
     vertex.frame.color = ifelse(ponts, "#B42318", "#526277"),
