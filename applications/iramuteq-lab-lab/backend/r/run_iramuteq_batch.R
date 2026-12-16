@@ -1985,6 +1985,19 @@ run_batch <- function() {
         tracer_reseau_ponts_burt(
           simi$graph_complet_burt, indicateurs_burt
         ),
+        error = function(erreur_reseau) {
+          graphics::plot.new()
+          graphics::text(
+            0.5, 0.5,
+            paste0("Réseau expérimental indisponible : ",
+                   conditionMessage(erreur_reseau)),
+            cex = 0.9
+          )
+          log_info(paste0(
+            "Rendu réseau Burt indisponible, indicateurs conservés : ",
+            conditionMessage(erreur_reseau)
+          ))
+        },
         finally = grDevices::dev.off()
       )
 
