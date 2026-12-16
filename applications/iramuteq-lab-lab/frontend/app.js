@@ -18723,6 +18723,11 @@ closeSimiDialogBtn.addEventListener("click", () => {
   closeSimiConfigDialog();
 });
 
+// Module indépendant : son bouton ne modifie aucun contrôle des similitudes.
+initialiserIntermediariteStructurale(() => {
+  void startAnalysis("structural");
+});
+
 launchSimiDialogBtn.addEventListener("click", () => {
   applyDialogValues(simiConfigDialogContent);
   renderSimiTermsPickers(document);
@@ -20316,7 +20321,7 @@ async function startAnalysis(analysisKind = "chd") {
       config.simi_terms_selected = appState.simiTermsOrdered.slice(0, config.simi_top_terms);
       config.simi_max_tree = false;
       config.simi_communities = true;
-      config.simi_community_method = "louvain";
+      config.simi_community_method = "multilevel";
       config.simi_halo = false;
       config.simi_edge_labels = false;
       log("[info] Réseau structural indépendant : " + config.simi_top_terms +
