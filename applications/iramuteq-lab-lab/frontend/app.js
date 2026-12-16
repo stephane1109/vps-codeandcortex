@@ -16891,19 +16891,28 @@ function preparerElementsReseauBurt(statistiques, liens) {
   const indiceMot = headerIndex(statistiques.headers, ["mot"]);
   const indiceGroupe = headerIndex(statistiques.headers, ["communaute"]);
   const indicePont = headerIndex(statistiques.headers, ["mot_pont"]);
+  const indiceArticulation = headerIndex(statistiques.headers, ["point_articulation"]);
+  const indiceLiaison = headerIndex(statistiques.headers, ["liaison_prioritaire"]);
   const indiceFrequence = headerIndex(statistiques.headers, ["frequence"]);
   const indiceContrainte = headerIndex(statistiques.headers, ["contrainte_burt"]);
   const indiceVoisins = headerIndex(statistiques.headers, ["communautes_voisines"]);
   const indiceInter = headerIndex(statistiques.headers, ["intermediarite"]);
   const indiceLiensEx = headerIndex(statistiques.headers, ["liens_intercommunautaires"]);
 
-  if (indiceMot < 0 || indiceGroupe < 0 || indicePont < 0) {
-    throw new Error("Analyse antérieure sans détection de communautés : relancez les similitudes.");
+  if ([indiceMot, indiceGroupe, indicePont, indiceArticulation, indiceLiaison]
+      .some((indice) => indice < 0)) {
+    throw new Error(
+      "Les résultats précédents ne contiennent pas les nouveaux indicateurs " +
+      "d'articulation. Relancez une analyse de similitudes."
+    );
   }
+  const estVrai = (valeur) => /^true$/i.test(String(valeur ?? "").trim());
   const tousLesMots = statistiques.rows.map((ligne) => ({
     mot: String(ligne[indiceMot] ?? "").trim(),
     groupe: Math.round(parseTableNumber(ligne[indiceGroupe])),
-    pont: /^true$/i.test(String(ligne[indicePont] ?? "").trim()),
+    pont: estVrai(ligne[indicePont]),
+    articulation: estVrai(ligne[indiceArticulation]),
+    liaison: estVrai(ligne[indiceLiaison]),
     frequence: indiceFrequence < 0 ? 0 : parseTableNumber(ligne[indiceFrequence]),
     contrainte: indiceContrainte < 0 ? Number.NaN : parseTableNumber(ligne[indiceContrainte]),
     groupesVoisins: indiceVoisins < 0 ? "" : String(ligne[indiceVoisins] ?? ""),
@@ -16915,7 +16924,7 @@ function preparerElementsReseauBurt(statistiques, liens) {
   const indiceMot1 = headerIndex(liens.headers, ["mot_1"]);
   const indiceMot2 = headerIndex(liens.headers, ["mot_2"]);
   const indicePoids = headerIndex(liens.headers, ["poids"]);
-  if (indiceMot1 < 0 || indiceMot2 < 0 || indicePoids < 0) {
+  if ([indiceMot1, indiceMot2, indicePoids].some((indice) => indice < 0)) {
     throw new Error("Le CSV des liens ne contient pas les colonnes attendues.");
   }
   const toutesAretes = liens.rows.map((ligne) => ({
@@ -16927,52 +16936,63 @@ function preparerElementsReseauBurt(statistiques, liens) {
     index.has(lien.target) && Number.isFinite(lien.poids) && lien.poids > 0
   );
 
+  // Les points d'articulation ont été établis sur le graphe complet en R.
+  // La vue est un extrait explicatif : ne jamais recalculer leur statut ici.
+  const importance = (mot) => Math.max(0, mot.intermediarite || 0);
   const ponts = tousLesMots.filter((mot) => mot.pont)
-    .sort((a, b) => (b.intermediarite || 0) - (a.intermediarite || 0) ||
-      (a.contrainte || 0) - (b.contrainte || 0))
-    .slice(0, 12);
-  const selection = new Set(ponts.map((mot) => mot.mot));
-  // Inclure le lien le plus fort de chaque communauté voisine des ponts.
-  for (const mot of ponts) {
-    if (selection.size >= 55) break;
-    const parGroupe = new Map();
-    for (const lien of toutesAretes) {
-      const autre = lien.source === mot.mot ? lien.target
-        : lien.target === mot.mot ? lien.source : "";
-      if (!autre) continue;
-      const voisin = index.get(autre);
-      const precedent = parGroupe.get(voisin.groupe);
-      if (!precedent || lien.poids > precedent.poids) {
-        parGroupe.set(voisin.groupe, { mot: autre, poids: lien.poids });
-      }
+    .sort((a, b) => importance(b) - importance(a));
+  const liaisons = tousLesMots.filter((mot) => mot.liaison)
+    .sort((a, b) => importance(b) - importance(a));
+  const prioritaires = [...ponts.slice(0, 8), ...liaisons.slice(0, 6)];
+  const selection = new Set(prioritaires.map((mot) => mot.mot));
+
+  // Préserver les voisinages qui matérialisent la traversée des communautés.
+  const proches = (mot) => toutesAretes.flatMap((lien) => {
+    const autre = lien.source === mot.mot ? lien.target
+      : lien.target === mot.mot ? lien.source : "";
+    return autre ? [{ mot: index.get(autre), poids: lien.poids }] : [];
+  }).sort((a, b) => b.poids - a.poids);
+  for (const mot of prioritaires) {
+    const groupesVus = new Set();
+    for (const voisin of proches(mot)) {
+      if (groupesVus.has(voisin.mot.groupe)) continue;
+      selection.add(voisin.mot.mot);
+      groupesVus.add(voisin.mot.groupe);
+      if (selection.size >= 24) break;
     }
-    for (const voisin of parGroupe.values()) {
-      selection.add(voisin.mot);
-      if (selection.size >= 55) break;
-    }
+    if (selection.size >= 24) break;
   }
 
-  for (const mot of [...tousLesMots].sort((a, b) =>
-    (b.frequence || 0) - (a.frequence || 0) || a.mot.localeCompare(b.mot, "fr")
-  )) {
-    if (selection.size >= 55) break;
-    selection.add(mot.mot);
+  // Des îlots peuplés sont plus lisibles qu'un amas de mots fréquents.
+  const groupesCandidats = [...new Set(tousLesMots.map((mot) => mot.groupe))]
+    .map((groupe) => ({
+      groupe,
+      utilite: tousLesMots.filter((mot) => mot.groupe === groupe &&
+        (mot.pont || mot.liaison)).length,
+      force: tousLesMots.filter((mot) => mot.groupe === groupe)
+        .reduce((maximum, mot) => Math.max(maximum, mot.frequence || 0), 0)
+    }))
+    .sort((a, b) => b.utilite - a.utilite || b.force - a.force)
+    .slice(0, 6).map((entree) => entree.groupe);
+  const groupesRetenus = new Set([
+    ...prioritaires.map((mot) => mot.groupe),
+    ...groupesCandidats
+  ]);
+  for (const groupe of groupesRetenus) {
+    const mots = tousLesMots.filter((mot) => mot.groupe === groupe)
+      .sort((a, b) => (b.frequence || 0) - (a.frequence || 0) ||
+        a.mot.localeCompare(b.mot, "fr"));
+    for (const mot of mots.slice(0, 4)) selection.add(mot.mot);
   }
-
-  const motsVisibles = tousLesMots.filter((mot) => selection.has(mot.mot));
-  const aretesVisibles = toutesAretes
-    .filter((lien) => selection.has(lien.source) && selection.has(lien.target))
-    .sort((a, b) => {
-      const importance = (lien) => {
-        const depart = index.get(lien.source);
-        const arrivee = index.get(lien.target);
-        const pont = depart.pont || arrivee.pont;
-        const externe = depart.groupe !== arrivee.groupe;
-        return lien.poids * (pont && externe ? 4 : pont ? 2 : 1);
-      };
-      return importance(b) - importance(a);
-    }).slice(0, 110);
-
+  // Les termes prioritaires sont inamovibles lors de la limitation graphique.
+  const selectionPrioritaire = new Set(prioritaires.map((mot) => mot.mot));
+  const retenus = [...selection].sort((a, b) => {
+    const x = index.get(a), y = index.get(b);
+    return Number(selectionPrioritaire.has(b)) - Number(selectionPrioritaire.has(a)) ||
+      importance(y) - importance(x) || (y.frequence || 0) - (x.frequence || 0);
+  }).slice(0, 36);
+  const visibles = new Set(retenus);
+  const motsVisibles = tousLesMots.filter((mot) => visibles.has(mot.mot));
   const groupes = [...new Set(motsVisibles.map((mot) => mot.groupe))]
     .sort((a, b) => a - b);
   const couleurs = [
@@ -16982,22 +17002,91 @@ function preparerElementsReseauBurt(statistiques, liens) {
   const palette = new Map(groupes.map((groupe, indice) => [
     groupe, couleurs[indice % couleurs.length]
   ]));
+  const candidates = toutesAretes.filter((lien) =>
+    visibles.has(lien.source) && visibles.has(lien.target)
+  );
+  const estExterne = (lien) =>
+    index.get(lien.source).groupe !== index.get(lien.target).groupe;
+  const estPrioritaire = (lien) =>
+    selectionPrioritaire.has(lien.source) || selectionPrioritaire.has(lien.target);
+  const classer = (a, b) =>
+    (Number(estPrioritaire(b)) - Number(estPrioritaire(a))) ||
+    b.poids - a.poids;
+  // Afficher les vrais liens intercommunautaires sans les confondre
+  // avec les connexions internes. Le sous-graphe reste volontairement réduit.
+  const externes = candidates.filter(estExterne).sort(classer).slice(0, 14);
+  const internes = candidates.filter((lien) => !estExterne(lien))
+    .sort(classer);
+  const quotaParGroupe = new Map();
+  const internesVisibles = [];
+  for (const lien of internes) {
+    const groupe = index.get(lien.source).groupe;
+    if ((quotaParGroupe.get(groupe) || 0) >= 7) continue;
+    internesVisibles.push(lien);
+    quotaParGroupe.set(groupe, (quotaParGroupe.get(groupe) || 0) + 1);
+    if (internesVisibles.length >= 42) break;
+  }
+  const aretesVisibles = [...internesVisibles, ...externes];
   const maxPoids = Math.max(1, ...aretesVisibles.map((lien) => lien.poids));
+
+  // Positions reproductibles des îlots, indépendantes de la densité des liens.
+  // Les contours des communautés restent regroupés même avec des liens externes.
+  const nombreGroupes = groupes.length;
+  const rayonCentres = nombreGroupes <= 2 ? 300 : 350 + 35 * nombreGroupes;
+  const centres = new Map(groupes.map((groupe, numero) => {
+    const angle = 2 * Math.PI * numero / Math.max(1, nombreGroupes);
+    return [groupe, nombreGroupes === 1
+      ? { x: 0, y: 0 }
+      : { x: rayonCentres * Math.cos(angle), y: rayonCentres * Math.sin(angle) }];
+  }));
+  const positions = new Map();
+  for (const groupe of groupes) {
+    const membres = motsVisibles.filter((mot) => mot.groupe === groupe)
+      .sort((a, b) => Number(b.pont || b.liaison) - Number(a.pont || a.liaison) ||
+        importance(b) - importance(a));
+    const centre = centres.get(groupe);
+    for (let indice = 0; indice < membres.length; indice++) {
+      const moitie = Math.ceil(membres.length / 2);
+      const premierAnneau = indice < moitie;
+      const place = premierAnneau ? indice : indice - moitie;
+      const total = premierAnneau ? moitie : Math.max(1, membres.length - moitie);
+      const angle = (2 * Math.PI * place / Math.max(1, total)) -
+        Math.PI / 2 + (premierAnneau ? 0 : 0.35);
+      const rayon = membres.length === 1 ? 0 : premierAnneau ? 112 : 53;
+      positions.set(membres[indice].mot, {
+        x: centre.x + rayon * Math.cos(angle),
+        y: centre.y + rayon * Math.sin(angle)
+      });
+    }
+  }
+
   const elements = [
+    ...groupes.map((groupe) => ({
+      data: {
+        id: "burt-groupe-" + groupe,
+        type: "groupe",
+        label: "Communauté " + groupe,
+        couleur: palette.get(groupe)
+      }
+    })),
     ...motsVisibles.map((mot) => ({
       data: {
         id: mot.mot,
+        type: "mot",
+        parent: "burt-groupe-" + mot.groupe,
         label: mot.mot,
         couleur: palette.get(mot.groupe),
         groupe: mot.groupe,
         pont: mot.pont ? 1 : 0,
-        taille: 20 + Math.min(35, 7 * Math.sqrt(Math.max(0, mot.intermediarite || 0) * 100)),
-        rangPont: mot.pont ? ponts.findIndex((candidat) => candidat.mot === mot.mot) + 1 : 0,
+        articulation: mot.articulation ? 1 : 0,
+        liaison: mot.liaison ? 1 : 0,
+        taille: mot.pont ? 38 : mot.liaison ? 32 : 22,
         contrainte: mot.contrainte,
         groupesVoisins: mot.groupesVoisins,
         intermediarite: mot.intermediarite,
         liensExternes: mot.liensExternes
-      }
+      },
+      position: positions.get(mot.mot)
     })),
     ...aretesVisibles.map((lien, indice) => ({
       data: {
@@ -17005,9 +17094,10 @@ function preparerElementsReseauBurt(statistiques, liens) {
         source: lien.source,
         target: lien.target,
         poids: lien.poids,
-        couleur: index.get(lien.source).groupe === index.get(lien.target).groupe
-          ? "#A4AFBE" : "#BF8142",
-        largeur: 0.6 + 3 * Math.sqrt(lien.poids / maxPoids)
+        externe: estExterne(lien) ? 1 : 0,
+        largeur: estExterne(lien)
+          ? 1.8 + 1.9 * Math.sqrt(lien.poids / maxPoids)
+          : 0.65 + 0.85 * Math.sqrt(lien.poids / maxPoids)
       }
     }))
   ];
@@ -17018,6 +17108,8 @@ function preparerElementsReseauBurt(statistiques, liens) {
     affichesMots: motsVisibles.length,
     affichesLiens: aretesVisibles.length,
     pontsAffiches: motsVisibles.filter((mot) => mot.pont).length,
+    liaisonsAffichees: motsVisibles.filter((mot) => mot.liaison).length,
+    pontsTotal: ponts.length,
     legende: groupes.map((groupe) => ({
       nom: "Communauté " + groupe,
       couleur: palette.get(groupe)
