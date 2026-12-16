@@ -19920,12 +19920,19 @@ async function startAnalysis(analysisKind = "chd") {
     progression.set(10, "Dépendances prêtes. Réservation de l'accès serveur...");
 
     const config = buildJobConfig(analysisKind);
-    if (analysisKind === "chd" && config.iramuteq_classif_mode === "simple" &&
+    if ((analysisKind === "chd" || analysisKind === "simi") &&
+        config.iramuteq_classif_mode === "simple" &&
         etatPreparationCorpus.statut === "pret" && etatPreparationCorpus.cacheId &&
         etatPreparationCorpus.signaturePrete === signaturePreparationLocale(config)) {
-      // Le backend vérifie aussi l'empreinte du texte, des options et du propriétaire.
+      // Le cache lexical est commun à la CHD et aux similitudes.
+      // Le backend vérifie aussi le contenu du corpus, les options et le propriétaire.
+      // Aucune classe CHD n'est recalculée pour les seules similitudes.
       config.preparation_cache_id = etatPreparationCorpus.cacheId;
-      log("[info] Prétraitement déjà calculé : cache réutilisable pour la CHD.");
+      log(analysisKind === "simi"
+        ? "[info] Similitudes : réutilisation demandée du prétraitement existant (contrôle serveur)."
+        : "[info] Prétraitement déjà calculé : cache réutilisable pour la CHD.");
+    } else if (analysisKind === "simi") {
+      log("[info] Similitudes : aucun cache lexical compatible détecté ; préparation lexicale nécessaire, sans CHD.");
     }
     let streamedLogCount = 0;
     let lastTicketHeartbeatAt = 0;
