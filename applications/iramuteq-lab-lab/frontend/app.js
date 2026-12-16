@@ -1745,6 +1745,13 @@ async function activatePersistentAnalysisHistoryEntry(entry) {
       restaurerSourceSimilitudesDepuisChdHistorique(
         restoredEntry, artifacts, payload?.sourcePreparationConfig
       );
+    } else {
+      appState.historySimiSource = null;
+      const information = document.getElementById("simiHistoriqueSourceInfo");
+      if (information) {
+        information.textContent = "Sélectionnez une CHD dans « Mes analyses » " +
+          "pour utiliser son corpus et ses termes dans les similitudes.";
+      }
     }
     renderAnalysisSummary(restoredEntry.summary || null);
     renderZipfChart(restoredEntry.summary || null);
@@ -1808,6 +1815,13 @@ async function activateAnalysisHistoryEntry(entryId) {
     restaurerSourceSimilitudesDepuisChdHistorique(
       entry, entry.artifacts, entry.sourcePreparationConfig || null
     );
+  } else {
+    appState.historySimiSource = null;
+    const information = document.getElementById("simiHistoriqueSourceInfo");
+    if (information) {
+      information.textContent = "Sélectionnez une CHD dans « Mes analyses » " +
+        "pour utiliser son corpus et ses termes dans les similitudes.";
+    }
   }
   renderAnalysisSummary(entry.summary || null);
   renderZipfChart(entry.summary || null);
@@ -20446,6 +20460,16 @@ async function startAnalysis(analysisKind = "chd") {
     }
 
     appState.outputDir = payload.outputDir || null;
+    if (analysisKind === "chd") {
+      // La nouvelle CHD devient la référence : ne plus réutiliser les anciens
+      // paramètres provenant d'une autre CHD historique du même corpus.
+      appState.historySimiSource = null;
+      const information = document.getElementById("simiHistoriqueSourceInfo");
+      if (information) {
+        information.textContent = "CHD nouvellement calculée : les similitudes " +
+          "utiliseront ses termes et le corpus actuellement chargé.";
+      }
+    }
 
     progression.set(96, "Traitement des exports...");
 
