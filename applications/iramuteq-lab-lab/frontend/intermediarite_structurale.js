@@ -498,9 +498,10 @@ async function afficherReseau() {
     return;
   }
   texte("structuralNetworkStatus", "Préparation du réseau lexical interactif…");
+  const version = versionSource;
   try {
     const module = await import(URL_CYTOSCAPE);
-    if (panneau.hidden || !mesures.length) return;
+    if (version !== versionSource || panneau.hidden || !mesures.length) return;
     const cytoscape = module.default;
     const mots = mesures.slice(0, 28);
     // Garder des mots dans chacune des principales communautés.
@@ -674,15 +675,16 @@ export async function chargerIntermediariteStructurale(statistiques, liens, sour
     const calculValide = await calculerIntermediarite(donnees, version);
     if (!calculValide || version !== versionSource) return;
     attribuerProfils(donnees.mots);
-    mesures = donnees.mots.sort((a, b) =>
-      b.inter - a.inter || a.contrainte - b.contrainte ||
-      a.nom.localeCompare(b.nom, "fr"));
+    // Conserver les indices d'origine des arêtes AVANT le tri des sommets.
     relations = donnees.liens.map((lien) => ({
       aNom: donnees.mots[lien.a].nom,
       bNom: donnees.mots[lien.b].nom,
       poids: lien.poids,
       externe: donnees.mots[lien.a].groupe !== donnees.mots[lien.b].groupe
     }));
+    mesures = donnees.mots.sort((a, b) =>
+      b.inter - a.inter || a.contrainte - b.contrainte ||
+      a.nom.localeCompare(b.nom, "fr"));
     const groupes = new Set(mesures.map((mot) => mot.groupe));
     texte("structuralSummary",
       mesures.length + " mots, " + donnees.liens.length +
