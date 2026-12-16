@@ -745,9 +745,11 @@
                   <p class="section-copy">
                     L'analyse des trous structuraux de Ronald Burt cherche à identifier les acteurs
                     qui occupent une position d'intermédiaire entre des ensembles peu reliés entre eux.
-                    Dans ce réseau lexical, les acteurs sont remplacés par des mots : un mot-pont
-                    potentiel possède des relations directes avec plusieurs communautés lexicales.
-                    Il n'est donc pas isolé au sens d'un mot sans connexion.
+                    Dans ce réseau lexical, les acteurs sont remplacés par des mots.
+                    Un point d'articulation est un mot dont la suppression déconnecte des
+                    ensembles lexicaux. Un autre mot peut servir de liaison entre
+                    communautés sans être un passage obligatoire. Ces deux rôles
+                    sont distingués dans le graphique et dans le tableau.
                   </p>
                   <h4>Que signifie la redondance des liens ?</h4>
                   <p class="field-help">
@@ -764,14 +766,17 @@
                     La contrainte de Burt mesure la dépendance d'un mot à des relations concentrées
                     ou redondantes : plus elle est faible, plus ses liens sont relativement indépendants.
                     Une faible contrainte ne prouve pourtant pas que le mot relie deux communautés.
-                    Pour l'étudier directement, l'application détecte les communautés par la
-                    méthode de Louvain sur le réseau pondéré complet, puis repère les mots dont les
-                    voisins directs appartiennent à au moins deux communautés distinctes et qui
-                    possèdent au moins un lien intercommunautaire.
+                    Pour identifier les mots-ponts stricts, l'application recherche les
+                    points d'articulation sur le réseau complet, puis vérifie qu'ils
+                    séparent au moins deux ensembles comprenant plusieurs mots et
+                    relevant de communautés différentes. Les communautés sont
+                    identifiées par la méthode de Louvain sur le réseau pondéré.
                   </p>
                   <p class="field-help">
                     L'intermédiarité complète la lecture : elle mesure la fréquence à laquelle un mot
                     se trouve sur les plus courts chemins reliant d'autres mots du réseau.
+                    Elle classe les mots de liaison qui ne sont pas des points d'articulation.
+                    Une forte intermédiarité ne prouve pas qu'un mot soit un passage obligatoire.
                     Pour les liens pondérés, une similitude forte correspond à une distance plus courte
                     (distance = 1 / poids). Le tableau distingue le nombre de communautés voisines,
                     les liens intercommunautaires, la contrainte, la taille effective et l'efficacité.
@@ -790,11 +795,21 @@
                 <article class="card">
                   <h3>Mots-ponts entre communautés lexicales</h3>
                   <p class="field-help">
-                    Chaque point correspond à un mot et chaque lien à une similitude retenue.
-                    Les couleurs distinguent les communautés ; un contour rouge signale
-                    un mot-pont potentiel. Les liens entre communautés sont distingués
-                    des liens internes. Vous pouvez déplacer les mots et zoomer dans
-                    la vue interactive. La figure PNG reste disponible en dessous.
+                    Le réseau est représenté en îlots de communautés lexicales afin de
+                    rendre visibles les liens entre groupes. Un contour rouge distingue
+                    un point d'articulation intercommunautaire : sa suppression sépare
+                    effectivement des ensembles de mots dans le réseau complet.
+                    Un contour orange signale une liaison à forte intermédiarité,
+                    sans passage obligatoire. Les liens gris sont internes à une communauté ;
+                    les liens orange relient des communautés distinctes.
+                    Si aucun point d'articulation n'existe, l'application le précise au
+                    lieu de qualifier artificiellement les mots centraux de mots-ponts.
+                    Les positions des îlots facilitent la lecture : elles ne représentent
+                    pas une distance statistique entre communautés. Vous pouvez déplacer
+                    les mots, zoomer et cliquer sur un mot pour consulter ses mesures.
+                    La figure PNG reste disponible en dessous. Les métriques et les
+                    communautés sont calculées sur le réseau complet avant simplification
+                    graphique, et non sur les seuls liens visibles.
                   </p>
                   <div id="simiBurtNetworkStatus" class="field-help" aria-live="polite"></div>
                   <div id="simiBurtNetworkLegend" class="simi-burt-network-legend" aria-label="Communautés lexicales du réseau"></div>
