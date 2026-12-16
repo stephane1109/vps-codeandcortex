@@ -3478,7 +3478,8 @@ body.comparison-ab-fullscreen-open {
 }
 
 /* Visualisation des mots-ponts de Burt, indépendante du graphe principal. */
-.simi-burt-network-stage {
+.simi-burt-network-stage,
+.structural-network-stage {
   position: relative;
   min-height: 640px;
   height: min(74vh, 840px);
@@ -3529,7 +3530,8 @@ body.comparison-ab-fullscreen-open {
 }
 
 @media (max-width: 720px) {
-  .simi-burt-network-stage {
+  .simi-burt-network-stage,
+  .structural-network-stage {
     min-height: 420px;
     height: 66vh;
   }
