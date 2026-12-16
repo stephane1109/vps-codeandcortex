@@ -3538,6 +3538,7 @@ function activateTopTab(target) {
     panel.hidden = !isActive;
   });
   if (target === "annotation_expressions") renderAnnotationPreview();
+  if (target === "similitudes") activerReseauBurtSiVisible();
 }
 
 function activateChdSubTab(target) {
@@ -3563,17 +3564,22 @@ function activateSimiSubTab(target) {
     panneau.classList.toggle("is-active", actif);
     panneau.hidden = !actif;
   });
-  if (target === "burt") {
-    if (instanceBurtCytoscape && !instanceBurtCytoscape.destroyed?.()) {
-      const reseau = instanceBurtCytoscape;
-      window.requestAnimationFrame(() => {
-        if (reseau.destroyed?.()) return;
-        reseau.resize();
-        reseau.fit(undefined, 55);
-      });
-    } else {
-      void rendreReseauBurtInteractif();
-    }
+  if (target === "burt") activerReseauBurtSiVisible();
+}
+
+function activerReseauBurtSiVisible() {
+  const panel = document.querySelector('[data-panel="similitudes"]');
+  const sousPanel = document.querySelector('[data-simi-subpanel="burt"]');
+  if (panel?.hidden || sousPanel?.hidden) return;
+  if (instanceBurtCytoscape && !instanceBurtCytoscape.destroyed?.()) {
+    const reseau = instanceBurtCytoscape;
+    window.requestAnimationFrame(() => {
+      if (reseau.destroyed?.()) return;
+      reseau.resize();
+      reseau.fit(undefined, 55);
+    });
+  } else {
+    void rendreReseauBurtInteractif();
   }
 }
 
@@ -17019,7 +17025,9 @@ async function rendreReseauBurtInteractif() {
   const panneau = document.querySelector('[data-simi-subpanel="burt"]');
   const cadre = document.getElementById("simiBurtNetwork");
   const statut = document.getElementById("simiBurtNetworkStatus");
-  if (!cadre || !statut || panneau?.hidden || !donneesBurtReseau) return;
+  const panelPrincipal = document.querySelector('[data-panel="similitudes"]');
+  if (!cadre || !statut || panneau?.hidden || panelPrincipal?.hidden ||
+      !donneesBurtReseau) return;
   if (instanceBurtCytoscape || cadre.dataset.enChargement === "true") return;
   const version = versionBurtReseau;
   cadre.dataset.enChargement = "true";
@@ -17034,7 +17042,8 @@ async function rendreReseauBurtInteractif() {
       return;
     }
     const { cytoscape } = await loadSimiCytoscapeRuntime();
-    if (version !== versionBurtReseau || panneau.hidden) return;
+    if (version !== versionBurtReseau || panneau.hidden ||
+        panelPrincipal?.hidden) return;
     const legende = document.getElementById("simiBurtNetworkLegend");
     if (legende) {
       legende.replaceChildren();
@@ -17252,9 +17261,7 @@ async function rendreExportsIndicateursBurt(index) {
       const statutReseau = document.getElementById("simiBurtNetworkStatus");
       if (statutReseau) statutReseau.textContent =
         "Vue interactive : ouvrez l'onglet Burt pour afficher les communautés.";
-      if (!document.querySelector('[data-simi-subpanel="burt"]')?.hidden) {
-        void rendreReseauBurtInteractif();
-      }
+      activerReseauBurtSiVisible();
     } catch (erreur) {
       log("[error] Lecture des liens Burt impossible : " +
         (erreur?.message || String(erreur)));
