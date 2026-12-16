@@ -3421,6 +3421,20 @@ body.comparison-ab-fullscreen-open {
   color: #9B5B12;
 }
 
+/* Commande d'animation des points d'articulation et liaisons lexicales. */
+.simi-burt-animation-controls {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.6rem 1rem;
+  margin: 0.75rem 0 0.5rem;
+}
+
+.simi-burt-animation-controls .field-help {
+  margin: 0;
+  flex: 1 1 14rem;
+}
+
 /* Visualisation des mots-ponts de Burt, indépendante du graphe principal. */
 .simi-burt-network-stage {
   position: relative;
