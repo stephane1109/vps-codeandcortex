@@ -1951,10 +1951,14 @@ run_batch <- function() {
     # Les indicateurs ne doivent jamais bloquer l'analyse historique de similitudes.
     tryCatch({
       indicateurs_burt <- calculer_indicateurs_burt(simi$graph_complet_burt)
+      indicateurs_burt <- enrichir_indicateurs_burt_communautes(
+        simi$graph_complet_burt, indicateurs_burt
+      )
       liens_burt <- exporter_liens_burt(simi$graph_complet_burt)
       fichier_burt_stats <- file.path(output_dir, "burt_indicateurs.csv")
       fichier_burt_liens <- file.path(output_dir, "burt_liens.csv")
       fichier_burt_png <- file.path(output_dir, "burt_contraintes.png")
+      fichier_burt_reseau <- file.path(output_dir, "burt_reseau.png")
       # Exporter les comptages sans décimales, comme dans les tableaux CHD.
       indicateurs_burt_csv <- indicateurs_burt
       for (colonne_compte in c("frequence", "degre")) {
@@ -1969,6 +1973,19 @@ run_batch <- function() {
       ecrire_csv_6_decimales(indicateurs_burt_csv, fichier_burt_stats, row.names = FALSE)
       ecrire_csv_6_decimales(liens_burt, fichier_burt_liens, row.names = FALSE)
 
+      # Le réseau des ponts est le graphique principal du nouvel onglet.
+      grDevices::png(
+        fichier_burt_reseau, width = 2200, height = 1800,
+        res = 180, bg = "#F2F3F5"
+      )
+      tryCatch(
+        tracer_reseau_ponts_burt(
+          simi$graph_complet_burt, indicateurs_burt
+        ),
+        finally = grDevices::dev.off()
+      )
+
+      # Conserver le graphique des contraintes comme diagnostic secondaire.
       grDevices::png(
         fichier_burt_png, width = 2000, height = 1400,
         res = 180, bg = "#F2F3F5"
@@ -1979,10 +1996,13 @@ run_batch <- function() {
       )
       artifacts$simi$burt_indicateurs_csv <- relative_to_output(fichier_burt_stats)
       artifacts$simi$burt_liens_csv <- relative_to_output(fichier_burt_liens)
+      artifacts$simi$burt_reseau_png <- relative_to_output(fichier_burt_reseau)
       artifacts$simi$burt_contraintes_png <- relative_to_output(fichier_burt_png)
       log_info(paste0(
         "Burt expérimental : ", nrow(indicateurs_burt),
-        " mots analysés sur le réseau complet avant arbre couvrant."
+        " mots analysés ; ",
+        sum(indicateurs_burt$mot_pont %in% TRUE),
+        " mots-ponts potentiels, communautés Louvain sur le réseau complet."
       ), progress = 86)
     }, error = function(erreur_burt) {
       log_info(paste0(
