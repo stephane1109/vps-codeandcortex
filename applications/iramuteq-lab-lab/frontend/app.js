@@ -1,4 +1,10 @@
 import { closeParameterDialogs, createProgressionController } from "./progression.js";
+import {
+  initialiserIntermediariteStructurale,
+  chargerIntermediariteStructurale,
+  viderIntermediariteStructurale,
+  activerIntermediariteStructurale
+} from "./intermediarite_structurale.js?v=20261216-modulaire";
 import { initializeEnglishTranslation } from "./traduction_anglais.js?v=20261006-labbe-source-script";
 import {
   DEFAULT_SPACY_POS_SELECTION,
@@ -1270,6 +1276,7 @@ function getAnalysisKindLabel(analysisKind) {
   if (analysisKind === "labbe") return "Distance intertextuelle";
   if (analysisKind === "suivi") return "Trajectoire lexicale";
   if (analysisKind === "simi") return "Similitudes";
+  if (analysisKind === "structural") return "Intermédiarité et trous structuraux";
   if (analysisKind === "multimodal_audio") return "Multimodal · Audio";
   if (analysisKind === "multimodal_mouvements") return "Multimodal · Mouvements";
   if (analysisKind === "multimodal_alignement") return "Multimodal · Alignement";
@@ -3328,6 +3335,7 @@ function buildAnalysesConfig(analysisKind = "chd") {
         suivi: true
       };
     case "simi":
+    case "structural":
       return {
         chd: false,
         afc: false,
@@ -3643,6 +3651,7 @@ function activateTopTab(target) {
   if (target === "annotation_expressions") renderAnnotationPreview();
   if (target === "similitudes") activerReseauBurtSiVisible();
   else arreterAnimationMotsPontsBurt();
+  if (target === "intermediarite_structurale") activerIntermediariteStructurale();
 }
 
 function activateChdSubTab(target) {
@@ -9900,10 +9909,16 @@ function createDiagnosticState(message) {
   return wrapper;
 }
 
-function getNavigationTargetForAnalysisKind({ isSimiMode = false, isSuiviMode = false } = {}) {
+function getNavigationTargetForAnalysisKind({ isSimiMode = false, isSuiviMode = false, isStructuralMode = false } = {}) {
+  if (isStructuralMode) return "intermediarite_structurale";
   if (isSimiMode) return "similitudes";
   if (isSuiviMode) return "suivi_longitudinal";
   return "resultats_chd";
+}
+
+function texteDiagnosticStructurale(message) {
+  const cible = document.getElementById("structuralSummary");
+  if (cible) cible.textContent = String(message || "");
 }
 
 function renderAnalysisDiagnostic(message, navigationTarget = "resultats_chd") {
@@ -9915,7 +9930,9 @@ function renderAnalysisDiagnostic(message, navigationTarget = "resultats_chd") {
   }
   let containers = [];
 
-  if (navigationTarget === "similitudes") {
+  if (navigationTarget === "intermediarite_structurale") {
+    texteDiagnosticStructurale(diagnosticText);
+  } else if (navigationTarget === "similitudes") {
     containers = [resultContainers.simiGraph];
   } else if (navigationTarget === "suivi_longitudinal") {
     containers = [resultContainers.suiviMeta, resultContainers.suiviIndicatorsTable, resultContainers.suiviEntropyPlot];
@@ -18203,6 +18220,26 @@ async function handleExportsFolderSelection(fileList, navigationTarget = "result
   const firstPath = files[0].virtualRelativePath || files[0].webkitRelativePath || "";
   const folderName = firstPath.split("/")[0] || "exports";
   const { entries, index } = buildExportsIndex(files);
+  // Source structurale autonome : aucune modification des panneaux de similitudes.
+  const sourceStats = findFile(index, [(chemin) => chemin.endsWith("burt_indicateurs.csv")]);
+  const sourceLiens = findFile(index, [(chemin) => chemin.endsWith("burt_liens.csv")]);
+  if (sourceStats && sourceLiens) {
+    try {
+      const [texteStats, texteLiens] = await Promise.all([
+        sourceStats.text(), sourceLiens.text()
+      ]);
+      void chargerIntermediariteStructurale(
+        parseCsv(texteStats), parseCsv(texteLiens),
+        folderName
+      );
+    } catch (erreur) {
+      viderIntermediariteStructurale();
+      texteDiagnosticStructurale("Impossible de lire le réseau structural : " +
+        (erreur?.message || String(erreur)));
+    }
+  } else {
+    viderIntermediariteStructurale();
+  }
 
   appState.exportsFolderName = folderName;
   setSidebarRuntimeStatus("Exports charges dans l'application", "success");
@@ -18236,6 +18273,7 @@ async function handleExportsFolderSelection(fileList, navigationTarget = "result
 
 function resetResultPanes() {
   detruireReseauBurtInteractif();
+  viderIntermediariteStructurale();
   appState.outputDir = null;
   appState.exportsFolderName = null;
   appState.exportEntries = [];
@@ -20054,7 +20092,7 @@ async function startAnalysis(analysisKind = "chd") {
 
   closeParameterDialogs([chdConfigDialog, simiConfigDialog, suiviConfigDialog, multimodalCompareAbConfigDialog]);
 
-  if (!["chd", "simi", "suivi"].includes(analysisKind)) {
+  if (!["chd", "simi", "suivi", "structural"].includes(analysisKind)) {
     activateTopTab("analyse");
     log("[error] Ce module a été retiré de cette version d'IRaMuTeQ-lab.");
     return;
@@ -20109,6 +20147,7 @@ async function startAnalysis(analysisKind = "chd") {
   const kIramuteq = classesModeConfig.effectiveK;
   const tauriInvoke = getTauriInvoke();
   const isSimiMode = analysisKind === "simi";
+  const isStructuralMode = analysisKind === "structural";
   const isSuiviMode = analysisKind === "suivi";
 
   if (isSuiviMode) {
@@ -20116,7 +20155,7 @@ async function startAnalysis(analysisKind = "chd") {
     return;
   }
 
-  const navigationTarget = getNavigationTargetForAnalysisKind({ isSimiMode, isSuiviMode });
+  const navigationTarget = getNavigationTargetForAnalysisKind({ isSimiMode, isSuiviMode, isStructuralMode });
   const suiviSelectedUnits = isSuiviMode ? getSelectedMultiSelectValues(suiviInterviewsSelect) : [];
   const suiviAvailableUnits = isSuiviMode ? getSuiviAvailableUnits(document) : [];
   const suiviVariableName = isSuiviMode ? resolveSuiviVariableName(document) : "";
@@ -20156,13 +20195,17 @@ async function startAnalysis(analysisKind = "chd") {
     return;
   }
 
-  const progressTitle = isSimiMode
-    ? "Analyse de similitudes"
+  const progressTitle = isStructuralMode
+    ? "Intermédiarité et trous structuraux"
+    : isSimiMode
+      ? "Analyse de similitudes"
     : isSuiviMode
       ? "Trajectoire lexicale"
       : "Analyse CHD";
-  const progressStartMessage = isSimiMode
-    ? "Préparation du graphe de similitudes..."
+  const progressStartMessage = isStructuralMode
+    ? "Préparation du réseau lexical structural..."
+    : isSimiMode
+      ? "Préparation du graphe de similitudes..."
     : isSuiviMode
       ? "Préparation de la trajectoire lexicale..."
       : "Préparation de la CHD...";
@@ -20171,7 +20214,9 @@ async function startAnalysis(analysisKind = "chd") {
   activateTopTab("analyse");
   progression.open(progressTitle, progressStartMessage);
   await waitForNextPaint();
-  if (isSimiMode) {
+  if (isStructuralMode) {
+    log("[info] Module indépendant : intermédiarité intercommunautaire et trous structuraux, sans nouvelle CHD.");
+  } else if (isSimiMode) {
     log(`[info] Démarrage analyse de similitudes : méthode=${document.getElementById("simiMethod").value}`);
   } else if (isSuiviMode) {
     const coucheLabel = suiviAnalysisLayer === "emotionnelle"
@@ -20205,7 +20250,7 @@ async function startAnalysis(analysisKind = "chd") {
   progression.set(4, progressStartMessage);
 
   if (!tauriInvoke) {
-    const checkpoints = isSimiMode
+    const checkpoints = (isSimiMode || isStructuralMode)
       ? [
           [18, "Préparation du corpus"],
           [46, "Construction de la matrice de similitudes"],
@@ -20260,8 +20305,26 @@ async function startAnalysis(analysisKind = "chd") {
     progression.set(10, "Dépendances prêtes. Réservation de l'accès serveur...");
 
     const config = buildJobConfig(analysisKind);
+    if (isStructuralMode) {
+      // Paramètres exclusifs du nouveau module ; aucune valeur n'est
+      // écrite dans les contrôles historiques de l'analyse de similitudes.
+      const taille = Number(document.getElementById("structuralTopTerms")?.value);
+      const seuil = Number(document.getElementById("structuralThreshold")?.value);
+      config.simi_method = document.getElementById("structuralMethod")?.value || "cooc";
+      config.simi_top_terms = Number.isFinite(taille) ? Math.min(400, Math.max(5, Math.floor(taille))) : 100;
+      config.simi_seuil = Number.isFinite(seuil) && seuil > 0 ? seuil : null;
+      config.simi_terms_selected = appState.simiTermsOrdered.slice(0, config.simi_top_terms);
+      config.simi_max_tree = false;
+      config.simi_communities = true;
+      config.simi_community_method = "louvain";
+      config.simi_halo = false;
+      config.simi_edge_labels = false;
+      log("[info] Réseau structural indépendant : " + config.simi_top_terms +
+        " mots maximum, méthode=" + config.simi_method +
+        ", seuil=" + (config.simi_seuil ?? "automatique") + ".");
+    }
     const sourceHistorique = appState.historySimiSource;
-    if (analysisKind === "simi" && sourceHistorique &&
+    if ((analysisKind === "simi" || isStructuralMode) && sourceHistorique &&
         sourceHistorique.corpusText === corpusText &&
         sourceHistorique.corpusName === corpusName) {
       // La CHD déjà calculée définit le corpus et les paramètres lexicaux.
@@ -20277,7 +20340,7 @@ async function startAnalysis(analysisKind = "chd") {
       log("[info] Similitudes depuis l'historique CHD : utilisation du corpus " +
         "restauré et de ses paramètres lexicaux d'origine ; aucune CHD relancée.");
     }
-    if ((analysisKind === "chd" || analysisKind === "simi") &&
+    if ((analysisKind === "chd" || analysisKind === "simi" || isStructuralMode) &&
         config.iramuteq_classif_mode === "simple" &&
         etatPreparationCorpus.statut === "pret" && etatPreparationCorpus.cacheId &&
         etatPreparationCorpus.signaturePrete === signaturePreparationLocale(config)) {
@@ -20285,11 +20348,11 @@ async function startAnalysis(analysisKind = "chd") {
       // Le backend vérifie aussi le contenu du corpus, les options et le propriétaire.
       // Aucune classe CHD n'est recalculée pour les seules similitudes.
       config.preparation_cache_id = etatPreparationCorpus.cacheId;
-      log(analysisKind === "simi"
-        ? "[info] Similitudes : réutilisation demandée du prétraitement existant (contrôle serveur)."
+      log((analysisKind === "simi" || isStructuralMode)
+        ? "[info] Réseau lexical : réutilisation demandée du prétraitement existant (contrôle serveur)."
         : "[info] Prétraitement déjà calculé : cache réutilisable pour la CHD.");
-    } else if (analysisKind === "simi") {
-      log("[info] Similitudes : aucun cache lexical compatible détecté ; préparation lexicale nécessaire, sans CHD.");
+    } else if (analysisKind === "simi" || isStructuralMode) {
+      log("[info] Réseau lexical : aucun cache compatible ; préparation lexicale nécessaire, sans CHD.");
     }
     let streamedLogCount = 0;
     let lastTicketHeartbeatAt = 0;
@@ -20573,8 +20636,10 @@ async function startAnalysis(analysisKind = "chd") {
       }
     }
     log(
-      isSimiMode
-        ? `[info] Analyse de similitudes terminée : fichiers=${virtualFiles.length}.`
+      isStructuralMode
+        ? `[info] Intermédiarité et trous structuraux : fichiers=${virtualFiles.length}.`
+        : isSimiMode
+          ? `[info] Analyse de similitudes terminée : fichiers=${virtualFiles.length}.`
         : isSuiviMode
           ? `[info] Trajectoire lexicale terminée : entretiens=${suiviSelectedUnits.length}, fichiers=${virtualFiles.length}.`
           : `[info] Analyse terminée : segments=${summary.n_segments ?? "?"}, classes=${summary.n_classes ?? "?"}, fichiers=${virtualFiles.length}.`
