@@ -1742,7 +1742,9 @@ async function activatePersistentAnalysisHistoryEntry(entry) {
       renderAnalysisHistory();
       return;
     }
-    appState.outputDir = restoredEntry.outputDir;
+    if (restoredEntry.analysisKind !== "structural") {
+      appState.outputDir = restoredEntry.outputDir;
+    }
 
     const virtualFiles = artifacts.map((artifact) =>
       createVirtualFileFromArtifact(artifact, restoredEntry.folderName || restoredEntry.jobId || restoredEntry.id)
@@ -1760,8 +1762,10 @@ async function activatePersistentAnalysisHistoryEntry(entry) {
           "pour utiliser son corpus et ses termes dans les similitudes.";
       }
     }
-    renderAnalysisSummary(restoredEntry.summary || null);
-    renderZipfChart(restoredEntry.summary || null);
+    if (restoredEntry.analysisKind !== "structural") {
+      renderAnalysisSummary(restoredEntry.summary || null);
+      renderZipfChart(restoredEntry.summary || null);
+    }
     setSidebarRuntimeStatus("Résultats restaurés depuis votre historique.", "success");
     log(`[info] Résultats rechargés : ${getAnalysisHistoryLabel(restoredEntry)}.`);
     renderAnalysisHistory();
@@ -1799,7 +1803,9 @@ async function activateAnalysisHistoryEntry(entryId) {
   }
 
   appState.activeAnalysisHistoryId = entry.id;
-  appState.outputDir = entry.outputDir || null;
+  if (entry.analysisKind !== "structural") {
+    appState.outputDir = entry.outputDir || null;
+  }
 
   const virtualFiles = entry.artifacts.map((artifact) =>
     createVirtualFileFromArtifact(artifact, entry.folderName || entry.jobId || entry.id)
@@ -1830,8 +1836,10 @@ async function activateAnalysisHistoryEntry(entryId) {
         "pour utiliser son corpus et ses termes dans les similitudes.";
     }
   }
-  renderAnalysisSummary(entry.summary || null);
-  renderZipfChart(entry.summary || null);
+  if (entry.analysisKind !== "structural") {
+    renderAnalysisSummary(entry.summary || null);
+    renderZipfChart(entry.summary || null);
+  }
 
   void refreshTicketSidebarStatus();
   log(`[info] Résultats rechargés : ${getAnalysisHistoryLabel(entry)}.`);
@@ -18241,25 +18249,31 @@ async function handleExportsFolderSelection(fileList, navigationTarget = "result
     viderIntermediariteStructurale();
   }
 
-  appState.exportsFolderName = folderName;
+  if (navigationTarget !== "intermediarite_structurale") {
+    appState.exportsFolderName = folderName;
+  }
   setSidebarRuntimeStatus("Exports charges dans l'application", "success");
 
   let rendered = true;
   let preferredChdSubTab = "dendrogramme";
-  try {
-    const renderInfo = await renderExports(entries, index);
-    preferredChdSubTab = String(renderInfo?.preferredChdSubTab || "dendrogramme");
-  } catch (error) {
-    rendered = false;
-    log(`[error] Rendu global des exports interrompu : ${error?.message || String(error)}`);
-    renderAnalysisDiagnostic(
-      [
-        "Une erreur est survenue pendant l'affichage des exports.",
-        `Dossier charge : ${folderName}`,
-        `Details : ${error?.message || String(error)}`
-      ].join("\n"),
-      navigationTarget
-    );
+  if (navigationTarget !== "intermediarite_structurale") {
+    // Ne jamais réécrire les vues CHD, AFC ou Similitudes lorsque le nouveau
+    // module structural charge ses propres résultats indépendants.
+    try {
+      const renderInfo = await renderExports(entries, index);
+      preferredChdSubTab = String(renderInfo?.preferredChdSubTab || "dendrogramme");
+    } catch (error) {
+      rendered = false;
+      log(`[error] Rendu global des exports interrompu : ${error?.message || String(error)}`);
+      renderAnalysisDiagnostic(
+        [
+          "Une erreur est survenue pendant l'affichage des exports.",
+          `Dossier charge : ${folderName}`,
+          `Details : ${error?.message || String(error)}`
+        ].join("\n"),
+        navigationTarget
+      );
+    }
   }
   activateTopTab(navigationTarget);
   if (navigationTarget === "resultats_chd") {
@@ -20533,7 +20547,7 @@ async function startAnalysis(analysisKind = "chd") {
       await wait(350);
     }
 
-    appState.outputDir = payload.outputDir || null;
+    if (!isStructuralMode) appState.outputDir = payload.outputDir || null;
     if (analysisKind === "chd") {
       // La nouvelle CHD devient la référence : ne plus réutiliser les anciens
       // paramètres provenant d'une autre CHD historique du même corpus.
@@ -20547,8 +20561,10 @@ async function startAnalysis(analysisKind = "chd") {
 
     progression.set(96, "Traitement des exports...");
 
-    renderAnalysisSummary(payload.summary || null);
-    renderZipfChart(payload.summary || null);
+    if (!isStructuralMode) {
+      renderAnalysisSummary(payload.summary || null);
+      renderZipfChart(payload.summary || null);
+    }
 
     let artifactFiles = [];
     if (payload.outputDir) {
