@@ -478,6 +478,12 @@ tracer_indicateurs_burt <- function(indicateurs, maximum = 20L) {
     return(invisible(NULL))
   }
 
+  # Ce diagnostic classe indépendamment les mots par contrainte croissante :
+  # l'ordre des ponts dans le tableau n'influence pas ce graphique.
+  admissibles <- admissibles[order(
+    admissibles$contrainte_burt, -admissibles$taille_effective,
+    admissibles$mot, na.last = TRUE
+  ), , drop = FALSE]
   selection <- head(admissibles, max(1L, as.integer(maximum)))
   selection <- selection[rev(seq_len(nrow(selection))), , drop = FALSE]
   valeurs <- as.numeric(selection$contrainte_burt)
