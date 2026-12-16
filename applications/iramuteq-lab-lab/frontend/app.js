@@ -17654,8 +17654,12 @@ async function renderExports(entries, index) {
 
   await safeRenderExportSection("Similitudes", async () => {
     const similitudePngFile = findFile(index, [
-      (path) => path.endsWith(".png") && path.includes("simi"),
-      (path) => path.endsWith(".png") && path.includes("simil")
+      // Ne pas confondre le graphe historique avec le nouveau réseau de Burt.
+      (path) => path.endsWith("/simi_graph.png") || path === "simi_graph.png",
+      (path) => path.endsWith(".png") && path.includes("simi") &&
+        !path.includes("burt_"),
+      (path) => path.endsWith(".png") && path.includes("simil") &&
+        !path.includes("burt_")
     ]);
     const similitudeHtmlFile = findFile(index, [
       (path) => path.endsWith(".html") && path.includes("simi"),
