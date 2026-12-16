@@ -3391,6 +3391,40 @@ body.comparison-ab-fullscreen-open {
 }
 
 /* Action commune de copie, alignée à droite au-dessus des tableaux. */
+/* Visualisation des mots-ponts de Burt, indépendante du graphe principal. */
+.simi-burt-network-stage {
+  position: relative;
+  min-height: 640px;
+  height: min(74vh, 840px);
+  width: 100%;
+  margin: 0.65rem 0 1rem;
+  background: #F2F3F5;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  overflow: hidden;
+}
+
+#simiBurtNetworkStatus {
+  line-height: 1.5;
+  margin: 0.55rem 0;
+}
+
+#simiBurtNetworkPlot .result-image {
+  display: block;
+  width: min(100%, 1100px);
+  height: auto;
+  max-width: 100%;
+  object-fit: contain;
+  margin-inline: auto;
+}
+
+@media (max-width: 720px) {
+  .simi-burt-network-stage {
+    min-height: 420px;
+    height: 66vh;
+  }
+}
+
 .result-table-toolbar {
   display: flex;
   align-items: center;
