@@ -839,11 +839,24 @@
                     Les positions des îlots facilitent la lecture : elles ne représentent
                     pas une distance statistique entre communautés. Vous pouvez déplacer
                     les mots, zoomer et cliquer sur un mot pour consulter ses mesures.
+                    Les contours des mots-ponts stricts pulsent en rouge ; s'il
+                    n'existe aucun mot-pont strict, les mots de liaison pulsent
+                    en orange sans être assimilés à des points d'articulation.
+                    Le bouton permet d'arrêter ou de reprendre l'animation,
+                    désactivée si le système demande une réduction des mouvements.
                     La figure PNG reste disponible en dessous. Les métriques et les
                     communautés sont calculées sur le réseau complet avant simplification
                     graphique, et non sur les seuls liens visibles.
                   </p>
                   <div id="simiBurtNetworkStatus" class="field-help" aria-live="polite"></div>
+                  <div class="simi-burt-animation-controls">
+                    <button id="simiBurtBlinkToggle" class="secondary-button" type="button" disabled>
+                      Arrêter le clignotement
+                    </button>
+                    <span id="simiBurtBlinkDescription" class="field-help" aria-live="polite">
+                      Seuls les mots signalés dans le tableau peuvent être animés.
+                    </span>
+                  </div>
                   <div id="simiBurtNetworkLegend" class="simi-burt-network-legend" aria-label="Communautés lexicales du réseau"></div>
                   <div id="simiBurtNetwork" class="simi-burt-network-stage"></div>
                   <div id="simiBurtNetworkPlot" class="result-pane"></div>
