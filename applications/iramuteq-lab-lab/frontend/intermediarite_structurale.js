@@ -1,6 +1,6 @@
-// Module indépendant : intermédiarité et trous structuraux entre communautés lexicales.
-// Les données proviennent du graphe complet pondéré, avant l'arbre couvrant maximal.
-// La page et le code de l'analyse de similitudes ne sont pas modifiés ici.
+// Module indépendant consacré uniquement à l'intermédiarité lexicale.
+// Les calculs utilisent le réseau pondéré avant toute réduction en arbre.
+// Le module d'analyse de similitudes reste inchangé.
 
 const URL_CYTOSCAPE = "https://cdn.jsdelivr.net/npm/cytoscape@3.30.4/+esm";
 let elements = null;
@@ -28,9 +28,7 @@ function trouverColonne(entetes, nom) {
     String(entete).toLowerCase().trim() === nom.toLowerCase());
 }
 
-function vraie(valeur) {
-  return /^true$/i.test(String(valeur ?? "").trim());
-}
+
 
 function format(valeur, chiffres = 5) {
   return Number.isFinite(valeur)
@@ -50,35 +48,20 @@ function csvCellule(valeur) {
 
 function telechargerCsv() {
   if (!mesures.length) return;
-  const entetes = [
-    "mot", "communaute", "frequence", "degre",
-    "intermediarite_intercommunautaire", "intermediarite_globale",
-    "contrainte_burt", "taille_effective", "efficacite",
-    "participation_ponderee", "liens_intercommunautaires",
-    "point_articulation", "mot_pont", "profil_structural"
-  ];
-  const lignes = mesures.map((mot) => [
-    mot.nom, mot.groupe, mot.frequence, mot.degre,
-    mot.inter, mot.globale, mot.contrainte, mot.tailleEffective,
-    mot.efficacite, mot.participation, mot.liensExternes,
-    mot.articulation, mot.pont, mot.profil
-  ]);
+  const entetes = ["mot", "communaute", "intermediarite_intercommunautaire", "intermediarite_globale"];
+  const lignes = mesures.map((mot) => [mot.nom, mot.groupe, mot.inter, mot.globale]);
   const contenu = "\ufeff" + [entetes, ...lignes]
     .map((ligne) => ligne.map(csvCellule).join(";")).join("\r\n");
-  const url = URL.createObjectURL(new Blob([contenu], {
-    type: "text/csv;charset=utf-8"
-  }));
+  const url = URL.createObjectURL(new Blob([contenu], { type: "text/csv;charset=utf-8" }));
   const lien = document.createElement("a");
   lien.href = url;
-  lien.download = "intermediarite_trous_structuraux.csv";
+  lien.download = "intermediarite_lexicale.csv";
   document.body.appendChild(lien);
   lien.click();
   lien.remove();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-// Tas minimum pour appliquer Brandes pondéré sans recalculer la CHD.
-// Chaque arête de similitude positive possède une distance 1 / poids.
 class TasMinimum {
   constructor() {
     this.valeurs = [];
@@ -124,32 +107,17 @@ class TasMinimum {
 }
 
 function construireDonnees(statistiques, liens) {
-  const obligatoire = [
-    "mot", "communaute", "contrainte_burt", "intermediarite"
-  ];
-  const colonnes = Object.fromEntries([
-    ...obligatoire, "frequence", "degre", "taille_effective",
-    "efficacite", "liens_intercommunautaires", "point_articulation", "mot_pont"
-  ].map((nom) => [nom, trouverColonne(statistiques.headers, nom)]));
-  if (obligatoire.some((nom) => colonnes[nom] < 0)) {
-    throw new Error("Les indicateurs du réseau ne contiennent pas les colonnes attendues.");
+  const champs = ["mot", "communaute", "intermediarite"];
+  const colonnes = Object.fromEntries(champs.map((nom) =>
+    [nom, trouverColonne(statistiques.headers, nom)]));
+  if (champs.some((nom) => colonnes[nom] < 0)) {
+    throw new Error("Les mesures d'intermédiarité globale et les communautés sont absentes des exports.");
   }
   const mots = statistiques.rows.map((ligne) => ({
     nom: String(ligne[colonnes.mot] ?? "").trim(),
     groupe: Number(ligne[colonnes.communaute]),
-    frequence: lireNombre(ligne[colonnes.frequence]),
-    degre: lireNombre(ligne[colonnes.degre]),
     globale: lireNombre(ligne[colonnes.intermediarite]),
-    contrainte: lireNombre(ligne[colonnes.contrainte_burt]),
-    tailleEffective: lireNombre(ligne[colonnes.taille_effective]),
-    efficacite: lireNombre(ligne[colonnes.efficacite]),
-    liensExternes: lireNombre(ligne[colonnes.liens_intercommunautaires]),
-    articulation: colonnes.point_articulation >= 0 &&
-      vraie(ligne[colonnes.point_articulation]),
-    pont: colonnes.mot_pont >= 0 && vraie(ligne[colonnes.mot_pont]),
-    inter: 0,
-    participation: 0,
-    profil: ""
+    inter: 0
   })).filter((mot) => mot.nom && Number.isFinite(mot.groupe));
   const indices = new Map(mots.map((mot, numero) => [mot.nom, numero]));
   if (indices.size !== mots.length) {
@@ -158,38 +126,21 @@ function construireDonnees(statistiques, liens) {
   const colsLiens = ["mot_1", "mot_2", "poids"].map((nom) =>
     trouverColonne(liens.headers, nom));
   if (colsLiens.some((indice) => indice < 0)) {
-    throw new Error("Le fichier de liens pondérés n'est pas compatible.");
+    throw new Error("Le fichier des relations pondérées est incompatible.");
   }
-  const liensValidés = [];
+  const liensValides = [];
   const voisinages = mots.map(() => []);
-  const forcesParGroupe = mots.map(() => new Map());
-  const forces = new Float64Array(mots.length);
   for (const ligne of liens.rows) {
     const source = indices.get(String(ligne[colsLiens[0]] || "").trim());
     const cible = indices.get(String(ligne[colsLiens[1]] || "").trim());
     const poids = lireNombre(ligne[colsLiens[2]]);
     if (source === undefined || cible === undefined || source === cible ||
         !Number.isFinite(poids) || poids <= 0) continue;
-    liensValidés.push({ a: source, b: cible, poids });
-    voisinages[source].push({ sommet: cible, distance: 1 / poids, poids });
-    voisinages[cible].push({ sommet: source, distance: 1 / poids, poids });
-    forces[source] += poids;
-    forces[cible] += poids;
-    const gA = mots[source].groupe, gB = mots[cible].groupe;
-    forcesParGroupe[source].set(gB,
-      (forcesParGroupe[source].get(gB) || 0) + poids);
-    forcesParGroupe[cible].set(gA,
-      (forcesParGroupe[cible].get(gA) || 0) + poids);
+    liensValides.push({ a: source, b: cible, poids });
+    voisinages[source].push({ sommet: cible, distance: 1 / poids });
+    voisinages[cible].push({ sommet: source, distance: 1 / poids });
   }
-  for (let i = 0; i < mots.length; i++) {
-    if (!forces[i]) continue;
-    let totalCarres = 0;
-    for (const valeur of forcesParGroupe[i].values()) {
-      totalCarres += (valeur / forces[i]) ** 2;
-    }
-    mots[i].participation = Math.max(0, 1 - totalCarres);
-  }
-  return { mots, liens: liensValidés, voisinages };
+  return { mots, liens: liensValides, voisinages };
 }
 
 async function calculerIntermediarite(data, version) {
@@ -263,32 +214,7 @@ async function calculerIntermediarite(data, version) {
   return true;
 }
 
-function quantile(valeurs, proportion) {
-  const donnees = valeurs.filter(Number.isFinite).sort((a, b) => a - b);
-  if (!donnees.length) return Number.NaN;
-  const position = (donnees.length - 1) * proportion;
-  const a = Math.floor(position), b = Math.ceil(position);
-  return donnees[a] + (donnees[b] - donnees[a]) * (position - a);
-}
 
-function attribuerProfils(mots) {
-  const p75 = quantile(mots.map((mot) => mot.inter).filter((x) => x > 0), 0.75);
-  const p25 = quantile(mots.filter((mot) => mot.degre >= 2)
-    .map((mot) => mot.contrainte), 0.25);
-  for (const mot of mots) {
-    const interForte = Number.isFinite(p75) && mot.inter > 0 && mot.inter >= p75;
-    const contrainteFaible = Number.isFinite(p25) &&
-      Number.isFinite(mot.contrainte) && mot.contrainte <= p25;
-    mot.profil = interForte && contrainteFaible
-      ? "Intermédiation peu redondante"
-      : interForte
-        ? "Intermédiation contrainte"
-        : contrainteFaible
-          ? "Relations peu redondantes"
-          : "Autre position structurale";
-  }
-  return { p75, p25 };
-}
 
 function couleurGroupe(numero) {
   const couleurs = [
