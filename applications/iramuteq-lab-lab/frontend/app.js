@@ -16776,14 +16776,59 @@ async function renderExports(entries, index) {
       }
     );
 
-    await renderCsvFromFile(
-      resultContainers.afcVarsTable,
-      findFile(index, [(path) => path.endsWith("afc/stats_modalites.csv")]),
-      {
-        title: "stats_modalites.csv",
-        emptyMessage: "Le fichier afc/stats_modalites.csv est absent."
+    // Présenter les libellés français, y compris pour les anciennes analyses.
+    // Les résidus affichés sont ceux de Pearson, non des chi2 par classe.
+    const fichierModalitesAfc = findFile(index, [
+      (path) => path.endsWith("afc/stats_modalites.csv")
+    ]);
+    if (!fichierModalitesAfc) {
+      setContainerEmptyState(
+        resultContainers.afcVarsTable,
+        "Le fichier afc/stats_modalites.csv est absent."
+      );
+    } else {
+      try {
+        const modalitesAfc = parseCsv(await fichierModalitesAfc.text());
+        const indiceFrequence = headerIndex(
+          modalitesAfc.headers, ["frequency", "frequence"]
+        );
+        const indiceClasse = headerIndex(
+          modalitesAfc.headers, ["classe_max", "classe"]
+        );
+        const entetesLisibles = modalitesAfc.headers.map((entete, indice) => {
+          if (indice === indiceFrequence) return "frequence";
+          if (indice === indiceClasse) return "Classe";
+          return entete;
+        });
+        renderTable(resultContainers.afcVarsTable, modalitesAfc, {
+          title: "stats_modalites.csv",
+          maxRows: modalitesAfc.rows.length,
+          emptyMessage: "Le fichier afc/stats_modalites.csv est vide.",
+          headerLabels: entetesLisibles,
+          cellRenderer: ({ cell, columnIndex }) => {
+            if (columnIndex !== indiceFrequence) return null;
+            const valeur = parseTableNumber(cell);
+            return Number.isFinite(valeur)
+              ? { text: String(Math.round(valeur)) }
+              : null;
+          }
+        });
+        const noteResidus = document.createElement("p");
+        noteResidus.className = "field-help";
+        noteResidus.textContent =
+          "Classe : classe du résidu positif le plus élevé. " +
+          "resid_max : plus grand résidu de Pearson (observé − attendu) / √attendu. " +
+          "Le χ² et sa p-value mesurent l'association globale de la modalité " +
+          "avec l'ensemble des classes.";
+        resultContainers.afcVarsTable.appendChild(noteResidus);
+      } catch (error) {
+        setContainerEmptyState(
+          resultContainers.afcVarsTable,
+          "Impossible de lire les statistiques des modalités AFC."
+        );
+        log(`[error] Lecture AFC modalités impossible (${fichierModalitesAfc.name}) : ${error.message}`);
       }
-    );
+    }
 
     await renderCombinedTables(
       resultContainers.afcEigTable,
