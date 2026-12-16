@@ -106,7 +106,9 @@ enrichir_indicateurs_burt_communautes <- function(graphe_complet, indicateurs) {
     liens_intercommunautaires = integer(nrow(resultat)),
     force_intercommunautaire = numeric(nrow(resultat)),
     intermediarite = numeric(nrow(resultat)),
-    mot_pont = logical(nrow(resultat))
+    point_articulation = logical(nrow(resultat)),
+    mot_pont = logical(nrow(resultat)),
+    liaison_prioritaire = logical(nrow(resultat))
   )
   if (!nrow(resultat)) {
     for (nom in names(champs)) resultat[[nom]] <- champs[[nom]]
@@ -182,34 +184,68 @@ enrichir_indicateurs_burt_communautes <- function(graphe_complet, indicateurs) {
   resultat$liens_intercommunautaires <- nombres_liens_externes
   resultat$force_intercommunautaire <- forces_externes
   resultat$intermediarite <- intermediarite[indice_mots]
-  # Une connexion externe ne suffit pas à définir un mot-pont.
-  # Sélectionner les 12 termes de plus forte intermédiarité normalisée.
-  # La contrainte de Burt faible départage les scores identiques.
-  score_pont <- intermediarite[indice_mots]
-  candidats_ponts <- which(mots_ponts & is.finite(score_pont) &
-                            score_pont > 0 & resultat$degre >= 2L)
-  ponts_significatifs <- rep(FALSE, nrow(resultat))
-  if (length(candidats_ponts)) {
-    classement <- candidats_ponts[order(
-      -score_pont[candidats_ponts],
-      resultat$contrainte_burt[candidats_ponts],
-      -forces_externes[candidats_ponts],
-      resultat$mot[candidats_ponts], na.last = TRUE
-    )]
-    ponts_significatifs[head(classement, 12L)] <- TRUE
+  # Un point d'articulation est défini sur le graphe complet non filtré
+  # pour la visualisation. Sa suppression augmente les composantes connexes.
+  # Pour le qualifier de mot-pont intercommunautaire, il faut que deux
+  # composantes de taille >= 2, appartenant à des communautés différentes,
+  # soient séparées par la suppression du mot.
+  articulation <- rep(FALSE, nb)
+  if (igraph::ecount(graphe) > 0L && nb >= 3L) {
+    articulation[as.integer(igraph::articulation_points(graphe))] <- TRUE
   }
-  resultat$mot_pont <- ponts_significatifs
+  pont_strict <- rep(FALSE, nb)
+  for (i in which(articulation)) {
+    sans_mot <- igraph::delete_vertices(graphe, i)
+    comp <- igraph::components(sans_mot)
+    valides <- which(comp$csize >= 2L)
+    if (length(valides) < 2L) next
+    groupes_restants <- appartenance[-i]
+    groupes_dominants <- vapply(valides, function(k) {
+      membres <- which(comp$membership == k)
+      groupes <- groupes_restants[membres]
+      as.integer(names(sort(table(groupes), decreasing = TRUE))[1L])
+    }, integer(1L))
+    pont_strict[[i]] <- length(unique(groupes_dominants)) >= 2L
+  }
+
+  resultat$point_articulation <- articulation[indice_mots]
+  resultat$mot_pont <- pont_strict[indice_mots]
+
+  # L'intermédiarité complète la recherche : une liaison importante peut
+  # exister sans être un sommet d'articulation. Ne pas la présenter comme
+  # un point de passage obligé ; conserver cette distinction dans le CSV.
+  score_pont <- intermediarite[indice_mots]
+  candidats_liaisons <- which(mots_ponts & !resultat$mot_pont &
+                               is.finite(score_pont) & score_pont > 0 &
+                               resultat$degre >= 2L)
+  liaisons <- rep(FALSE, nrow(resultat))
+  if (length(candidats_liaisons)) {
+    classement <- candidats_liaisons[order(
+      -score_pont[candidats_liaisons],
+      resultat$contrainte_burt[candidats_liaisons],
+      -forces_externes[candidats_liaisons],
+      resultat$mot[candidats_liaisons], na.last = TRUE
+    )]
+    liaisons[head(classement, 6L)] <- TRUE
+  }
+  resultat$liaison_prioritaire <- liaisons
   resultat$interpretation <- ifelse(
-    resultat$mot_pont, "Mot-pont potentiel : vérifier les contextes",
-    ifelse(resultat$degre < 2L,
-           "Degré insuffisant pour interpréter un trou structural",
-           "Pas de pont intercommunautaire direct selon cette partition")
+    resultat$mot_pont,
+    "Point d'articulation reliant plusieurs communautes lexicales",
+    ifelse(resultat$liaison_prioritaire,
+           "Mot de liaison : intermediarite elevee, sans articulation",
+           ifelse(resultat$point_articulation,
+                  "Point d'articulation local, sans separation de communautes",
+                  ifelse(resultat$degre < 2L,
+                         "Degre insuffisant pour un trou structural",
+                         "Pas de point d'articulation intercommunautaire")))
   )
 
-  # Les mots-ponts passent en tête ; une faible contrainte affine la lecture.
+  # Les points d'articulation sont prioritaires, suivis des liaisons ;
+  # la contrainte de Burt reste un diagnostic distinct.
   ordre <- order(
-    !resultat$mot_pont, -resultat$intermediarite,
-    resultat$contrainte_burt, -resultat$nombre_communautes_voisines,
+    !resultat$mot_pont, !resultat$liaison_prioritaire,
+    -resultat$intermediarite, resultat$contrainte_burt,
     resultat$mot, na.last = TRUE
   )
   resultat[ordre, , drop = FALSE]
