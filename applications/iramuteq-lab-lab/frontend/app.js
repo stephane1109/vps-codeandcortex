@@ -340,6 +340,8 @@ const topNavLinks = Array.from(document.querySelectorAll("[data-tab-target]"));
 const panels = Array.from(document.querySelectorAll("[data-panel]"));
 const chdSubNavLinks = Array.from(document.querySelectorAll("[data-subtab-target]"));
 const chdSubPanels = Array.from(document.querySelectorAll("[data-subpanel]"));
+const simiSubNavLinks = Array.from(document.querySelectorAll("[data-simi-subtab-target]"));
+const simiSubPanels = Array.from(document.querySelectorAll("[data-simi-subpanel]"));
 const suiviSubNavLinks = Array.from(document.querySelectorAll("[data-suivi-subtab-target]"));
 const suiviSubPanels = Array.from(document.querySelectorAll("[data-suivi-subpanel]"));
 const multimodalSubNavLinks = Array.from(document.querySelectorAll("[data-multimodal-subtab-target]"));
@@ -394,6 +396,8 @@ const resultContainers = {
   suiviMatrixTable: document.getElementById("suiviMatrixTable"),
   suiviWordclouds: document.getElementById("suiviWordclouds"),
   simiGraph: document.getElementById("simiGraph"),
+  simiBurtPlot: document.getElementById("simiBurtPlot"),
+  simiBurtTable: document.getElementById("simiBurtTable"),
   specificitiesSummary: document.getElementById("specificitiesSummary"),
   specificitiesTermTable: document.getElementById("specificitiesTermTable"),
   specificitiesPlot: document.getElementById("specificitiesPlot"),
@@ -3544,6 +3548,19 @@ function activateChdSubTab(target) {
     const isActive = panel.dataset.subpanel === target;
     panel.classList.toggle("is-active", isActive);
     panel.hidden = !isActive;
+  });
+}
+
+function activateSimiSubTab(target) {
+  simiSubNavLinks.forEach((lien) => {
+    const actif = lien.dataset.simiSubtabTarget === target;
+    lien.classList.toggle("is-active", actif);
+    lien.setAttribute("aria-selected", String(actif));
+  });
+  simiSubPanels.forEach((panneau) => {
+    const actif = panneau.dataset.simiSubpanel === target;
+    panneau.classList.toggle("is-active", actif);
+    panneau.hidden = !actif;
   });
 }
 
@@ -16801,6 +16818,101 @@ async function renderChronologyExports(index) {
   return true;
 }
 
+// Rendre le sous-onglet expérimental de Burt, sans recalcul côté navigateur.
+// Le CSV et le graphique ont été produits par le même réseau R avant l'arbre.
+async function rendreExportsIndicateursBurt(index) {
+  const fichierIndicateurs = findFile(index, [
+    (chemin) => chemin.endsWith("burt_indicateurs.csv")
+  ]);
+  const fichierLiens = findFile(index, [
+    (chemin) => chemin.endsWith("burt_liens.csv")
+  ]);
+  const fichierGraphique = findFile(index, [
+    (chemin) => chemin.endsWith("burt_contraintes.png")
+  ]);
+  const resume = document.getElementById("simiBurtSummary");
+  const exports = document.getElementById("simiBurtExports");
+  if (resume) resume.replaceChildren();
+  if (exports) exports.replaceChildren();
+
+  if (!fichierIndicateurs) {
+    setContainerEmptyState(
+      resultContainers.simiBurtTable,
+      "Aucun résultat expérimental de Burt dans cette analyse. " +
+      "Relancez une analyse de similitudes avec la version actuelle."
+    );
+    setContainerEmptyState(
+      resultContainers.simiBurtPlot,
+      "Le graphique de contrainte de Burt n'est pas encore disponible."
+    );
+    return;
+  }
+
+  const statistiques = parseCsv(await fichierIndicateurs.text());
+  renderTable(resultContainers.simiBurtTable, statistiques, {
+    title: "burt_indicateurs.csv",
+    maxRows: 1000,
+    emptyMessage: "Aucun mot à analyser sur le réseau de similitudes.",
+    headerLabels: statistiques.headers.map((nom) => ({
+      mot: "mot",
+      frequence: "fréquence",
+      degre: "degré",
+      force: "force pondérée",
+      contrainte_burt: "contrainte de Burt",
+      taille_effective: "taille effective",
+      efficacite: "efficacité",
+      interpretation: "interprétation"
+    }[nom] || nom))
+  });
+
+  if (resume) {
+    const indiceDegre = headerIndex(statistiques.headers, ["degre"]);
+    const admissibles = indiceDegre < 0
+      ? 0
+      : statistiques.rows.filter((ligne) =>
+          parseTableNumber(ligne[indiceDegre]) >= 2).length;
+    resume.textContent =
+      statistiques.rows.length + " mots analysés, dont " + admissibles +
+      " avec au moins deux voisins. Les faibles contraintes ne constituent " +
+      "pas à elles seules une preuve de médiation discursive.";
+  }
+
+  if (fichierGraphique) {
+    renderImage(
+      resultContainers.simiBurtPlot, fichierGraphique,
+      "Contrainte de Burt : mots de plus faible contrainte"
+    );
+    makeResultImagePreviewable(
+      resultContainers.simiBurtPlot,
+      "Mots de plus faible contrainte de Burt",
+      "Analyse structurale expérimentale des similitudes"
+    );
+  } else {
+    setContainerEmptyState(
+      resultContainers.simiBurtPlot, "Graphique de Burt non exporté."
+    );
+  }
+
+  if (exports) {
+    for (const [fichier, nom, etiquette] of [
+      [fichierIndicateurs, "burt_indicateurs.csv", "Télécharger les indicateurs CSV"],
+      [fichierLiens, "burt_liens.csv", "Télécharger les liens CSV"],
+      [fichierGraphique, "burt_contraintes.png", "Télécharger le graphique PNG"]
+    ]) {
+      if (!fichier) continue;
+      const lien = document.createElement("a");
+      lien.className = "secondary-button";
+      lien.href = createObjectUrl(fichier);
+      lien.download = nom;
+      lien.textContent = etiquette;
+      lien.style.cssText =
+        "display:inline-flex;align-items:center;justify-content:center;" +
+        "padding:0.65rem 1rem;text-decoration:none;";
+      exports.appendChild(lien);
+    }
+  }
+}
+
 async function renderDistanceLabbeExports(index) {
   const summaryFile = findFile(index, [(path) => path.endsWith("resume_distance_labbe.json")]);
   const pairsFile = findFile(index, [(path) => path.endsWith("distance_labbe_paires.csv")]);
@@ -17194,6 +17306,7 @@ async function renderExports(entries, index) {
     ]);
 
     await renderSimilitudeGraphs(resultContainers.simiGraph, similitudePngFile, similitudeJsonFile, similitudeHtmlFile);
+    await rendreExportsIndicateursBurt(index);
   });
 
   await safeRenderExportSection("Calcul de spécificités", async () => {
@@ -17340,7 +17453,9 @@ function resetResultPanes() {
     suiviMatrixPlot: "Chargez un dossier d'exports pour afficher la matrice de divergence de Jensen-Shannon.",
     suiviMatrixTable: "Chargez un dossier d'exports pour afficher le tableau de la matrice de divergence de Jensen-Shannon.",
     suiviWordclouds: "Chargez un dossier d'exports pour afficher les nuages de mots de la trajectoire lexicale.",
-    simiGraph: "Vous devez réaliser une CHD avant l'analyse de similitudes."
+    simiGraph: "Vous devez réaliser une CHD avant l'analyse de similitudes.",
+    simiBurtPlot: "Les indicateurs de Burt sont disponibles après une nouvelle analyse de similitudes.",
+    simiBurtTable: "Aucun indicateur de Burt disponible pour cette analyse."
   };
 
   Object.entries(resultContainers).forEach(([key, container]) => {
@@ -17352,6 +17467,11 @@ function resetResultPanes() {
 
   renderAnalysisSummary(null);
   renderZipfChart(null);
+  const resumeBurt = document.getElementById("simiBurtSummary");
+  const liensBurt = document.getElementById("simiBurtExports");
+  if (resumeBurt) resumeBurt.replaceChildren();
+  if (liensBurt) liensBurt.replaceChildren();
+  activateSimiSubTab("graphe");
   applySimiZoom();
 }
 
@@ -18233,6 +18353,12 @@ document.addEventListener("input", (event) => {
 chdSubNavLinks.forEach((link) => {
   link.addEventListener("click", () => {
     activateChdSubTab(link.dataset.subtabTarget);
+  });
+});
+
+simiSubNavLinks.forEach((lien) => {
+  lien.addEventListener("click", () => {
+    activateSimiSubTab(lien.dataset.simiSubtabTarget);
   });
 });
 
