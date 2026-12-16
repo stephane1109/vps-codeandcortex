@@ -16813,11 +16813,54 @@ async function renderExports(entries, index) {
               : null;
           }
         });
+        // Ajouter une aide contextuelle au titre de la colonne resid_max.
+        // Le bouton reste accessible au clavier et affiche l'explication au clic.
+        const indiceResiduMax = headerIndex(modalitesAfc.headers, ["resid_max"]);
+        const enteteResiduMax = resultContainers.afcVarsTable
+          .querySelector(".result-table thead tr")
+          ?.children[indiceResiduMax];
+        if (indiceResiduMax !== -1 && enteteResiduMax) {
+          const texteExplicationResidu =
+            "Un résidu max important et positif signifie que la modalité est " +
+            "nettement plus présente dans la classe indiquée que ce qui serait " +
+            "attendu si la modalité et la classe étaient indépendantes. " +
+            "Plus le résidu est élevé, plus la surreprésentation est marquée. " +
+            "Ce résidu ne doit pas être confondu avec le χ² global.";
+
+          const explicationResidu = document.createElement("p");
+          explicationResidu.id = "afc-explication-residu-max";
+          explicationResidu.className = "field-help";
+          explicationResidu.textContent = texteExplicationResidu;
+          explicationResidu.hidden = true;
+
+          const boutonAideResidu = document.createElement("button");
+          boutonAideResidu.type = "button";
+          boutonAideResidu.textContent = "?";
+          boutonAideResidu.title = texteExplicationResidu;
+          boutonAideResidu.setAttribute("aria-label", "Explication de resid_max");
+          boutonAideResidu.setAttribute("aria-controls", explicationResidu.id);
+          boutonAideResidu.setAttribute("aria-expanded", "false");
+          boutonAideResidu.style.cssText =
+            "display:inline-flex;align-items:center;justify-content:center;" +
+            "width:1.15rem;height:1.15rem;margin-left:.4rem;padding:0;" +
+            "border:1px solid currentColor;border-radius:50%;" +
+            "background:transparent;color:inherit;font-size:.75rem;" +
+            "font-weight:700;cursor:pointer;vertical-align:middle;";
+          boutonAideResidu.addEventListener("click", () => {
+            explicationResidu.hidden = !explicationResidu.hidden;
+            boutonAideResidu.setAttribute(
+              "aria-expanded", String(!explicationResidu.hidden)
+            );
+          });
+
+          enteteResiduMax.appendChild(boutonAideResidu);
+          resultContainers.afcVarsTable.appendChild(explicationResidu);
+        }
+
         const noteResidus = document.createElement("p");
         noteResidus.className = "field-help";
         noteResidus.textContent =
           "Classe : classe du résidu positif le plus élevé. " +
-          "resid_max : plus grand résidu de Pearson (observé − attendu) / √attendu. " +
           "Le χ² et sa p-value mesurent l'association globale de la modalité " +
           "avec l'ensemble des classes.";
         resultContainers.afcVarsTable.appendChild(noteResidus);
