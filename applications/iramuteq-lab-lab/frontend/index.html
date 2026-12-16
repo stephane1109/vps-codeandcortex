@@ -883,9 +883,9 @@
                 <h2>Intermédiarité entre communautés lexicales</h2>
                 <p class="section-copy">
                   Ce module mesure les positions d'intermédiarité des mots dans le
-                  réseau lexical pondéré. Il distingue l'intermédiarité globale et
-                  celle des chemins reliant des communautés différentes. L'analyse
-                  de similitudes reste indépendante et inchangée.
+                  réseau lexical pondéré. Il mesure les chemins reliant des
+                  communautés lexicales différentes. L'analyse de similitudes
+                  reste indépendante et inchangée.
                 </p>
               </div>
             </div>
@@ -925,10 +925,10 @@
                 <p class="field-help">
                   L'intermédiarité intercommunautaire mesure la proportion des
                   plus courts chemins entre mots de communautés différentes
-                  passant par un mot donné (extrémités exclues). L'intermédiarité
-                  globale considère toutes les paires de mots. Les distances
+                  passant par un mot donné (extrémités exclues). Les distances
                   sont calculées comme l'inverse du poids des liens. Un score
-                  nul indique qu'aucun plus court chemin admissible ne traverse le mot.
+                  nul signifie qu'aucun des plus courts chemins admissibles ne
+                  traverse le mot, même si celui-ci possède des relations lexicales.
                 </p>
                 <p id="structuralSummary" class="field-help" aria-live="polite"></p>
                 <div class="toolbar">
@@ -944,23 +944,36 @@
                   Le graphique classe les mots selon leur intermédiarité
                   intercommunautaire décroissante. La couleur indique leur
                   communauté lexicale. Cliquez sur une barre pour retrouver
-                  le mot dans le réseau et consulter son score global.
+                  le mot dans le réseau et examiner ses connexions.
                 </p>
                 <div id="structuralScatter" class="result-pane"></div>
                 <div id="structuralSelection" class="field-help" aria-live="polite"></div>
               </article>
               <article class="card">
-                <h3>Réseau des mots à forte intermédiarité</h3>
+                <h3>Communautés lexicales et mots intermédiaires</h3>
                 <p class="field-help">
-                  Les mots sont disposés par communautés lexicales. Les mots
-                  ayant les scores les plus élevés sont mis en évidence ;
-                  la taille des nœuds reflète l'intermédiarité intercommunautaire.
-                  La vue est simplifiée pour faciliter la lecture, mais les
-                  scores sont calculés sur le réseau complet. Vous pouvez
-                  cliquer sur un mot pour consulter ses deux intermédiarités.
+                  Chaque communauté est représentée par un disque. Le diamètre
+                  de chaque mot dépend de son intermédiarité intercommunautaire :
+                  les mots les plus intermédiaires sont les plus grands, et les
+                  mots à score nul restent discrets. Les relations entre
+                  communautés sont mises en évidence. La vue est simplifiée,
+                  mais les scores sont calculés sur le réseau complet.
                 </p>
+                <div class="structural-network-toolbar">
+                  <label class="check-option" for="structuralOnlyPositive">
+                    <input id="structuralOnlyPositive" type="checkbox" />
+                    <span>Afficher uniquement les mots d'intermédiarité positive</span>
+                  </label>
+                  <label class="check-option" for="structuralShowInternal">
+                    <input id="structuralShowInternal" type="checkbox" checked />
+                    <span>Afficher les liens internes aux communautés</span>
+                  </label>
+                  <button id="structuralResetView" class="secondary-button" type="button">Recentrer les communautés</button>
+                </div>
+                <div id="structuralNetworkLegend" class="structural-network-legend" aria-label="Légende des communautés lexicales"></div>
                 <div id="structuralNetworkStatus" class="field-help" aria-live="polite"></div>
                 <div id="structuralNetwork" class="structural-network-stage"></div>
+                <p class="field-help">Sélectionnez un mot dans le réseau, le classement ou le tableau pour mettre en évidence ses relations. La molette permet de zoomer et le glissement de déplacer la vue.</p>
               </article>
             </div>
           </section>
@@ -1858,7 +1871,7 @@
     </dialog>
 
     <script src="./web-runtime.js"></script>
-    <script type="module" src="./app.js?v=20261216-structure-module"></script>
+    <script type="module" src="./app.js?v=20261216-intermediarite-disques"></script>
     <script type="module" src="./specifilexicalevariables.js?v=20261111-historique-reset"></script>
   </body>
 </html>
