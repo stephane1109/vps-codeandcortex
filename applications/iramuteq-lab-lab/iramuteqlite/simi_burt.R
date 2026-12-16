@@ -164,9 +164,11 @@ enrichir_indicateurs_burt_communautes <- function(graphe_complet, indicateurs) {
     voisins <- which(matrice[i, ] > 0)
     groupes_voisins <- sort(unique(appartenance[voisins]))
     externes <- voisins[appartenance[voisins] != appartenance[[i]]]
-    communautes_voisines[[ligne]] <- paste0(
-      "C", groupes_voisins, collapse = ", "
-    )
+    communautes_voisines[[ligne]] <- if (length(groupes_voisins)) {
+      paste(paste0("C", groupes_voisins), collapse = ", ")
+    } else {
+      ""
+    }
     nombres_communautes[[ligne]] <- length(groupes_voisins)
     nombres_liens_externes[[ligne]] <- length(externes)
     forces_externes[[ligne]] <- sum(matrice[i, externes])
@@ -220,6 +222,9 @@ preparer_vue_reseau_burt <- function(graphe_complet, indicateurs,
     as.integer(indicateurs$communaute), as.character(indicateurs$mot)
   )
   if (length(retenus) && igraph::ecount(graphe)) {
+    matrice_vue <- as.matrix(igraph::as_adjacency_matrix(
+      graphe, attr = "weight", sparse = FALSE
+    ))
     for (mot in ponts) {
       sommet <- match(mot, noms)
       if (is.na(sommet)) next
@@ -231,13 +236,8 @@ preparer_vue_reseau_burt <- function(graphe_complet, indicateurs,
         candidats <- noms_voisins[appartenance[noms_voisins] == groupe]
         candidats <- candidats[!is.na(candidats)]
         if (!length(candidats)) next
-        poids_voisins <- igraph::E(graphe)[
-          igraph::incident(graphe, sommet)
-        ]$weight
         # Classer les voisins par force de leur relation avec le mot-pont.
-        adj <- as.numeric(igraph::as_adjacency_matrix(
-          graphe, attr = "weight", sparse = FALSE
-        )[sommet, match(candidats, noms)])
+        adj <- as.numeric(matrice_vue[sommet, match(candidats, noms)])
         meilleur <- candidats[which.max(adj)]
         retenus <- unique(c(retenus, meilleur))
         if (length(retenus) >= maximum_sommets) break
