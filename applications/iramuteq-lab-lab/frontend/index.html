@@ -716,21 +716,58 @@
               <button class="primary-button" type="button" data-open-simi-dialog>Paramétrer l'analyse de similitudes</button>
             </div>
 
-            <div class="section-stack">
-              <article class="card">
-                <p class="field-help field-help--alert">
-                  Réalisez d'abord une CHD. L'analyse de similitudes réutilise ensuite les termes les plus fréquents issus de la CHD.
-                </p>
-                <h3>Résultat</h3>
-                <div class="toolbar">
-                  <button id="simiZoomInBtn" class="secondary-button" type="button">Zoom +</button>
-                  <button id="simiZoomOutBtn" class="secondary-button" type="button">Zoom -</button>
-                  <button id="simiZoomResetBtn" class="secondary-button" type="button">Réinitialiser le zoom</button>
-                  <span id="simiZoomValue" class="toolbar-meta">100%</span>
-                </div>
-                <div id="simiGraph" class="result-pane"></div>
-              </article>
-            </div>
+            <nav class="sub-nav" aria-label="Sous-navigation Similitudes">
+              <button class="sub-nav-link is-active" data-simi-subtab-target="graphe" type="button">Graphe de similitudes</button>
+              <button class="sub-nav-link" data-simi-subtab-target="burt" type="button">Indicateurs de Burt (expérimental)</button>
+            </nav>
+
+            <section class="subpanel is-active" data-simi-subpanel="graphe">
+              <div class="section-stack">
+                <article class="card">
+                  <p class="field-help field-help--alert">
+                    Réalisez d'abord une CHD. L'analyse de similitudes réutilise ensuite les termes les plus fréquents issus de la CHD.
+                  </p>
+                  <h3>Résultat</h3>
+                  <div class="toolbar">
+                    <button id="simiZoomInBtn" class="secondary-button" type="button">Zoom +</button>
+                    <button id="simiZoomOutBtn" class="secondary-button" type="button">Zoom -</button>
+                    <button id="simiZoomResetBtn" class="secondary-button" type="button">Réinitialiser le zoom</button>
+                    <span id="simiZoomValue" class="toolbar-meta">100%</span>
+                  </div>
+                  <div id="simiGraph" class="result-pane"></div>
+                </article>
+              </div>
+            </section>
+
+            <section class="subpanel" data-simi-subpanel="burt" hidden>
+              <div class="section-stack">
+                <article class="card">
+                  <h3>Indicateurs de Burt — expérimental</h3>
+                  <p class="section-copy">
+                    Les mesures sont calculées sur le réseau complet des liens de similitude strictement positifs
+                    après application du seuil, avant toute réduction éventuelle en arbre couvrant maximal.
+                    Elles reprennent les mots et la méthode de similitude sélectionnés.
+                  </p>
+                  <p class="field-help">
+                    Une faible contrainte de Burt signale des relations lexicales moins redondantes.
+                    La taille effective mesure les voisins non redondants ; l'efficacité rapporte
+                    cette taille au degré du mot. Un degré inférieur à deux ne permet pas
+                    d'interpréter un rôle de liaison. L'hypothèse discursive doit être vérifiée
+                    à partir des segments et du concordancier.
+                  </p>
+                  <div id="simiBurtSummary" class="field-help"></div>
+                  <div id="simiBurtExports" class="toolbar"></div>
+                </article>
+                <article class="card">
+                  <h3>Mots de plus faible contrainte</h3>
+                  <div id="simiBurtPlot" class="result-pane"></div>
+                </article>
+                <article class="card">
+                  <h3>Tableau des indicateurs de Burt</h3>
+                  <div id="simiBurtTable" class="result-pane"></div>
+                </article>
+              </div>
+            </section>
           </section>
 
           <section class="panel" data-panel="specificites" hidden>
