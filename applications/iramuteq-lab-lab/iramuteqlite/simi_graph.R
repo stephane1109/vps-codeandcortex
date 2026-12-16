@@ -176,6 +176,16 @@ construire_graphe_similitudes <- function(dfm_obj,
 
   g <- igraph::graph_from_adjacency_matrix(sim, mode = "undirected", weighted = TRUE, diag = FALSE)
 
+  # Conserver le réseau pondéré avant toute réduction en arbre couvrant.
+  # Ce réseau sert exclusivement à l'analyse expérimentale de Burt.
+  graphe_complet_burt <- g
+  if (igraph::vcount(graphe_complet_burt) > 0L) {
+    noms_burt <- as.character(igraph::V(graphe_complet_burt)$name)
+    igraph::V(graphe_complet_burt)$frequence <- as.numeric(
+      freq[match(noms_burt, names(freq))]
+    )
+  }
+
   if (igraph::ecount(g) > 0 && isTRUE(max_tree) && igraph::ecount(g) > 1) {
     w <- igraph::E(g)$weight
     igraph::E(g)$weight <- 1 / pmax(w, 1e-9)
@@ -233,6 +243,7 @@ construire_graphe_similitudes <- function(dfm_obj,
 
   list(
     graph = g,
+    graph_complet_burt = graphe_complet_burt,
     layout = lo,
     vertex_freq = vfreq,
     method = method,
