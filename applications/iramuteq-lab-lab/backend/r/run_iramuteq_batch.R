@@ -1961,7 +1961,10 @@ run_batch <- function() {
       fichier_burt_reseau <- file.path(output_dir, "burt_reseau.png")
       # Exporter les comptages sans décimales, comme dans les tableaux CHD.
       indicateurs_burt_csv <- indicateurs_burt
-      for (colonne_compte in c("frequence", "degre")) {
+      for (colonne_compte in c(
+        "frequence", "degre", "communaute",
+        "nombre_communautes_voisines", "liens_intercommunautaires"
+      )) {
         valeurs_compte <- suppressWarnings(as.numeric(
           indicateurs_burt_csv[[colonne_compte]]
         ))
