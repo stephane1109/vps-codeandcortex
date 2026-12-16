@@ -3565,9 +3565,11 @@ function activateSimiSubTab(target) {
   });
   if (target === "burt") {
     if (instanceBurtCytoscape && !instanceBurtCytoscape.destroyed?.()) {
+      const reseau = instanceBurtCytoscape;
       window.requestAnimationFrame(() => {
-        instanceBurtCytoscape.resize();
-        instanceBurtCytoscape.fit(undefined, 55);
+        if (reseau.destroyed?.()) return;
+        reseau.resize();
+        reseau.fit(undefined, 55);
       });
     } else {
       void rendreReseauBurtInteractif();
