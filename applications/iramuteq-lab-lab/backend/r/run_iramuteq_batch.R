@@ -1499,6 +1499,8 @@ run_batch <- function() {
           taille_sel = taille_sel,
           activer_repel = activer_repel,
           affichage_ggrepel = affichage_ggrepel,
+          # Ne plus tracer de points sous les mots dans l'AFC des formes actives.
+          afficher_points_termes = FALSE,
           fichier_non_traces = file.path(afc_dir, "afc_termes_notplotted.csv"),
           xlim_zoom = limites_afc_communes$xlim,
           ylim_zoom = limites_afc_communes$ylim
