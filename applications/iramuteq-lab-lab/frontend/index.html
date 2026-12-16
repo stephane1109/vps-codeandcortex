@@ -793,6 +793,38 @@
                   <div id="simiBurtExports" class="toolbar"></div>
                 </article>
                 <article class="card">
+                  <h3>Principaux mots-ponts et mots de liaison retenus</h3>
+                  <p class="section-copy">
+                    Ce tableau indique exactement quels mots ont été retenus et pourquoi,
+                    avant de les représenter sur le réseau. Ils proviennent des mots et
+                    des liens de l'analyse de similitudes, avec les mêmes paramètres et
+                    le même seuil. Les mesures sont calculées sur le réseau complet,
+                    avant la réduction des liens pour l'affichage.
+                  </p>
+                  <p class="field-help">
+                    <strong>Mot-pont strict :</strong> point d'articulation dont la suppression
+                    sépare au moins deux ensembles d'au moins deux mots associés à des
+                    communautés lexicales différentes. <strong>Mot de liaison :</strong>
+                    mot relié à plusieurs communautés et classé parmi ceux de plus
+                    forte intermédiarité, mais qui n'est pas un passage obligatoire.
+                    L'intermédiarité normalisée mesure la part des plus courts chemins
+                    passant par un mot ; la distance entre deux mots est égale à
+                    1 / poids du lien. La contrainte de Burt renseigne séparément
+                    sur la redondance des relations : elle ne définit pas un mot-pont.
+                  </p>
+                  <p class="field-help">
+                    Le tableau présente au maximum 12 points d'articulation
+                    intercommunautaires et 6 mots de liaison prioritaires,
+                    comme la sélection destinée aux graphiques. Les colonnes
+                    "Autres communautés voisines" et "Liens externes" désignent
+                    les connexions directes dans le réseau complet. Les îlots du
+                    graphique représentent les communautés de Louvain ;
+                    leur éloignement visuel n'est pas une distance statistique.
+                  </p>
+                  <div id="simiBurtPrioritairesStatut" class="field-help" aria-live="polite"></div>
+                  <div id="simiBurtPrioritaires" class="result-pane simi-burt-priority-table"></div>
+                </article>
+                <article class="card">
                   <h3>Mots-ponts entre communautés lexicales</h3>
                   <p class="field-help">
                     Le réseau est représenté en îlots de communautés lexicales afin de
