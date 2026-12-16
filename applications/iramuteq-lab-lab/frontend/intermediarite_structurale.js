@@ -227,20 +227,19 @@ function couleurGroupe(numero) {
 function selectionnerMot(mot) {
   motSelectionne = mot.nom;
   texte("structuralSelection",
-    mot.nom + " (communauté C" + mot.groupe + ") : intermédiarité " +
-    format(mot.inter) + ", contrainte de Burt " + format(mot.contrainte) +
-    ", participation " + format(mot.participation) + " ; " +
-    mot.profil.toLowerCase() + ". " +
-    (mot.pont ? "Point d'articulation intercommunautaire."
-      : mot.articulation ? "Point d'articulation local."
-        : "Pas de point d'articulation."));
+    mot.nom + " (communauté C" + mot.groupe + ") : " +
+    "intermédiarité intercommunautaire = " + format(mot.inter, 6) +
+    " ; intermédiarité globale = " + format(mot.globale, 6) + "." +
+    (mot.inter === 0
+      ? " Aucun plus court chemin entre communautés ne passe par ce mot."
+      : ""));
   if (reseau && !reseau.destroyed()) {
     reseau.nodes().removeClass("structural-choisi");
+    reseau.elements().removeClass("structural-voisin");
     const cible = reseau.nodes().filter((noeud) =>
       noeud.data("type") === "mot" && noeud.data("nom") === mot.nom);
     if (cible.length) {
       cible.addClass("structural-choisi");
-      reseau.elements().removeClass("structural-voisin");
       cible.connectedEdges().addClass("structural-voisin");
     }
   }
@@ -258,27 +257,27 @@ function afficherTableau() {
   if (!cible) return;
   cible.replaceChildren();
   if (!mesures.length) return;
-  const recherche = String(el("structuralSearch")?.value || "").trim().toLocaleLowerCase("fr");
+  const recherche = String(el("structuralSearch")?.value || "")
+    .trim().toLocaleLowerCase("fr");
   const selection = mesures.filter((mot) =>
     !recherche || mot.nom.toLocaleLowerCase("fr").includes(recherche));
-  const info = document.createElement("p");
-  info.className = "field-help";
-  info.textContent = selection.length + " mot(s) correspondant à la recherche ; " +
-    Math.min(selection.length, 100) + " ligne(s) affichée(s). Classement par " +
-    "intermédiarité intercommunautaire décroissante.";
-  cible.appendChild(info);
+  const note = document.createElement("p");
+  note.className = "field-help";
+  note.textContent = selection.length + " mot(s) ; " +
+    Math.min(selection.length, 100) + " affichés. Classement décroissant " +
+    "de l'intermédiarité entre communautés.";
+  cible.appendChild(note);
   const zone = document.createElement("div");
   zone.className = "result-table-wrap";
   const table = document.createElement("table");
   table.className = "result-table";
   const tete = document.createElement("thead");
-  const enTetes = document.createElement("tr");
+  const ligneEntete = document.createElement("tr");
   [
     "Mot", "Communauté", "Intermédiarité intercommunautaire",
-    "Intermédiarité globale", "Contrainte de Burt", "Participation",
-    "Liens externes", "Profil"
-  ].forEach((nom) => creerCellule(enTetes, nom, true));
-  tete.appendChild(enTetes);
+    "Intermédiarité globale"
+  ].forEach((nom) => creerCellule(ligneEntete, nom, true));
+  tete.appendChild(ligneEntete);
   table.appendChild(tete);
   const corps = document.createElement("tbody");
   for (const mot of selection.slice(0, 100)) {
@@ -293,10 +292,7 @@ function afficherTableau() {
     celluleMot.appendChild(bouton);
     ligne.appendChild(celluleMot);
     [
-      "C" + mot.groupe, format(mot.inter, 6), format(mot.globale, 6),
-      format(mot.contrainte), format(mot.participation),
-      Number.isFinite(mot.liensExternes) ? mot.liensExternes : "?",
-      mot.profil
+      "C" + mot.groupe, format(mot.inter, 6), format(mot.globale, 6)
     ].forEach((valeur) => creerCellule(ligne, valeur));
     corps.appendChild(ligne);
   }
@@ -313,105 +309,83 @@ function creerSvg(nom, attributs = {}) {
   return element;
 }
 
-function afficherNuage() {
+function afficherClassement() {
   const cible = el("structuralScatter");
   if (!cible) return;
   cible.replaceChildren();
-  if (!mesures.length) return;
-  const valeurs = mesures.filter((mot) => Number.isFinite(mot.contrainte));
-  if (!valeurs.length) {
-    cible.textContent = "Aucun mot de degré suffisant pour représenter la contrainte.";
+  const positifs = mesures.filter((mot) => Number.isFinite(mot.inter) && mot.inter > 0);
+  if (!positifs.length) {
+    cible.textContent = "Aucun mot ne se situe sur un plus court chemin " +
+      "entre communautés dans le réseau et avec les paramètres retenus. " +
+      "Les scores intercommunautaires sont tous nuls.";
     return;
   }
-  const largeur = 940, hauteur = 530;
-  const gauche = 105, droite = 40, haut = 35, bas = 90;
-  const largeurZone = largeur - gauche - droite;
-  const hauteurZone = hauteur - haut - bas;
-  const maxX = Math.max(0.000001, ...valeurs.map((mot) => mot.inter)) * 1.06;
-  const maxY = Math.max(0.001, ...valeurs.map((mot) => mot.contrainte)) * 1.07;
-  const x = (n) => gauche + (n / maxX) * largeurZone;
-  const y = (n) => haut + hauteurZone - (n / maxY) * hauteurZone;
+  const affiches = positifs.slice(0, 20);
+  const largeur = 940, margeGauche = 180, margeDroite = 80;
+  const haut = 35, hauteurLigne = 32, bas = 75;
+  const hauteur = haut + affiches.length * hauteurLigne + bas;
+  const largeurZone = largeur - margeGauche - margeDroite;
+  const maximum = Math.max(...affiches.map((m) => m.inter));
+  const x = (n) => margeGauche + (n / maximum) * largeurZone;
   const svg = creerSvg("svg", {
     viewBox: "0 0 " + largeur + " " + hauteur,
-    role: "img", "aria-label": "Intermédiarité intercommunautaire en abscisse et contrainte de Burt en ordonnée"
+    role: "img", "aria-label": "Classement des mots par intermédiarité intercommunautaire"
   });
   svg.classList.add("structural-scatter-svg");
-  svg.appendChild(creerSvg("rect", {
-    x: gauche, y: haut, width: largeurZone, height: hauteurZone,
-    fill: "none", stroke: "currentColor", "stroke-opacity": 0.35
-  }));
-  for (let i = 0; i <= 4; i++) {
-    const p = i / 4;
+  for (let t = 0; t <= 4; t++) {
+    const fraction = t / 4;
+    const valeur = fraction * maximum;
     svg.appendChild(creerSvg("line", {
-      x1: x(p * maxX), y1: haut, x2: x(p * maxX), y2: haut + hauteurZone,
-      stroke: "currentColor", "stroke-opacity": 0.1
+      x1: x(valeur), y1: haut - 8,
+      x2: x(valeur), y2: hauteur - bas + 12,
+      stroke: "currentColor", "stroke-opacity": fraction === 0 ? 0.4 : 0.12
     }));
-    svg.appendChild(creerSvg("line", {
-      x1: gauche, y1: y(p * maxY), x2: largeur - droite, y2: y(p * maxY),
-      stroke: "currentColor", "stroke-opacity": 0.1
-    }));
-    const etiquetteX = creerSvg("text", {
-      x: x(p * maxX), y: hauteur - bas + 25,
+    const graduation = creerSvg("text", {
+      x: x(valeur), y: hauteur - bas + 34,
       "text-anchor": "middle", "font-size": 13, fill: "currentColor"
     });
-    etiquetteX.textContent = format(p * maxX, 4);
-    svg.appendChild(etiquetteX);
-    const etiquetteY = creerSvg("text", {
-      x: gauche - 14, y: y(p * maxY) + 4,
-      "text-anchor": "end", "font-size": 13, fill: "currentColor"
-    });
-    etiquetteY.textContent = format(p * maxY, 3);
-    svg.appendChild(etiquetteY);
+    graduation.textContent = format(valeur, 4);
+    svg.appendChild(graduation);
   }
-  const nomX = creerSvg("text", {
-    x: gauche + largeurZone / 2, y: hauteur - 23,
-    "text-anchor": "middle", "font-size": 17, fill: "currentColor"
-  });
-  nomX.textContent = "Intermédiarité intercommunautaire (forte vers la droite)";
-  svg.appendChild(nomX);
-  const nomY = creerSvg("text", {
-    transform: "translate(30 " + (haut + hauteurZone / 2) + ") rotate(-90)",
-    "text-anchor": "middle", "font-size": 17, fill: "currentColor"
-  });
-  nomY.textContent = "Contrainte de Burt (faible vers le bas)";
-  svg.appendChild(nomY);
-
-  const plusImportants = new Set(mesures.slice(0, 9).map((mot) => mot.nom));
-  for (const mot of valeurs) {
-    const point = creerSvg("circle", {
-      cx: x(mot.inter), cy: y(mot.contrainte),
-      r: mot.pont ? 9 : 6,
-      fill: couleurGroupe(mot.groupe),
-      stroke: mot.pont ? "#B42318" : "#ffffff",
-      "stroke-width": mot.pont ? 3 : 1,
-      "fill-opacity": 0.78,
-      tabindex: 0,
-      role: "button",
-      "aria-label": mot.nom + " : intermédiarité " + format(mot.inter) +
-        ", contrainte " + format(mot.contrainte)
+  affiches.forEach((mot, index) => {
+    const y = haut + index * hauteurLigne;
+    const motEtiquette = creerSvg("text", {
+      x: margeGauche - 12, y: y + 18,
+      "text-anchor": "end", "font-size": 15, fill: "currentColor"
+    });
+    motEtiquette.textContent = mot.nom;
+    svg.appendChild(motEtiquette);
+    const barre = creerSvg("rect", {
+      x: margeGauche, y: y + 3, width: Math.max(2, x(mot.inter) - margeGauche),
+      height: 23, rx: 4, fill: couleurGroupe(mot.groupe),
+      tabindex: 0, role: "button",
+      "aria-label": mot.nom + " : intermédiarité " + format(mot.inter, 6)
     });
     const descriptif = creerSvg("title");
-    descriptif.textContent = mot.nom + " · C" + mot.groupe + " · " +
-      mot.profil + " · inter " + format(mot.inter) + " · Burt " + format(mot.contrainte);
-    point.appendChild(descriptif);
-    point.addEventListener("click", () => selectionnerMot(mot));
-    point.addEventListener("keydown", (evt) => {
+    descriptif.textContent = mot.nom + " (C" + mot.groupe + ") : " + format(mot.inter, 6);
+    barre.appendChild(descriptif);
+    barre.addEventListener("click", () => selectionnerMot(mot));
+    barre.addEventListener("keydown", (evt) => {
       if (evt.key === "Enter" || evt.key === " ") {
         evt.preventDefault();
         selectionnerMot(mot);
       }
     });
-    svg.appendChild(point);
-    if (plusImportants.has(mot.nom)) {
-      const libelle = creerSvg("text", {
-        x: x(mot.inter) + 9, y: y(mot.contrainte) - 8,
-        "font-size": 12, fill: "currentColor",
-        "paint-order": "stroke", stroke: "#fff", "stroke-width": 3
-      });
-      libelle.textContent = mot.nom;
-      svg.appendChild(libelle);
-    }
-  }
+    svg.appendChild(barre);
+    const score = creerSvg("text", {
+      x: x(mot.inter) + 8,
+      y: y + 19, "text-anchor": "start",
+      "font-size": 13, fill: "currentColor"
+    });
+    score.textContent = format(mot.inter, 4);
+    svg.appendChild(score);
+  });
+  const axe = creerSvg("text", {
+    x: margeGauche + largeurZone / 2, y: hauteur - 12,
+    "text-anchor": "middle", "font-size": 16, fill: "currentColor"
+  });
+  axe.textContent = "Intermédiarité intercommunautaire (normalisée)";
+  svg.appendChild(axe);
   cible.appendChild(svg);
 }
 
