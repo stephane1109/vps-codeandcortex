@@ -3433,6 +3433,30 @@ body.comparison-ab-fullscreen-open {
   cursor: default;
 }
 
+/* Copier les images sans réduire ni déplacer les graphiques existants. */
+.has-graph-copy-toolbar {
+  position: relative;
+}
+
+.result-graph-toolbar {
+  position: absolute;
+  top: 0.45rem;
+  right: 0.45rem;
+  z-index: 3;
+  margin: 0;
+  pointer-events: none;
+}
+
+.result-graph-toolbar .result-graph-copy-button {
+  pointer-events: auto;
+  box-shadow: 0 1px 5px rgba(0, 0, 0, 0.10);
+}
+
+/* Dans une galerie, éviter que le bouton recouvre le titre du graphique. */
+.result-gallery-item.has-graph-copy-toolbar .result-graph-toolbar {
+  top: 3.2rem;
+}
+
 .annotation-import-help {
   margin-bottom: 1rem;
 }
