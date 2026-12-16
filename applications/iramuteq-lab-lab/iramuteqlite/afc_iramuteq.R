@@ -251,7 +251,8 @@ ajouter_coordonnees_afc_aux_termes_iramuteq <- function(termes_df,
 # Les classes et les mots sont consideres simultanement dans le placement.
 .tracer_afc_ggrepel <- function(
   x_termes, y_termes, termes, couleurs_termes, tailles_termes,
-  x_classes, y_classes, noms_classes, limites_x, limites_y, axes
+  x_classes, y_classes, noms_classes, limites_x, limites_y, axes,
+  afficher_points_termes = TRUE
 ) {
   if (!requireNamespace("ggplot2", quietly = TRUE) ||
       !requireNamespace("ggrepel", quietly = TRUE)) {
@@ -281,12 +282,18 @@ ajouter_coordonnees_afc_aux_termes_iramuteq <- function(termes_df,
       data = donnees_classes,
       mapping = ggplot2::aes(x = x, y = y),
       colour = "black", size = 2.1
-    ) +
-    ggplot2::geom_point(
+    )
+
+  # Les points des mots sont facultatifs : leurs étiquettes restent affichées.
+  if (isTRUE(afficher_points_termes)) {
+    graphique <- graphique + ggplot2::geom_point(
       data = donnees_termes,
       mapping = ggplot2::aes(x = x, y = y, colour = couleur),
       size = 1.0
-    ) +
+    )
+  }
+
+  graphique <- graphique +
     ggrepel::geom_text_repel(
       data = donnees_etiquettes,
       mapping = ggplot2::aes(
@@ -828,7 +835,8 @@ tracer_afc_classes_termes <- function(
   repel_max_iter = 220,
   xlim_zoom = NULL,
   ylim_zoom = NULL,
-  fichier_non_traces = NULL
+  fichier_non_traces = NULL,
+  afficher_points_termes = TRUE
 ) {
   if (is.null(obj$ca) || is.null(obj$rowcoord) || is.null(obj$colcoord) || is.null(obj$termes_stats)) {
     stop("AFC : objet incomplet (coordonnées / stats manquantes).")
@@ -899,7 +907,8 @@ tracer_afc_classes_termes <- function(
           couleurs_termes = col_m, tailles_termes = cex_vec,
           x_classes = x_c, y_classes = y_c,
           noms_classes = rownames(rc),
-          limites_x = xlim_use, limites_y = ylim_use, axes = axis_info
+          limites_x = xlim_use, limites_y = ylim_use, axes = axis_info,
+          afficher_points_termes = afficher_points_termes
         )
         TRUE
       },
@@ -958,12 +967,14 @@ tracer_afc_classes_termes <- function(
   indices_visibles <- ordre_mots[garder_mots[ordre_mots]]
   if (!length(indices_visibles)) return(invisible(NULL))
 
-  # Les points restent aux coordonnées factorielles originales ;
-  # seules les étiquettes sont déplacées pour éviter les collisions.
-  points(
-    x_m[indices_visibles], y_m[indices_visibles],
-    pch = 16, cex = 0.5, col = col_m[indices_visibles]
-  )
+  # Les points lexicaux restent facultatifs ; les étiquettes, leurs
+  # couleurs et leurs coordonnées factorielles sont toujours conservées.
+  if (isTRUE(afficher_points_termes)) {
+    points(
+      x_m[indices_visibles], y_m[indices_visibles],
+      pch = 16, cex = 0.5, col = col_m[indices_visibles]
+    )
+  }
   text(
     x_lab[indices_visibles], y_lab[indices_visibles],
     labels = mots[indices_visibles],
