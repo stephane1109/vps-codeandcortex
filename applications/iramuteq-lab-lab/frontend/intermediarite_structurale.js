@@ -604,11 +604,55 @@ async function afficherReseau() {
     const rangs = new Map(mesures.map((mot, indice) => [mot.nom, indice]));
     const tousLiens = relations.filter((lien) =>
       noms.has(lien.aNom) && noms.has(lien.bNom));
+    // Garder les liens importants sans transformer les disques en amas.
+    // Chaque paire de communautés possède au plus trois liens de référence ;
+    // on ajoute deux liens pour chacun des mots les plus intermédiaires.
     const trierForce = (a, b) => b.poids - a.poids;
-    const externes = tousLiens.filter((lien) => lien.externe)
-      .sort(trierForce).slice(0, 100);
-    const internes = tousLiens.filter((lien) => !lien.externe)
-      .sort(trierForce).slice(0, 60);
+    const groupeParNom = new Map(mots.map((mot) => [mot.nom, mot.groupe]));
+    const tousExternes = tousLiens.filter((lien) => lien.externe).sort(trierForce);
+    const tousInternes = tousLiens.filter((lien) => !lien.externe).sort(trierForce);
+    const externes = [];
+    const internes = [];
+    const vusExternes = new Set();
+    const vusInternes = new Set();
+    const compteParPaire = new Map();
+    const compteParGroupe = new Map();
+    for (const lien of tousExternes) {
+      const paire = [
+        groupeParNom.get(lien.aNom), groupeParNom.get(lien.bNom)
+      ].sort((a, b) => a - b).join(":");
+      const compte = compteParPaire.get(paire) || 0;
+      if (compte >= 3 || externes.length >= 70) continue;
+      externes.push(lien);
+      vusExternes.add(lien);
+      compteParPaire.set(paire, compte + 1);
+    }
+    for (const lien of tousInternes) {
+      const groupe = groupeParNom.get(lien.aNom);
+      const compte = compteParGroupe.get(groupe) || 0;
+      if (compte >= 5 || internes.length >= 55) continue;
+      internes.push(lien);
+      vusInternes.add(lien);
+      compteParGroupe.set(groupe, compte + 1);
+    }
+    const principaux = mots.filter((mot) => mot.inter > 0)
+      .sort((a, b) => b.inter - a.inter).slice(0, 12);
+    for (const mot of principaux) {
+      for (const [pool, retenus, vus, plafond] of [
+        [tousExternes, externes, vusExternes, 70],
+        [tousInternes, internes, vusInternes, 55]
+      ]) {
+        let ajoute = 0;
+        for (const lien of pool) {
+          if (retenus.length >= plafond || ajoute >= 2) break;
+          if (vus.has(lien)) continue;
+          if (lien.aNom !== mot.nom && lien.bNom !== mot.nom) continue;
+          retenus.push(lien);
+          vus.add(lien);
+          ajoute++;
+        }
+      }
+    }
     const liensAffiches = [...internes, ...externes];
     const poidsMaximal = Math.max(1, ...liensAffiches.map((lien) => lien.poids));
 
