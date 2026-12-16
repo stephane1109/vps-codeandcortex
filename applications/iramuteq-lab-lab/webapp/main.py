@@ -348,6 +348,29 @@ def purge_completed_analyses(request: Request) -> JSONResponse:
     )
 
 
+def original_preparation_config_for_chd(record: dict[str, Any]) -> dict[str, Any] | None:
+    """Restituer uniquement les options lexicales d'une CHD enregistrée.
+
+    Le fichier de configuration reste dans le dossier du job après nettoyage
+    de l'entrée brute. La vérification du propriétaire est effectuée en amont.
+    """
+    if record.get("analysisKind") != "chd":
+        return None
+    try:
+        job_root = runtime.job_root_for_id(str(record["jobId"]))
+        config_file = job_root / "request-config.json"
+        config = json.loads(config_file.read_text(encoding="utf-8"))
+        if not isinstance(config, dict):
+            return None
+        return {
+            key: config[key]
+            for key in runtime.PREPARATION_CONFIG_KEYS
+            if key in config
+        }
+    except (OSError, ValueError, TypeError, KeyError):
+        return None
+
+
 @app.get("/api/analyses/{analysis_id}/artifacts")
 def read_analysis_artifacts(analysis_id: str, request: Request) -> JSONResponse:
     owner_hash, owner_token = analysis_history.owner_for_request(request)
@@ -363,6 +386,7 @@ def read_analysis_artifacts(analysis_id: str, request: Request) -> JSONResponse:
             "analysis": record,
             "snapshot": snapshot,
             "artifacts": snapshot.get("files") or [],
+            "sourcePreparationConfig": original_preparation_config_for_chd(record),
         },
         owner_token,
     )
