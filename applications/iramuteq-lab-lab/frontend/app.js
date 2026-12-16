@@ -17333,7 +17333,11 @@ async function rendreReseauBurtInteractif() {
         },
         {
           selector: "node:selected",
-          style: { "border-color": "#17212f", "border-width": 6 }
+          style: {
+            "overlay-color": "#17212f",
+            "overlay-opacity": 0.12,
+            "overlay-padding": 6
+          }
         }
       ],
       layout: { name: "preset", fit: true, padding: 75 }
