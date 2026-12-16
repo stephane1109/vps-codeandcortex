@@ -3435,6 +3435,48 @@ body.comparison-ab-fullscreen-open {
   flex: 1 1 14rem;
 }
 
+/* Onglet autonome d'intermédiarité et de trous structuraux. */
+#structuralScatter .structural-scatter-svg {
+  display: block;
+  width: 100%;
+  max-width: 1050px;
+  height: auto;
+  margin: 0 auto;
+  overflow: visible;
+}
+
+#structuralScatter .structural-scatter-svg circle {
+  cursor: pointer;
+  transition: r 130ms ease, fill-opacity 130ms ease;
+}
+
+#structuralScatter .structural-scatter-svg circle:hover {
+  fill-opacity: 1;
+  stroke-width: 3;
+}
+
+#structuralTable .result-table-wrap {
+  max-width: 100%;
+  overflow-x: auto;
+}
+
+#structuralTable .result-table th {
+  white-space: normal;
+  min-width: 7rem;
+}
+
+#structuralTable .result-table td:last-child {
+  min-width: 13rem;
+}
+
+#structuralSourceStatus,
+#structuralSummary,
+#structuralNetworkStatus,
+#structuralSelection {
+  line-height: 1.6;
+  margin-top: 0.65rem;
+}
+
 /* Visualisation des mots-ponts de Burt, indépendante du graphe principal. */
 .simi-burt-network-stage {
   position: relative;
