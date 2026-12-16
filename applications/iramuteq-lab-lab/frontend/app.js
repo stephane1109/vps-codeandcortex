@@ -3539,6 +3539,7 @@ function activateTopTab(target) {
   });
   if (target === "annotation_expressions") renderAnnotationPreview();
   if (target === "similitudes") activerReseauBurtSiVisible();
+  else arreterAnimationMotsPontsBurt();
 }
 
 function activateChdSubTab(target) {
@@ -3565,13 +3566,18 @@ function activateSimiSubTab(target) {
     panneau.hidden = !actif;
   });
   if (target === "burt") activerReseauBurtSiVisible();
+  else arreterAnimationMotsPontsBurt();
 }
 
 function activerReseauBurtSiVisible() {
   const panel = document.querySelector('[data-panel="similitudes"]');
   const sousPanel = document.querySelector('[data-simi-subpanel="burt"]');
-  if (panel?.hidden || sousPanel?.hidden) return;
+  if (panel?.hidden || sousPanel?.hidden) {
+    arreterAnimationMotsPontsBurt();
+    return;
+  }
   if (instanceBurtCytoscape && !instanceBurtCytoscape.destroyed?.()) {
+    synchroniserAnimationMotsPontsBurt();
     const reseau = instanceBurtCytoscape;
     window.requestAnimationFrame(() => {
       if (reseau.destroyed?.()) return;
@@ -16869,8 +16875,72 @@ async function renderChronologyExports(index) {
 let instanceBurtCytoscape = null;
 let donneesBurtReseau = null;
 let versionBurtReseau = 0;
+let minuterieAnimationMotsPontsBurt = null;
+let animationMotsPontsBurtActive = !window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches;
+
+// Un contour pulsé, sans disparition des mots ni clignotement des étiquettes.
+// Le PNG demeure statique et les mesures lexicales ne sont jamais modifiées.
+function arreterAnimationMotsPontsBurt() {
+  if (minuterieAnimationMotsPontsBurt !== null) {
+    window.clearInterval(minuterieAnimationMotsPontsBurt);
+    minuterieAnimationMotsPontsBurt = null;
+  }
+  const cy = instanceBurtCytoscape;
+  if (cy && !cy.destroyed?.()) {
+    cy.nodes(".simi-burt-pulsation").removeClass("simi-burt-pulsation");
+  }
+}
+
+function synchroniserAnimationMotsPontsBurt() {
+  const cy = instanceBurtCytoscape;
+  const bouton = document.getElementById("simiBurtBlinkToggle");
+  const description = document.getElementById("simiBurtBlinkDescription");
+  const panneau = document.querySelector('[data-panel="similitudes"]');
+  const sousPanneau = document.querySelector('[data-simi-subpanel="burt"]');
+  const peutAfficher = Boolean(cy && !cy.destroyed?.() &&
+    !panneau?.hidden && !sousPanneau?.hidden);
+  const stricts = peutAfficher
+    ? cy.nodes('node[type = "mot"][pont = 1]') : null;
+  const liaisons = peutAfficher
+    ? cy.nodes('node[type = "mot"][liaison = 1]') : null;
+  // Quand il n'y a pas de pont strict, seule la liaison orange est animée ;
+  // cela ne constitue pas un point d'articulation.
+  const animes = stricts?.length ? stricts : liaisons;
+  const nature = stricts?.length ? "mots-ponts stricts" : "mots de liaison";
+  const reduireMouvement = Boolean(
+    window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches
+  );
+  if (bouton) {
+    bouton.disabled = !animes?.length;
+    bouton.textContent = animationMotsPontsBurtActive
+      ? "Arrêter le clignotement" : "Faire clignoter les mots";
+    bouton.setAttribute("aria-pressed", String(animationMotsPontsBurtActive));
+  }
+  if (description) {
+    description.textContent = !animes?.length
+      ? "Aucun mot-pont strict ni mot de liaison à signaler dans ce réseau."
+      : reduireMouvement && !animationMotsPontsBurtActive
+        ? "Animation désactivée pour respecter la préférence de réduction des mouvements."
+        : animes.length + " " + nature + " " +
+          (animationMotsPontsBurtActive ? "signalés par un contour pulsé." :
+            "avec un contour fixe (animation arrêtée).");
+  }
+  arreterAnimationMotsPontsBurt();
+  if (!peutAfficher || !animationMotsPontsBurtActive || !animes?.length) return;
+  let phaseVisible = false;
+  minuterieAnimationMotsPontsBurt = window.setInterval(() => {
+    if (cy.destroyed?.() || panneau?.hidden || sousPanneau?.hidden) {
+      arreterAnimationMotsPontsBurt();
+      return;
+    }
+    phaseVisible = !phaseVisible;
+    if (phaseVisible) animes.addClass("simi-burt-pulsation");
+    else animes.removeClass("simi-burt-pulsation");
+  }, 900);
+}
 
 function detruireReseauBurtInteractif() {
+  arreterAnimationMotsPontsBurt();
   versionBurtReseau += 1;
   if (instanceBurtCytoscape && typeof instanceBurtCytoscape.destroy === "function") {
     if (!instanceBurtCytoscape.destroyed?.()) instanceBurtCytoscape.destroy();
@@ -17200,6 +17270,32 @@ async function rendreReseauBurtInteractif() {
           }
         },
         {
+          selector: 'node[type = "mot"].simi-burt-pulsation[pont = 1]',
+          style: {
+            "border-color": "#D72B22",
+            "border-width": 11,
+            "shadow-color": "#D72B22",
+            "shadow-blur": 25,
+            "shadow-opacity": 0.65,
+            "shadow-offset-x": 0,
+            "shadow-offset-y": 0,
+            "z-index": 35
+          }
+        },
+        {
+          selector: 'node[type = "mot"].simi-burt-pulsation[liaison = 1]',
+          style: {
+            "border-color": "#ED952C",
+            "border-width": 10,
+            "shadow-color": "#ED952C",
+            "shadow-blur": 24,
+            "shadow-opacity": 0.55,
+            "shadow-offset-x": 0,
+            "shadow-offset-y": 0,
+            "z-index": 30
+          }
+        },
+        {
           selector: 'node[type = "groupe"]',
           style: {
             "shape": "round-rectangle",
@@ -17272,6 +17368,14 @@ async function rendreReseauBurtInteractif() {
     // Une simulation de forces globale les fusionnerait visuellement.
     cy.resize();
     cy.fit(undefined, 75);
+    const boutonAnimation = document.getElementById("simiBurtBlinkToggle");
+    if (boutonAnimation) {
+      boutonAnimation.onclick = () => {
+        animationMotsPontsBurtActive = !animationMotsPontsBurtActive;
+        synchroniserAnimationMotsPontsBurt();
+      };
+    }
+    synchroniserAnimationMotsPontsBurt();
   } catch (erreur) {
     statut.textContent = "Vue interactive indisponible : " +
       (erreur?.message || String(erreur)) +
