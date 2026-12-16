@@ -17114,6 +17114,7 @@ async function rendreReseauBurtInteractif() {
 // Rendre le sous-onglet expérimental de Burt, sans recalcul côté navigateur.
 // Le CSV et le graphique ont été produits par le même réseau R avant l'arbre.
 async function rendreExportsIndicateursBurt(index) {
+  detruireReseauBurtInteractif();
   const fichierIndicateurs = findFile(index, [
     (chemin) => chemin.endsWith("burt_indicateurs.csv")
   ]);
@@ -17122,6 +17123,9 @@ async function rendreExportsIndicateursBurt(index) {
   ]);
   const fichierGraphique = findFile(index, [
     (chemin) => chemin.endsWith("burt_contraintes.png")
+  ]);
+  const fichierReseau = findFile(index, [
+    (chemin) => chemin.endsWith("burt_reseau.png")
   ]);
   const resume = document.getElementById("simiBurtSummary");
   const exports = document.getElementById("simiBurtExports");
@@ -17137,6 +17141,10 @@ async function rendreExportsIndicateursBurt(index) {
     setContainerEmptyState(
       resultContainers.simiBurtPlot,
       "Le graphique de contrainte de Burt n'est pas encore disponible."
+    );
+    setContainerEmptyState(
+      resultContainers.simiBurtNetworkPlot,
+      "Le réseau des mots-ponts sera disponible après une nouvelle analyse."
     );
     return;
   }
@@ -17154,20 +17162,72 @@ async function rendreExportsIndicateursBurt(index) {
       contrainte_burt: "contrainte de Burt",
       taille_effective: "taille effective",
       efficacite: "efficacité",
+      communaute: "communauté",
+      communautes_voisines: "communautés voisines",
+      nombre_communautes_voisines: "nombre de communautés voisines",
+      liens_intercommunautaires: "liens intercommunautaires",
+      force_intercommunautaire: "force intercommunautaire",
+      intermediarite: "intermédiarité",
+      mot_pont: "mot-pont potentiel",
       interpretation: "interprétation"
     }[nom] || nom))
   });
 
   if (resume) {
     const indiceDegre = headerIndex(statistiques.headers, ["degre"]);
+    const indicePont = headerIndex(statistiques.headers, ["mot_pont"]);
+    const indiceCommunaute = headerIndex(statistiques.headers, ["communaute"]);
     const admissibles = indiceDegre < 0
       ? 0
       : statistiques.rows.filter((ligne) =>
           parseTableNumber(ligne[indiceDegre]) >= 2).length;
+    const ponts = indicePont < 0 ? 0
+      : statistiques.rows.filter((ligne) =>
+          /^true$/i.test(String(ligne[indicePont] || "").trim())).length;
+    const communautes = indiceCommunaute < 0 ? 0
+      : new Set(statistiques.rows.map((ligne) =>
+          String(ligne[indiceCommunaute] || "").trim()).filter(Boolean)).size;
     resume.textContent =
-      statistiques.rows.length + " mots analysés, dont " + admissibles +
-      " avec au moins deux voisins. Les faibles contraintes ne constituent " +
-      "pas à elles seules une preuve de médiation discursive.";
+      statistiques.rows.length + " mots analysés, " + admissibles +
+      " avec au moins deux voisins, " + communautes +
+      " communautés de Louvain et " + ponts +
+      " mots-ponts potentiels selon leurs voisins directs. " +
+      "Une faible contrainte seule ne suffit pas à identifier un pont.";
+  }
+
+  if (fichierReseau) {
+    renderImage(
+      resultContainers.simiBurtNetworkPlot, fichierReseau,
+      "Réseau des mots-ponts entre communautés lexicales"
+    );
+    makeResultImagePreviewable(
+      resultContainers.simiBurtNetworkPlot,
+      "Mots-ponts entre communautés lexicales",
+      "Vue statique du réseau complet filtré pour la lisibilité"
+    );
+  } else {
+    setContainerEmptyState(
+      resultContainers.simiBurtNetworkPlot,
+      "Aucun réseau de mots-ponts exporté. Relancez une analyse de similitudes."
+    );
+  }
+
+  if (fichierLiens) {
+    try {
+      donneesBurtReseau = {
+        statistiques,
+        liens: parseCsv(await fichierLiens.text())
+      };
+      const statutReseau = document.getElementById("simiBurtNetworkStatus");
+      if (statutReseau) statutReseau.textContent =
+        "Vue interactive : ouvrez l'onglet Burt pour afficher les communautés.";
+      if (!document.querySelector('[data-simi-subpanel="burt"]')?.hidden) {
+        void rendreReseauBurtInteractif();
+      }
+    } catch (erreur) {
+      log("[error] Lecture des liens Burt impossible : " +
+        (erreur?.message || String(erreur)));
+    }
   }
 
   if (fichierGraphique) {
@@ -17190,7 +17250,8 @@ async function rendreExportsIndicateursBurt(index) {
     for (const [fichier, nom, etiquette] of [
       [fichierIndicateurs, "burt_indicateurs.csv", "Télécharger les indicateurs CSV"],
       [fichierLiens, "burt_liens.csv", "Télécharger les liens CSV"],
-      [fichierGraphique, "burt_contraintes.png", "Télécharger le graphique PNG"]
+      [fichierReseau, "burt_reseau.png", "Télécharger le réseau PNG"],
+      [fichierGraphique, "burt_contraintes.png", "Télécharger les contraintes PNG"]
     ]) {
       if (!fichier) continue;
       const lien = document.createElement("a");
@@ -17666,6 +17727,7 @@ async function handleExportsFolderSelection(fileList, navigationTarget = "result
 }
 
 function resetResultPanes() {
+  detruireReseauBurtInteractif();
   appState.outputDir = null;
   appState.exportsFolderName = null;
   appState.exportEntries = [];
