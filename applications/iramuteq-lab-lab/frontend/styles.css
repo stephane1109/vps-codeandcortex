@@ -3409,6 +3409,30 @@ body.comparison-ab-fullscreen-open {
   margin: 0.55rem 0;
 }
 
+.simi-burt-network-legend {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
+  margin: 0.5rem 0;
+  color: var(--ink-soft);
+  font-size: 0.82rem;
+}
+
+.simi-burt-legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.simi-burt-legend-color {
+  width: 0.85rem;
+  height: 0.85rem;
+  border-radius: 50%;
+  border: 1px solid rgba(0, 0, 0, 0.15);
+  flex-shrink: 0;
+}
+
 #simiBurtNetworkPlot .result-image {
   display: block;
   width: min(100%, 1100px);
