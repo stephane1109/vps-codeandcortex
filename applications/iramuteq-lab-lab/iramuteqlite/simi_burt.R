@@ -7,6 +7,11 @@ calculer_indicateurs_burt <- function(graphe_complet) {
     stop("Burt : le graphe complet des cooccurrences est indispensable.")
   }
   noms <- as.character(igraph::V(graphe_complet)$name)
+  # Limiter le coût d'un produit matriciel dense sur les graphes volumineux.
+  # Ce plafond ne modifie jamais l'analyse de similitudes principale.
+  if (length(noms) > 1000L) {
+    stop("Burt expérimental : plus de 1 000 mots ; réduisez la sélection.")
+  }
   colonnes <- data.frame(
     mot = character(), frequence = numeric(), degre = integer(),
     force = numeric(), contrainte_burt = numeric(),
@@ -44,9 +49,13 @@ calculer_indicateurs_burt <- function(graphe_complet) {
   # e(i) = somme_j{a_ij[1 - somme_q p_iq m_jq]}.
   # p_iq = w_iq / somme_k(w_ik), m_jq = w_jq / max_k(w_jk).
   # Les sommes portent sur les voisins du sommet i ; a_ij est binaire.
-  poids <- as.matrix(igraph::as_adjacency_matrix(
-    graphe, attr = "weight", sparse = FALSE
-  ))
+  poids <- if (igraph::ecount(graphe) > 0L) {
+    as.matrix(igraph::as_adjacency_matrix(
+      graphe, attr = "weight", sparse = FALSE
+    ))
+  } else {
+    matrix(0, nrow = length(noms), ncol = length(noms))
+  }
   poids[!is.finite(poids) | poids < 0] <- 0
   diag(poids) <- 0
   lignes_sommes <- rowSums(poids)
