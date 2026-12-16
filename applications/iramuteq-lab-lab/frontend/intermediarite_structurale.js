@@ -451,7 +451,9 @@ async function afficherReseau() {
           parent: "structure-communaute-" + mot.groupe,
           type: "mot", nom: mot.nom, label: mot.nom,
           couleur: couleurGroupe(mot.groupe),
-          pont: mot.pont ? 1 : 0,
+          important: mot.inter > 0 &&
+            mot.inter >= mesures[Math.min(9, mesures.length - 1)].inter ? 1 : 0,
+          taille: 22 + 15 * (mot.inter / Math.max(0.000001, mesures[0].inter)),
           inter: mot.inter
         },
         position: positions.get(mot.nom)
@@ -474,14 +476,14 @@ async function afficherReseau() {
         { selector: 'node[type = "mot"]',
           style: {
             "label": "data(label)", "background-color": "data(couleur)",
-            "width": 25, "height": 25, "font-size": 14,
+            "width": "data(taille)", "height": "data(taille)", "font-size": 14,
             "font-weight": 650, "text-valign": "top",
             "text-margin-y": -12, "color": "#27303A",
             "text-background-color": "#FFFFFF",
             "text-background-opacity": 0.8, "text-background-padding": 2
           }
         },
-        { selector: 'node[type = "mot"][pont = 1]',
+        { selector: 'node[type = "mot"][important = 1]',
           style: { "border-width": 4, "border-color": "#B42318" }
         },
         { selector: 'node[type = "mot"].structural-choisi',
@@ -521,9 +523,10 @@ async function afficherReseau() {
       if (mot) selectionnerMot(mot);
     });
     texte("structuralNetworkStatus",
-      visibles.length + " mots affichés sur " + mesures.length +
+      visibles.length + " mots représentés sur " + mesures.length +
       " ; " + liensDisponibles.length + " relations possibles dans cet extrait. " +
-      "Cliquer sur un mot met en évidence ses liens affichés.");
+      "La taille des mots dépend de leur intermédiarité intercommunautaire. " +
+      "Cliquer sur un mot pour consulter son score.");
     if (motSelectionne) {
       const courant = mesures.find((mot) => mot.nom === motSelectionne);
       if (courant) selectionnerMot(courant);
@@ -531,7 +534,7 @@ async function afficherReseau() {
   } catch (erreur) {
     texte("structuralNetworkStatus",
       "Réseau interactif indisponible : " + (erreur?.message || String(erreur)) +
-      ". Les tableaux et le nuage de points restent accessibles.");
+      ". Le classement et le tableau restent accessibles.");
   }
 }
 
@@ -568,16 +571,15 @@ export async function chargerIntermediariteStructurale(statistiques, liens, sour
   const version = ++versionSource;
   derniereSource = String(source || "Analyse lexicale");
   texte("structuralSourceStatus", "Réseau chargé depuis : " + derniereSource +
-    ". Calcul du module indépendant en cours.");
+    ". Calcul de l'intermédiarité en cours.");
   try {
     const donnees = construireDonnees(statistiques, liens);
     if (donnees.mots.length < 3 || !donnees.liens.length) {
-      throw new Error("Le réseau est insuffisant pour mesurer les chemins entre communautés.");
+      throw new Error("Le réseau est insuffisant pour mesurer l'intermédiarité.");
     }
     const calculValide = await calculerIntermediarite(donnees, version);
     if (!calculValide || version !== versionSource) return;
-    attribuerProfils(donnees.mots);
-    // Conserver les indices d'origine des arêtes AVANT le tri des sommets.
+    // Conserver les indices d'origine du réseau avant de trier les mots.
     relations = donnees.liens.map((lien) => ({
       aNom: donnees.mots[lien.a].nom,
       bNom: donnees.mots[lien.b].nom,
@@ -585,29 +587,29 @@ export async function chargerIntermediariteStructurale(statistiques, liens, sour
       externe: donnees.mots[lien.a].groupe !== donnees.mots[lien.b].groupe
     }));
     mesures = donnees.mots.sort((a, b) =>
-      b.inter - a.inter || a.contrainte - b.contrainte ||
+      b.inter - a.inter || b.globale - a.globale ||
       a.nom.localeCompare(b.nom, "fr"));
     const groupes = new Set(mesures.map((mot) => mot.groupe));
+    const positifs = mesures.filter((mot) => mot.inter > 0).length;
     texte("structuralSummary",
       mesures.length + " mots, " + donnees.liens.length +
-      " relations pondérées, " + groupes.size + " communautés de Louvain. " +
-      "Intermédiarité intercommunautaire calculée sur le réseau complet. " +
+      " relations pondérées, " + groupes.size + " communautés lexicales. " +
+      positifs + " mots possèdent une intermédiarité intercommunautaire non nulle." +
       (groupes.size <= 1
-        ? "Une seule communauté détectée : l'intermédiarité intercommunautaire est nulle par définition. "
+        ? " Une seule communauté détectée : tous les scores intercommunautaires sont nuls."
         : "") +
-      mesures.filter((m) => m.pont).length + " points d'articulation " +
-      "intercommunautaires ; profils répartis selon les quartiles observés.");
+      " Les chemins sont calculés sur le réseau complet avant simplification de la vue.");
     texte("structuralSourceStatus", "Source : " + derniereSource +
-      ". Les mesures sont indépendantes de la représentation graphique.");
+      ". Aucun nouveau calcul de CHD.");
     const bouton = el("structuralExportCsv");
     if (bouton) bouton.disabled = false;
     afficherTableau();
-    afficherNuage();
+    afficherClassement();
     void afficherReseau();
   } catch (erreur) {
     if (version !== versionSource) return;
     texte("structuralSummary",
-      "Analyse structurale indisponible : " + (erreur?.message || String(erreur)));
+      "Calcul d'intermédiarité indisponible : " + (erreur?.message || String(erreur)));
   }
 }
 
