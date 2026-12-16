@@ -182,7 +182,23 @@ enrichir_indicateurs_burt_communautes <- function(graphe_complet, indicateurs) {
   resultat$liens_intercommunautaires <- nombres_liens_externes
   resultat$force_intercommunautaire <- forces_externes
   resultat$intermediarite <- intermediarite[indice_mots]
-  resultat$mot_pont <- mots_ponts
+  # Une connexion externe ne suffit pas à définir un mot-pont.
+  # Sélectionner les 12 termes de plus forte intermédiarité normalisée.
+  # La contrainte de Burt faible départage les scores identiques.
+  score_pont <- intermediarite[indice_mots]
+  candidats_ponts <- which(mots_ponts & is.finite(score_pont) &
+                            score_pont > 0 & resultat$degre >= 2L)
+  ponts_significatifs <- rep(FALSE, nrow(resultat))
+  if (length(candidats_ponts)) {
+    classement <- candidats_ponts[order(
+      -score_pont[candidats_ponts],
+      resultat$contrainte_burt[candidats_ponts],
+      -forces_externes[candidats_ponts],
+      resultat$mot[candidats_ponts], na.last = TRUE
+    )]
+    ponts_significatifs[head(classement, 12L)] <- TRUE
+  }
+  resultat$mot_pont <- ponts_significatifs
   resultat$interpretation <- ifelse(
     resultat$mot_pont, "Mot-pont potentiel : vérifier les contextes",
     ifelse(resultat$degre < 2L,
@@ -192,8 +208,8 @@ enrichir_indicateurs_burt_communautes <- function(graphe_complet, indicateurs) {
 
   # Les mots-ponts passent en tête ; une faible contrainte affine la lecture.
   ordre <- order(
-    !resultat$mot_pont, -resultat$nombre_communautes_voisines,
-    resultat$contrainte_burt, -resultat$intermediarite,
+    !resultat$mot_pont, -resultat$intermediarite,
+    resultat$contrainte_burt, -resultat$nombre_communautes_voisines,
     resultat$mot, na.last = TRUE
   )
   resultat[ordre, , drop = FALSE]
@@ -203,8 +219,8 @@ enrichir_indicateurs_burt_communautes <- function(graphe_complet, indicateurs) {
 # Les sommets retenus comprennent les ponts prioritaires et leurs voisins
 # intercommunautaires ; le reste de la place revient aux termes fréquents.
 preparer_vue_reseau_burt <- function(graphe_complet, indicateurs,
-                                     maximum_sommets = 160L,
-                                     maximum_liens = 2500L) {
+                                     maximum_sommets = 55L,
+                                     maximum_liens = 110L) {
   poids <- suppressWarnings(as.numeric(igraph::E(graphe_complet)$weight))
   graphe <- igraph::subgraph.edges(
     graphe_complet, eids = which(is.finite(poids) & poids > 0),
@@ -215,7 +231,7 @@ preparer_vue_reseau_burt <- function(graphe_complet, indicateurs,
 
   maximum_sommets <- as.integer(max(20L, maximum_sommets))
   ponts <- as.character(head(
-    indicateurs$mot[indicateurs$mot_pont %in% TRUE], 35L
+    indicateurs$mot[indicateurs$mot_pont %in% TRUE], 12L
   ))
   retenus <- unique(ponts)
   appartenance <- stats::setNames(
