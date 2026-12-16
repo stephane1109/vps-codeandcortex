@@ -386,153 +386,442 @@ function afficherClassement() {
   cible.appendChild(svg);
 }
 
+// Une échelle en racine carrée amplifie les différences entre les mots
+// sans réduire à zéro les diamètres des intermédiaires secondaires.
+function diametreIntermediaire(mot, maximum) {
+  if (!Number.isFinite(mot.inter) || mot.inter <= 0 || maximum <= 0) return 16;
+  return 16 + 74 * Math.sqrt(Math.min(1, mot.inter / maximum));
+}
+
+// Retenir les mots principaux, puis représenter aussi les communautés
+// moins centrales. Le calcul du score reste effectué sur le graphe complet.
+function selectionnerMotsReseau() {
+  const uniquementPositifs = Boolean(el("structuralOnlyPositive")?.checked);
+  const maximumMots = 64;
+  const retenus = [];
+  const vus = new Set();
+  const ajouter = (mot) => {
+    if (!mot || vus.has(mot.nom) || retenus.length >= maximumMots) return;
+    if (uniquementPositifs && mot.inter <= 0) return;
+    retenus.push(mot);
+    vus.add(mot.nom);
+  };
+  const selection = mesures.find((mot) => mot.nom === motSelectionne);
+  ajouter(selection);
+
+  // Les premiers intermédiaires doivent toujours rester présents.
+  mesures.filter((mot) => mot.inter > 0).slice(0, 40).forEach(ajouter);
+
+  // Réserver des places dans chaque communauté pour montrer sa structure.
+  const communautes = [...new Set(mesures.map((mot) => mot.groupe))]
+    .sort((a, b) => a - b);
+  for (const communaute of communautes) {
+    mesures.filter((mot) => mot.groupe === communaute).slice(0, 4)
+      .forEach(ajouter);
+  }
+  for (const mot of mesures) {
+    if (retenus.length >= maximumMots) break;
+    ajouter(mot);
+  }
+  return retenus;
+}
+
+// Disposer les mots en anneaux concentriques dans un disque de communauté.
+// Aucun mot ne devient un enfant Cytoscape : les disques demeurent circulaires.
+function disposerCommunautesCirculaires(mots) {
+  const groupes = new Map();
+  for (const mot of mots) {
+    if (!groupes.has(mot.groupe)) groupes.set(mot.groupe, []);
+    groupes.get(mot.groupe).push(mot);
+  }
+  const maximum = Math.max(0, ...mesures.map((mot) => mot.inter));
+  const disques = [];
+
+  for (const [groupe, membres] of [...groupes.entries()]
+    .sort(([a], [b]) => a - b)) {
+    membres.sort((a, b) => b.inter - a.inter || a.nom.localeCompare(b.nom, "fr"));
+    const localisations = new Map();
+    const principal = membres[0];
+    const taillePrincipale = diametreIntermediaire(principal, maximum);
+    localisations.set(principal.nom, { x: 0, y: 0 });
+    let rayonMaximum = taillePrincipale / 2 + 45;
+    let rayonAnneau = Math.max(82, taillePrincipale / 2 + 52);
+    let indice = 1;
+    let anneau = 0;
+
+    while (indice < membres.length) {
+      const prochains = membres.slice(indice);
+      const tailleMaximale = Math.max(...prochains.slice(0, 14)
+        .map((mot) => diametreIntermediaire(mot, maximum)));
+      const capacite = Math.max(4,
+        Math.floor(2 * Math.PI * rayonAnneau / (tailleMaximale + 28)));
+      const nombre = Math.min(capacite, membres.length - indice);
+      for (let position = 0; position < nombre; position++) {
+        const mot = membres[indice + position];
+        const angle = -Math.PI / 2 + 2 * Math.PI *
+          (position + (anneau % 2 ? 0.5 : 0)) / nombre;
+        localisations.set(mot.nom, {
+          x: rayonAnneau * Math.cos(angle),
+          y: rayonAnneau * Math.sin(angle)
+        });
+        rayonMaximum = Math.max(rayonMaximum,
+          rayonAnneau + diametreIntermediaire(mot, maximum) / 2 + 35);
+      }
+      indice += nombre;
+      anneau++;
+      rayonAnneau += Math.max(62, tailleMaximale + 22);
+    }
+
+    disques.push({
+      groupe,
+      membres,
+      localisations,
+      rayon: Math.max(118, rayonMaximum),
+      x: 0,
+      y: 0
+    });
+  }
+
+  // Les disques sont ensuite répartis autour d'un cercle suffisamment
+  // large pour empêcher leur chevauchement, indépendamment de leur taille.
+  const nombreDisques = disques.length;
+  const plusGrand = Math.max(0, ...disques.map((cercle) => cercle.rayon));
+  if (nombreDisques === 2) {
+    const separation = disques[0].rayon + disques[1].rayon + 90;
+    disques[0].x = -separation / 2;
+    disques[1].x = separation / 2;
+  } else if (nombreDisques > 2) {
+    const rayonOrbital = (2 * plusGrand + 88) /
+      (2 * Math.sin(Math.PI / nombreDisques));
+    for (let i = 0; i < nombreDisques; i++) {
+      const angle = -Math.PI / 2 - Math.PI / nombreDisques +
+        i * 2 * Math.PI / nombreDisques;
+      disques[i].x = rayonOrbital * Math.cos(angle);
+      disques[i].y = rayonOrbital * Math.sin(angle);
+    }
+  }
+
+  const positions = new Map();
+  for (const disque of disques) {
+    for (const [mot, position] of disque.localisations) {
+      positions.set(mot, {
+        x: disque.x + position.x,
+        y: disque.y + position.y
+      });
+    }
+  }
+  return { disques, positions, maximum };
+}
+
+function afficherLegendeCommunautes(disques, totalVisibles) {
+  const conteneur = el("structuralNetworkLegend");
+  if (!conteneur) return;
+  conteneur.replaceChildren();
+  for (const disque of disques) {
+    const etiquette = document.createElement("span");
+    etiquette.className = "structural-legend-item";
+    const cercle = document.createElement("span");
+    cercle.className = "structural-legend-dot";
+    cercle.style.backgroundColor = couleurGroupe(disque.groupe);
+    cercle.setAttribute("aria-hidden", "true");
+    const nom = document.createElement("span");
+    nom.textContent = "C" + disque.groupe + " · " +
+      disque.membres.length + " mots";
+    etiquette.append(cercle, nom);
+    conteneur.appendChild(etiquette);
+  }
+  if (mesures.length > totalVisibles) {
+    const complement = document.createElement("span");
+    complement.className = "structural-legend-note";
+    complement.textContent = "Vue simplifiée : " + totalVisibles +
+      " mots sur " + mesures.length;
+    conteneur.appendChild(complement);
+  }
+}
+
+function detruireReseauCirculaire() {
+  generationReseau++;
+  if (reseau && !reseau.destroyed()) reseau.destroy();
+  reseau = null;
+  chargementReseauEnCours = false;
+}
+
+function mettreAJourLiensInternes() {
+  if (!reseau || reseau.destroyed()) return;
+  const afficherInternes = Boolean(el("structuralShowInternal")?.checked);
+  reseau.edges("[externe = 0]")
+    .toggleClass("structural-lien-masque", !afficherInternes);
+}
+
+function reconstruireReseauCirculaire() {
+  detruireReseauCirculaire();
+  const conteneur = el("structuralNetwork");
+  if (conteneur) conteneur.replaceChildren();
+  void afficherReseau();
+}
+
 async function afficherReseau() {
-  const cible = el("structuralNetwork");
-  if (!cible || !mesures.length) return;
+  const conteneur = el("structuralNetwork");
   const panneau = document.querySelector('[data-panel="intermediarite_structurale"]');
-  if (panneau?.hidden) return;
+  if (!conteneur || !mesures.length || !panneau || panneau.hidden) return;
   if (reseau && !reseau.destroyed()) {
     reseau.resize();
-    reseau.fit(undefined, 60);
     return;
   }
-  texte("structuralNetworkStatus", "Préparation du réseau lexical interactif…");
+  if (chargementReseauEnCours) return;
+  chargementReseauEnCours = true;
+  const generation = ++generationReseau;
   const version = versionSource;
+  texte("structuralNetworkStatus", "Construction des disques de communautés…");
+
   try {
-    const module = await import(URL_CYTOSCAPE);
-    if (version !== versionSource || panneau.hidden || !mesures.length) return;
-    const cytoscape = module.default;
-    const mots = mesures.slice(0, 28);
-    // Garder des mots dans chacune des principales communautés.
-    const principauxGroupes = [...new Set(mesures.slice(0, 50).map((m) => m.groupe))].slice(0, 6);
-    for (const groupe of principauxGroupes) {
-      for (const mot of mesures.filter((m) => m.groupe === groupe).slice(0, 4)) {
-        if (!mots.includes(mot)) mots.push(mot);
-      }
+    const mots = selectionnerMotsReseau();
+    if (!mots.length) {
+      conteneur.replaceChildren();
+      el("structuralNetworkLegend")?.replaceChildren();
+      texte("structuralNetworkStatus",
+        "Aucun mot d'intermédiarité positive. Désactivez le filtre pour " +
+        "voir les communautés lexicales.");
+      return;
     }
-    const visibles = mots.slice(0, 44);
-    const ensemble = new Set(visibles.map((mot) => mot.nom));
-    const groupes = [...new Set(visibles.map((mot) => mot.groupe))].sort((a, b) => a - b);
-    const positions = new Map();
-    const rayon = groupes.length < 3 ? 340 : 400 + groupes.length * 22;
-    groupes.forEach((groupe, i) => {
-      const angleCentre = i * 2 * Math.PI / Math.max(1, groupes.length);
-      const centreX = groupes.length === 1 ? 0 : rayon * Math.cos(angleCentre);
-      const centreY = groupes.length === 1 ? 0 : rayon * Math.sin(angleCentre);
-      const membres = visibles.filter((mot) => mot.groupe === groupe);
-      membres.forEach((mot, k) => {
-        const angle = k * 2 * Math.PI / Math.max(1, membres.length);
-        const rayonMot = membres.length === 1 ? 0 : 105;
-        positions.set(mot.nom, {
-          x: centreX + rayonMot * Math.cos(angle),
-          y: centreY + rayonMot * Math.sin(angle)
-        });
-      });
-    });
-    const liensDisponibles = relations.filter((lien) =>
-      ensemble.has(lien.aNom) && ensemble.has(lien.bNom));
-    const externes = liensDisponibles.filter((lien) => lien.externe)
-      .sort((a, b) => b.poids - a.poids).slice(0, 22);
-    const internes = liensDisponibles.filter((lien) => !lien.externe)
-      .sort((a, b) => b.poids - a.poids).slice(0, 64);
-    const reseauElements = [
-      ...groupes.map((groupe) => ({
+
+    const { disques, positions, maximum } = disposerCommunautesCirculaires(mots);
+    afficherLegendeCommunautes(disques, mots.length);
+    const noms = new Set(mots.map((mot) => mot.nom));
+    const rangs = new Map(mesures.map((mot, indice) => [mot.nom, indice]));
+    const tousLiens = relations.filter((lien) =>
+      noms.has(lien.aNom) && noms.has(lien.bNom));
+    const trierForce = (a, b) => b.poids - a.poids;
+    const externes = tousLiens.filter((lien) => lien.externe)
+      .sort(trierForce).slice(0, 100);
+    const internes = tousLiens.filter((lien) => !lien.externe)
+      .sort(trierForce).slice(0, 60);
+    const liensAffiches = [...internes, ...externes];
+    const poidsMaximal = Math.max(1, ...liensAffiches.map((lien) => lien.poids));
+
+    const noeuds = [
+      ...disques.map((disque) => ({
         data: {
-          id: "structure-communaute-" + groupe, label: "Communauté " + groupe,
-          type: "communaute", couleur: couleurGroupe(groupe)
-        }
-      })),
-      ...visibles.map((mot) => ({
-        data: {
-          id: "structure-mot-" + mot.nom,
-          parent: "structure-communaute-" + mot.groupe,
-          type: "mot", nom: mot.nom, label: mot.nom,
-          couleur: couleurGroupe(mot.groupe),
-          important: mot.inter > 0 &&
-            mot.inter >= mesures[Math.min(9, mesures.length - 1)].inter ? 1 : 0,
-          taille: 22 + 15 * (mot.inter / Math.max(0.000001, mesures[0].inter)),
-          inter: mot.inter
+          id: "structure-communaute-" + disque.groupe,
+          type: "communaute",
+          label: "C" + disque.groupe,
+          couleur: couleurGroupe(disque.groupe),
+          taille: 2 * disque.rayon
         },
-        position: positions.get(mot.nom)
+        position: { x: disque.x, y: disque.y },
+        selectable: false,
+        grabbable: false,
+        locked: true
       })),
-      ...[...internes, ...externes].map((lien, i) => ({
-        data: {
-          id: "structure-lien-" + i,
-          source: "structure-mot-" + lien.aNom,
-          target: "structure-mot-" + lien.bNom,
-          externe: lien.externe ? 1 : 0
-        }
-      }))
+      ...mots.map((mot) => {
+        const rang = rangs.get(mot.nom) ?? 999;
+        const etiqueter = mot.inter > 0 && rang < 12;
+        return {
+          data: {
+            id: "structure-mot-" + mot.nom,
+            nom: mot.nom,
+            label: etiqueter ? mot.nom : "",
+            type: "mot",
+            couleur: couleurGroupe(mot.groupe),
+            groupe: mot.groupe,
+            inter: mot.inter,
+            diametre: diametreIntermediaire(mot, maximum),
+            opacite: mot.inter > 0 ? 1 : 0.32,
+            principal: mot.inter > 0 && rang < 10 ? 1 : 0
+          },
+          position: positions.get(mot.nom),
+          selectable: true,
+          grabbable: false,
+          locked: true
+        };
+      })
     ];
-    cible.replaceChildren();
+
+    const aretes = liensAffiches.map((lien, indice) => ({
+      data: {
+        id: "structure-relation-" + indice,
+        source: "structure-mot-" + lien.aNom,
+        target: "structure-mot-" + lien.bNom,
+        externe: lien.externe ? 1 : 0,
+        epaisseur: lien.externe
+          ? 1.6 + 2 * Math.sqrt(lien.poids / poidsMaximal)
+          : 0.7 + 0.9 * Math.sqrt(lien.poids / poidsMaximal)
+      },
+      selectable: false
+    }));
+
+    const module = await import(URL_CYTOSCAPE);
+    if (version !== versionSource || generation !== generationReseau ||
+        panneau.hidden) return;
+    const cytoscape = module.default;
+    conteneur.replaceChildren();
+
+    // Les communautés sont de vrais nœuds elliptiques. Elles n'ont pas
+    // d'enfants Cytoscape, afin d'éviter les cadres rectangulaires composés.
     reseau = cytoscape({
-      container: cible, elements: reseauElements,
-      minZoom: 0.08, maxZoom: 5, wheelSensitivity: 0.14,
-      layout: { name: "preset", fit: true, padding: 70 },
+      container: conteneur,
+      elements: [...noeuds, ...aretes],
+      minZoom: 0.09,
+      maxZoom: 5,
+      wheelSensitivity: 0.14,
+      userPanningEnabled: true,
+      userZoomingEnabled: true,
+      boxSelectionEnabled: false,
+      layout: { name: "preset", fit: true, padding: 60 },
       style: [
-        { selector: 'node[type = "mot"]',
+        {
+          selector: 'node[type = "communaute"]',
           style: {
-            "label": "data(label)", "background-color": "data(couleur)",
-            "width": "data(taille)", "height": "data(taille)", "font-size": 14,
-            "font-weight": 650, "text-valign": "top",
-            "text-margin-y": -12, "color": "#27303A",
-            "text-background-color": "#FFFFFF",
-            "text-background-opacity": 0.8, "text-background-padding": 2
-          }
-        },
-        { selector: 'node[type = "mot"][important = 1]',
-          style: { "border-width": 4, "border-color": "#B42318" }
-        },
-        { selector: 'node[type = "mot"].structural-choisi',
-          style: {
-            "border-width": 7, "border-color": "#D45A19",
-            "width": 33, "height": 33
-          }
-        },
-        { selector: 'node[type = "communaute"]',
-          style: {
-            "shape": "round-rectangle", "label": "data(label)",
+            "shape": "ellipse",
+            "width": "data(taille)",
+            "height": "data(taille)",
             "background-color": "data(couleur)",
-            "background-opacity": 0.08,
-            "border-width": 2, "border-color": "data(couleur)",
-            "border-opacity": 0.4,
-            "padding": "50px", "font-size": 21,
-            "font-weight": 700, "text-valign": "top",
-            "color": "data(couleur)", "text-margin-y": -18
+            "background-opacity": 0.095,
+            "border-width": 2.4,
+            "border-color": "data(couleur)",
+            "border-opacity": 0.52,
+            "label": "data(label)",
+            "font-size": 23,
+            "font-weight": 700,
+            "text-valign": "top",
+            "text-margin-y": -11,
+            "color": "data(couleur)",
+            "text-background-color": "#FFFFFF",
+            "text-background-opacity": 0.95,
+            "text-background-padding": 5,
+            "z-index": 1
           }
         },
-        { selector: "edge",
+        {
+          selector: 'node[type = "mot"]',
+          style: {
+            "shape": "ellipse",
+            "width": "data(diametre)",
+            "height": "data(diametre)",
+            "background-color": "data(couleur)",
+            "background-opacity": "data(opacite)",
+            "border-width": 1.6,
+            "border-color": "#FFFFFF",
+            "label": "data(label)",
+            "font-size": 14,
+            "font-weight": 650,
+            "text-valign": "top",
+            "text-margin-y": -9,
+            "color": "#223247",
+            "text-background-color": "#FFFFFF",
+            "text-background-opacity": 0.94,
+            "text-background-padding": 3,
+            "text-background-shape": "round-rectangle",
+            "z-index": 20
+          }
+        },
+        {
+          selector: 'node[type = "mot"][principal = 1]',
+          style: {
+            "border-width": 3.5,
+            "border-color": "#263F55",
+            "z-index": 28
+          }
+        },
+        {
+          selector: 'node[type = "mot"].structural-survol',
+          style: {
+            "label": "data(nom)",
+            "background-opacity": 1,
+            "border-width": 3.8,
+            "border-color": "#D45A19",
+            "z-index": 40
+          }
+        },
+        {
+          selector: 'node[type = "mot"].structural-choisi',
+          style: {
+            "label": "data(nom)",
+            "background-opacity": 1,
+            "border-width": 5,
+            "border-color": "#D45A19",
+            "z-index": 50
+          }
+        },
+        {
+          selector: "edge",
           style: {
             "curve-style": "straight",
-            "line-color": "#A8B5C0", "opacity": 0.28, "width": 1
+            "width": "data(epaisseur)",
+            "line-color": "#A7B7C7",
+            "opacity": 0.17,
+            "z-index": 5
           }
         },
-        { selector: "edge[externe = 1]",
-          style: { "line-color": "#B27632", "opacity": 0.67, "width": 2.4 }
+        {
+          selector: "edge[externe = 1]",
+          style: {
+            "line-color": "#AC794D",
+            "opacity": 0.57,
+            "z-index": 7
+          }
         },
-        { selector: "edge.structural-voisin",
-          style: { "line-color": "#B42318", "opacity": 0.9, "width": 4 }
+        {
+          selector: "edge.structural-lien-masque",
+          style: { "display": "none" }
+        },
+        {
+          selector: "edge.structural-lien-attenue",
+          style: { "opacity": 0.055 }
+        },
+        {
+          selector: "edge.structural-voisin",
+          style: {
+            "line-color": "#BD593B",
+            "opacity": 0.94,
+            "width": 4,
+            "z-index": 15
+          }
         }
       ]
     });
+
     reseau.on("tap", 'node[type = "mot"]', (evt) => {
-      const mot = mesures.find((m) => m.nom === evt.target.data("nom"));
+      const mot = mesures.find((element) => element.nom === evt.target.data("nom"));
       if (mot) selectionnerMot(mot);
     });
-    texte("structuralNetworkStatus",
-      visibles.length + " mots représentés sur " + mesures.length +
-      " ; " + liensDisponibles.length + " relations possibles dans cet extrait. " +
-      "La taille des mots dépend de leur intermédiarité intercommunautaire. " +
-      "Cliquer sur un mot pour consulter son score.");
+    reseau.on("mouseover", 'node[type = "mot"]', (evt) => {
+      const noeud = evt.target;
+      noeud.addClass("structural-survol");
+      texte("structuralNetworkStatus",
+        noeud.data("nom") + " · C" + noeud.data("groupe") +
+        " · intermédiarité " + format(noeud.data("inter"), 6) +
+        ". Cliquez pour isoler ses relations.");
+    });
+    reseau.on("mouseout", 'node[type = "mot"]', (evt) => {
+      evt.target.removeClass("structural-survol");
+      afficherMessageReseau(mots.length, externes.length, internes.length);
+    });
+
+    mettreAJourLiensInternes();
+    afficherMessageReseau(mots.length, externes.length, internes.length);
     if (motSelectionne) {
-      const courant = mesures.find((mot) => mot.nom === motSelectionne);
-      if (courant) selectionnerMot(courant);
+      const selection = mesures.find((mot) => mot.nom === motSelectionne);
+      if (selection) selectionnerMot(selection);
     }
   } catch (erreur) {
-    texte("structuralNetworkStatus",
-      "Réseau interactif indisponible : " + (erreur?.message || String(erreur)) +
-      ". Le classement et le tableau restent accessibles.");
+    if (generation === generationReseau) {
+      texte("structuralNetworkStatus",
+        "Réseau interactif indisponible : " +
+        (erreur?.message || String(erreur)) +
+        ". Le classement et le tableau restent disponibles.");
+    }
+  } finally {
+    if (generation === generationReseau) chargementReseauEnCours = false;
   }
+}
+
+function afficherMessageReseau(nombreMots, liensExternes, liensInternes) {
+  texte("structuralNetworkStatus",
+    nombreMots + " mots affichés sur " + mesures.length +
+    ". " + liensExternes + " liens intercommunautaires et " +
+    liensInternes + " liens internes retenus pour la lisibilité. " +
+    "Taille des nœuds : intermédiarité intercommunautaire (échelle en racine carrée).");
 }
 
 export function initialiserIntermediariteStructurale(lancerCalcul) {
