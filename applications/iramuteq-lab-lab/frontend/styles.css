@@ -3391,6 +3391,36 @@ body.comparison-ab-fullscreen-open {
 }
 
 /* Action commune de copie, alignée à droite au-dessus des tableaux. */
+/* Synthèse des mots-ponts retenus sur le réseau complet des similitudes. */
+.simi-burt-priority-table .result-table-wrap {
+  max-width: 100%;
+  overflow-x: auto;
+}
+
+.simi-burt-priority-table .result-table th {
+  white-space: normal;
+  min-width: 6rem;
+  vertical-align: middle;
+}
+
+.simi-burt-priority-table .result-table th:first-child,
+.simi-burt-priority-table .result-table td:first-child {
+  font-weight: 700;
+}
+
+.simi-burt-priority-table .result-table td:nth-child(2) {
+  font-weight: 650;
+  white-space: nowrap;
+}
+
+.simi-burt-priority-strict td:nth-child(2) {
+  color: #A12B28;
+}
+
+.simi-burt-priority-liaison td:nth-child(2) {
+  color: #9B5B12;
+}
+
 /* Visualisation des mots-ponts de Burt, indépendante du graphe principal. */
 .simi-burt-network-stage {
   position: relative;
