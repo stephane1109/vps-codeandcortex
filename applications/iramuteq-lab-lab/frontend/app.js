@@ -17165,7 +17165,7 @@ async function rendreReseauBurtInteractif() {
       maxZoom: 6,
       style: [
         {
-          selector: "node",
+          selector: 'node[type = "mot"]',
           style: {
             "background-color": "data(couleur)",
             "border-color": "#536070",
@@ -17181,7 +17181,7 @@ async function rendreReseauBurtInteractif() {
           }
         },
         {
-          selector: "node[pont = 1]",
+          selector: 'node[type = "mot"][pont = 1]',
           style: {
             "border-color": "#B42318",
             "border-width": 5,
@@ -17191,12 +17191,48 @@ async function rendreReseauBurtInteractif() {
           }
         },
         {
+          selector: 'node[type = "mot"][liaison = 1]',
+          style: {
+            "border-color": "#C77620",
+            "border-width": 4,
+            "font-weight": 700,
+            "font-size": 14
+          }
+        },
+        {
+          selector: 'node[type = "groupe"]',
+          style: {
+            "shape": "round-rectangle",
+            "background-color": "data(couleur)",
+            "background-opacity": 0.075,
+            "border-color": "data(couleur)",
+            "border-opacity": 0.55,
+            "border-width": 2,
+            "padding": "52px",
+            "label": "data(label)",
+            "text-valign": "top",
+            "text-halign": "center",
+            "font-size": 22,
+            "font-weight": 700,
+            "color": "data(couleur)",
+            "text-margin-y": -16
+          }
+        },
+        {
           selector: "edge",
           style: {
             "width": "data(largeur)",
-            "line-color": "data(couleur)",
-            "opacity": 0.34,
+            "line-color": "#ADB6C0",
+            "opacity": 0.25,
             "curve-style": "straight"
+          }
+        },
+        {
+          selector: "edge[externe = 1]",
+          style: {
+            "line-color": "#BB7637",
+            "opacity": 0.78,
+            "z-index": 5
           }
         },
         {
@@ -17204,40 +17240,38 @@ async function rendreReseauBurtInteractif() {
           style: { "border-color": "#17212f", "border-width": 6 }
         }
       ],
-      layout: { name: "grid", fit: true, padding: 45 }
+      layout: { name: "preset", fit: true, padding: 75 }
     });
     instanceBurtCytoscape = cy;
     const message = donnees.affichesMots + " mots et " +
       donnees.affichesLiens + " liens affichés, sur " +
       donnees.nombreMots + " mots et " + donnees.nombreLiens +
-      " liens analysés. " + donnees.pontsAffiches +
-      " mots-ponts prioritaires visibles (classés par intermédiarité). Cliquer sur un mot pour ses mesures.";
+      " liens analysés. " + donnees.pontsTotal +
+      " mots-ponts intercommunautaires identifiés sur le réseau complet (" +
+      donnees.pontsAffiches + " visibles), " +
+      donnees.liaisonsAffichees + " mots de liaison visibles. " +
+      (donnees.pontsTotal === 0
+        ? "Aucun point d'articulation intercommunautaire : les liens orange ne sont pas des passages obligatoires. "
+        : "") +
+      "Cliquer sur un mot pour ses mesures.";
     statut.textContent = message;
-    cy.on("tap", "node", (evenement) => {
+    cy.on("tap", 'node[type = "mot"]', (evenement) => {
       const m = evenement.target.data();
       const f = (v) => Number.isFinite(v) ? v.toFixed(3) : "non défini";
       statut.textContent = m.label + " (C" + m.groupe + ") : " +
-        (m.pont ? "mot-pont prioritaire (rang " + m.rangPont + ") ; " : "non retenu parmi les ponts prioritaires ; ") +
+        (m.pont ? "point d'articulation intercommunautaire ; " :
+          m.liaison ? "mot de liaison sans articulation ; " :
+          m.articulation ? "point d'articulation local ; " :
+          "ni point d'articulation ni liaison prioritaire ; ") +
         "communautés voisines " + (m.groupesVoisins || "aucune") +
         " ; contrainte " + f(m.contrainte) +
         " ; intermédiarité " + f(m.intermediarite) +
         " ; liens externes " + m.liensExternes + ".";
     });
-    const disposition = cy.layout({
-      name: "fcose",
-      quality: "default",
-      animate: false,
-      randomize: true,
-      nodeRepulsion: 12500,
-      idealEdgeLength: 155,
-      edgeElasticity: 0.18,
-      gravity: 0.12,
-      numIter: 1500,
-      fit: true,
-      padding: 60
-    });
-    disposition.one("layoutstop", () => cy.fit(undefined, 55));
-    disposition.run();
+    // Les positions prédéfinies conservent les îlots Louvain séparés.
+    // Une simulation de forces globale les fusionnerait visuellement.
+    cy.resize();
+    cy.fit(undefined, 75);
   } catch (erreur) {
     statut.textContent = "Vue interactive indisponible : " +
       (erreur?.message || String(erreur)) +
@@ -17305,7 +17339,9 @@ async function rendreExportsIndicateursBurt(index) {
       liens_intercommunautaires: "liens intercommunautaires",
       force_intercommunautaire: "force intercommunautaire",
       intermediarite: "intermédiarité",
-      mot_pont: "mot-pont potentiel",
+      point_articulation: "point d'articulation",
+      mot_pont: "pont intercommunautaire",
+      liaison_prioritaire: "liaison prioritaire",
       interpretation: "interprétation"
     }[nom] || nom))
   });
@@ -17313,6 +17349,7 @@ async function rendreExportsIndicateursBurt(index) {
   if (resume) {
     const indiceDegre = headerIndex(statistiques.headers, ["degre"]);
     const indicePont = headerIndex(statistiques.headers, ["mot_pont"]);
+    const indiceLiaison = headerIndex(statistiques.headers, ["liaison_prioritaire"]);
     const indiceCommunaute = headerIndex(statistiques.headers, ["communaute"]);
     const admissibles = indiceDegre < 0
       ? 0
@@ -17321,15 +17358,19 @@ async function rendreExportsIndicateursBurt(index) {
     const ponts = indicePont < 0 ? 0
       : statistiques.rows.filter((ligne) =>
           /^true$/i.test(String(ligne[indicePont] || "").trim())).length;
+    const liaisons = indiceLiaison < 0 ? 0
+      : statistiques.rows.filter((ligne) =>
+          /^true$/i.test(String(ligne[indiceLiaison] || "").trim())).length;
     const communautes = indiceCommunaute < 0 ? 0
       : new Set(statistiques.rows.map((ligne) =>
           String(ligne[indiceCommunaute] || "").trim()).filter(Boolean)).size;
     resume.textContent =
       statistiques.rows.length + " mots analysés, " + admissibles +
       " avec au moins deux voisins, " + communautes +
-      " communautés de Louvain et " + ponts +
-      " mots-ponts potentiels selon leurs voisins directs. " +
-      "Une faible contrainte seule ne suffit pas à identifier un pont.";
+      " communautés de Louvain, " + ponts +
+      " points d'articulation intercommunautaires et " + liaisons +
+      " mots de liaison prioritaires. " +
+      "La contrainte de Burt conserve une signification distincte.";
   }
 
   if (fichierReseau) {
