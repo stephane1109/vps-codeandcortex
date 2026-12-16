@@ -397,6 +397,7 @@ const resultContainers = {
   suiviWordclouds: document.getElementById("suiviWordclouds"),
   simiGraph: document.getElementById("simiGraph"),
   simiBurtPlot: document.getElementById("simiBurtPlot"),
+  simiBurtNetworkPlot: document.getElementById("simiBurtNetworkPlot"),
   simiBurtTable: document.getElementById("simiBurtTable"),
   specificitiesSummary: document.getElementById("specificitiesSummary"),
   specificitiesTermTable: document.getElementById("specificitiesTermTable"),
@@ -3562,6 +3563,9 @@ function activateSimiSubTab(target) {
     panneau.classList.toggle("is-active", actif);
     panneau.hidden = !actif;
   });
+  if (target === "burt") {
+    void rendreReseauBurtInteractif();
+  }
 }
 
 function activateSuiviSubTab(target) {
@@ -16846,6 +16850,267 @@ async function renderChronologyExports(index) {
   return true;
 }
 
+// Ne pas partager le moteur Cytoscape avec le graphe de similitudes principal.
+let instanceBurtCytoscape = null;
+let donneesBurtReseau = null;
+let versionBurtReseau = 0;
+
+function detruireReseauBurtInteractif() {
+  versionBurtReseau += 1;
+  if (instanceBurtCytoscape && typeof instanceBurtCytoscape.destroy === "function") {
+    if (!instanceBurtCytoscape.destroyed?.()) instanceBurtCytoscape.destroy();
+  }
+  instanceBurtCytoscape = null;
+  donneesBurtReseau = null;
+  const cadre = document.getElementById("simiBurtNetwork");
+  const statut = document.getElementById("simiBurtNetworkStatus");
+  if (cadre) cadre.replaceChildren();
+  if (statut) statut.textContent = "";
+}
+
+// La vue réseau est un sous-ensemble lisible ; les statistiques R restent
+// calculées sur tous les sommets et tous les liens retenus après le seuil.
+function preparerElementsReseauBurt(statistiques, liens) {
+  const indiceMot = headerIndex(statistiques.headers, ["mot"]);
+  const indiceGroupe = headerIndex(statistiques.headers, ["communaute"]);
+  const indicePont = headerIndex(statistiques.headers, ["mot_pont"]);
+  const indiceFrequence = headerIndex(statistiques.headers, ["frequence"]);
+  const indiceContrainte = headerIndex(statistiques.headers, ["contrainte_burt"]);
+  const indiceVoisins = headerIndex(statistiques.headers, ["communautes_voisines"]);
+  const indiceInter = headerIndex(statistiques.headers, ["intermediarite"]);
+  const indiceLiensEx = headerIndex(statistiques.headers, ["liens_intercommunautaires"]);
+
+  if (indiceMot < 0 || indiceGroupe < 0 || indicePont < 0) {
+    throw new Error("Analyse antérieure sans détection de communautés : relancez les similitudes.");
+  }
+  const tousLesMots = statistiques.rows.map((ligne) => ({
+    mot: String(ligne[indiceMot] ?? "").trim(),
+    groupe: Math.round(parseTableNumber(ligne[indiceGroupe])),
+    pont: /^true$/i.test(String(ligne[indicePont] ?? "").trim()),
+    frequence: indiceFrequence < 0 ? 0 : parseTableNumber(ligne[indiceFrequence]),
+    contrainte: indiceContrainte < 0 ? Number.NaN : parseTableNumber(ligne[indiceContrainte]),
+    groupesVoisins: indiceVoisins < 0 ? "" : String(ligne[indiceVoisins] ?? ""),
+    intermediarite: indiceInter < 0 ? Number.NaN : parseTableNumber(ligne[indiceInter]),
+    liensExternes: indiceLiensEx < 0 ? 0 : parseTableNumber(ligne[indiceLiensEx])
+  })).filter((mot) => mot.mot && Number.isFinite(mot.groupe));
+  const index = new Map(tousLesMots.map((mot) => [mot.mot, mot]));
+
+  const indiceMot1 = headerIndex(liens.headers, ["mot_1"]);
+  const indiceMot2 = headerIndex(liens.headers, ["mot_2"]);
+  const indicePoids = headerIndex(liens.headers, ["poids"]);
+  if (indiceMot1 < 0 || indiceMot2 < 0 || indicePoids < 0) {
+    throw new Error("Le CSV des liens ne contient pas les colonnes attendues.");
+  }
+  const toutesAretes = liens.rows.map((ligne) => ({
+    source: String(ligne[indiceMot1] ?? "").trim(),
+    target: String(ligne[indiceMot2] ?? "").trim(),
+    poids: parseTableNumber(ligne[indicePoids])
+  })).filter((lien) =>
+    lien.source !== lien.target && index.has(lien.source) &&
+    index.has(lien.target) && Number.isFinite(lien.poids) && lien.poids > 0
+  );
+
+  const ponts = tousLesMots.filter((mot) => mot.pont).slice(0, 35);
+  const selection = new Set(ponts.map((mot) => mot.mot));
+  // Inclure le lien le plus fort de chaque communauté voisine des ponts.
+  for (const mot of ponts) {
+    if (selection.size >= 160) break;
+    const parGroupe = new Map();
+    for (const lien of toutesAretes) {
+      const autre = lien.source === mot.mot ? lien.target
+        : lien.target === mot.mot ? lien.source : "";
+      if (!autre) continue;
+      const voisin = index.get(autre);
+      const precedent = parGroupe.get(voisin.groupe);
+      if (!precedent || lien.poids > precedent.poids) {
+        parGroupe.set(voisin.groupe, { mot: autre, poids: lien.poids });
+      }
+    }
+    for (const voisin of parGroupe.values()) {
+      selection.add(voisin.mot);
+      if (selection.size >= 160) break;
+    }
+  }
+
+  for (const mot of [...tousLesMots].sort((a, b) =>
+    (b.frequence || 0) - (a.frequence || 0) || a.mot.localeCompare(b.mot, "fr")
+  )) {
+    if (selection.size >= 160) break;
+    selection.add(mot.mot);
+  }
+
+  const motsVisibles = tousLesMots.filter((mot) => selection.has(mot.mot));
+  const aretesVisibles = toutesAretes
+    .filter((lien) => selection.has(lien.source) && selection.has(lien.target))
+    .sort((a, b) => {
+      const importance = (lien) => {
+        const depart = index.get(lien.source);
+        const arrivee = index.get(lien.target);
+        const pont = depart.pont || arrivee.pont;
+        const externe = depart.groupe !== arrivee.groupe;
+        return lien.poids * (pont && externe ? 4 : pont ? 2 : 1);
+      };
+      return importance(b) - importance(a);
+    }).slice(0, 2500);
+
+  const groupes = [...new Set(motsVisibles.map((mot) => mot.groupe))]
+    .sort((a, b) => a - b);
+  const couleurs = [
+    "#397DB9", "#2B947A", "#9369A5", "#B68437",
+    "#CC6B75", "#6F8E44", "#4A8492", "#A97856"
+  ];
+  const palette = new Map(groupes.map((groupe, indice) => [
+    groupe, couleurs[indice % couleurs.length]
+  ]));
+  const maxPoids = Math.max(1, ...aretesVisibles.map((lien) => lien.poids));
+  const elements = [
+    ...motsVisibles.map((mot) => ({
+      data: {
+        id: mot.mot,
+        label: mot.mot,
+        couleur: palette.get(mot.groupe),
+        groupe: mot.groupe,
+        pont: mot.pont ? 1 : 0,
+        taille: 24 + Math.min(42, 4 * Math.sqrt(Math.max(0, mot.frequence || 0))),
+        contrainte: mot.contrainte,
+        groupesVoisins: mot.groupesVoisins,
+        intermediarite: mot.intermediarite,
+        liensExternes: mot.liensExternes
+      }
+    })),
+    ...aretesVisibles.map((lien, indice) => ({
+      data: {
+        id: "burt-lien-" + indice,
+        source: lien.source,
+        target: lien.target,
+        poids: lien.poids,
+        couleur: index.get(lien.source).groupe === index.get(lien.target).groupe
+          ? "#A4AFBE" : "#BF8142",
+        largeur: 0.6 + 3 * Math.sqrt(lien.poids / maxPoids)
+      }
+    }))
+  ];
+  return {
+    elements,
+    nombreMots: tousLesMots.length,
+    nombreLiens: toutesAretes.length,
+    affichesMots: motsVisibles.length,
+    affichesLiens: aretesVisibles.length,
+    pontsAffiches: motsVisibles.filter((mot) => mot.pont).length
+  };
+}
+
+async function rendreReseauBurtInteractif() {
+  const panneau = document.querySelector('[data-simi-subpanel="burt"]');
+  const cadre = document.getElementById("simiBurtNetwork");
+  const statut = document.getElementById("simiBurtNetworkStatus");
+  if (!cadre || !statut || panneau?.hidden || !donneesBurtReseau) return;
+  if (instanceBurtCytoscape || cadre.dataset.enChargement === "true") return;
+  const version = versionBurtReseau;
+  cadre.dataset.enChargement = "true";
+  statut.textContent = "Chargement de la vue réseau des communautés lexicales…";
+
+  try {
+    const donnees = preparerElementsReseauBurt(
+      donneesBurtReseau.statistiques, donneesBurtReseau.liens
+    );
+    if (!donnees.affichesMots) {
+      statut.textContent = "Aucun mot à projeter dans le réseau.";
+      return;
+    }
+    const { cytoscape } = await loadSimiCytoscapeRuntime();
+    if (version !== versionBurtReseau || panneau.hidden) return;
+    cadre.replaceChildren();
+    const cy = cytoscape({
+      container: cadre,
+      elements: donnees.elements,
+      wheelSensitivity: 0.16,
+      minZoom: 0.08,
+      maxZoom: 6,
+      style: [
+        {
+          selector: "node",
+          style: {
+            "background-color": "data(couleur)",
+            "border-color": "#536070",
+            "border-width": 1.2,
+            "height": "data(taille)", "width": "data(taille)",
+            "label": "data(label)",
+            "color": "#17212f",
+            "font-size": 13,
+            "font-weight": 600,
+            "text-background-color": "#ffffff",
+            "text-background-opacity": 0.82,
+            "text-background-padding": 2
+          }
+        },
+        {
+          selector: "node[pont = 1]",
+          style: {
+            "border-color": "#B42318",
+            "border-width": 5,
+            "font-weight": 700,
+            "font-size": 16
+          }
+        },
+        {
+          selector: "edge",
+          style: {
+            "width": "data(largeur)",
+            "line-color": "data(couleur)",
+            "opacity": 0.68,
+            "curve-style": "straight"
+          }
+        },
+        {
+          selector: "node:selected",
+          style: { "border-color": "#17212f", "border-width": 6 }
+        }
+      ],
+      layout: { name: "grid", fit: true, padding: 45 }
+    });
+    instanceBurtCytoscape = cy;
+    const message = donnees.affichesMots + " mots et " +
+      donnees.affichesLiens + " liens affichés, sur " +
+      donnees.nombreMots + " mots et " + donnees.nombreLiens +
+      " liens analysés. " + donnees.pontsAffiches +
+      " mots-ponts potentiels visibles. Cliquer sur un mot pour ses mesures.";
+    statut.textContent = message;
+    cy.on("tap", "node", (evenement) => {
+      const m = evenement.target.data();
+      const f = (v) => Number.isFinite(v) ? v.toFixed(3) : "non défini";
+      statut.textContent = m.label + " (C" + m.groupe + ") : " +
+        (m.pont ? "mot-pont potentiel ; " : "pas de pont direct ; ") +
+        "communautés voisines " + (m.groupesVoisins || "aucune") +
+        " ; contrainte " + f(m.contrainte) +
+        " ; intermédiarité " + f(m.intermediarite) +
+        " ; liens externes " + m.liensExternes + ".";
+    });
+    const disposition = cy.layout({
+      name: "fcose",
+      quality: "default",
+      animate: false,
+      randomize: true,
+      nodeRepulsion: 7500,
+      idealEdgeLength: 115,
+      edgeElasticity: 0.18,
+      gravity: 0.2,
+      numIter: 1500,
+      fit: true,
+      padding: 60
+    });
+    disposition.one("layoutstop", () => cy.fit(undefined, 55));
+    disposition.run();
+  } catch (erreur) {
+    statut.textContent = "Vue interactive indisponible : " +
+      (erreur?.message || String(erreur)) +
+      ". Le réseau PNG reste consultable.";
+    log("[error] Réseau Burt interactif : " + (erreur?.message || String(erreur)));
+  } finally {
+    cadre.dataset.enChargement = "false";
+  }
+}
+
 // Rendre le sous-onglet expérimental de Burt, sans recalcul côté navigateur.
 // Le CSV et le graphique ont été produits par le même réseau R avant l'arbre.
 async function rendreExportsIndicateursBurt(index) {
@@ -17483,6 +17748,7 @@ function resetResultPanes() {
     suiviWordclouds: "Chargez un dossier d'exports pour afficher les nuages de mots de la trajectoire lexicale.",
     simiGraph: "Vous devez réaliser une CHD avant l'analyse de similitudes.",
     simiBurtPlot: "Les indicateurs de Burt sont disponibles après une nouvelle analyse de similitudes.",
+    simiBurtNetworkPlot: "Le réseau des mots-ponts sera disponible après une analyse de similitudes.",
     simiBurtTable: "Aucun indicateur de Burt disponible pour cette analyse."
   };
 
