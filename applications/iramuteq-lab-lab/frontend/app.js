@@ -4,7 +4,7 @@ import {
   chargerIntermediariteStructurale,
   viderIntermediariteStructurale,
   activerIntermediariteStructurale
-} from "./intermediarite_structurale.js?v=20261216-modulaire";
+} from "./intermediarite_structurale.js?v=20261216-bulles-intermediaires";
 import { initializeEnglishTranslation } from "./traduction_anglais.js?v=20261006-labbe-source-script";
 import {
   DEFAULT_SPACY_POS_SELECTION,
