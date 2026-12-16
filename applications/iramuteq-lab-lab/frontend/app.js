@@ -17282,6 +17282,118 @@ async function rendreReseauBurtInteractif() {
   }
 }
 
+// Expliquer les principaux mots-ponts avant de montrer leur réseau.
+ // Le CSV provient du même graphe complet que l'analyse de similitudes.
+function afficherTableauPrincipalMotsPontsBurt(statistiques) {
+  const conteneur = document.getElementById("simiBurtPrioritaires");
+  const statut = document.getElementById("simiBurtPrioritairesStatut");
+  if (!conteneur || !statut) return;
+  conteneur.replaceChildren();
+  statut.textContent = "";
+
+  const colonnes = {
+    mot: headerIndex(statistiques.headers, ["mot"]),
+    groupe: headerIndex(statistiques.headers, ["communaute"]),
+    pont: headerIndex(statistiques.headers, ["mot_pont"]),
+    liaison: headerIndex(statistiques.headers, ["liaison_prioritaire"]),
+    autresGroupes: headerIndex(statistiques.headers, ["communautes_voisines"]),
+    liensExternes: headerIndex(statistiques.headers, ["liens_intercommunautaires"]),
+    intermediarite: headerIndex(statistiques.headers, ["intermediarite"]),
+    contrainte: headerIndex(statistiques.headers, ["contrainte_burt"])
+  };
+  if (Object.values(colonnes).some((indice) => indice < 0)) {
+    setContainerEmptyState(
+      conteneur,
+      "Cette analyse ne possède pas encore toutes les mesures des mots-ponts. " +
+      "Relancez les similitudes pour obtenir ce tableau."
+    );
+    return;
+  }
+
+  const estVrai = (valeur) => /^true$/i.test(String(valeur ?? "").trim());
+  const points = statistiques.rows.filter((ligne) => estVrai(ligne[colonnes.pont]));
+  const liaisons = statistiques.rows.filter((ligne) =>
+    !estVrai(ligne[colonnes.pont]) && estVrai(ligne[colonnes.liaison])
+  );
+
+  // Le classement du CSV est déjà établi en R sur le graphe complet :
+  // articulations d'abord, puis liaisons par intermédiarité décroissante.
+  const selection = [
+    ...points.slice(0, 12).map((ligne) => ({ ligne, type: "Mot-pont strict" })),
+    ...liaisons.slice(0, 6).map((ligne) => ({ ligne, type: "Mot de liaison" }))
+  ];
+
+  const formatScore = (valeur) => {
+    const n = parseTableNumber(valeur);
+    if (!Number.isFinite(n)) return "Non défini";
+    return n.toLocaleString("fr-FR", {
+      minimumFractionDigits: 3,
+      maximumFractionDigits: 6
+    });
+  };
+  const formatNombre = (valeur) => {
+    const n = parseTableNumber(valeur);
+    return Number.isFinite(n) ? String(Math.round(n)) : "Non défini";
+  };
+  const groupesExternes = (ligne) => {
+    const propreGroupe = "C" + formatNombre(ligne[colonnes.groupe]);
+    const groupes = String(ligne[colonnes.autresGroupes] ?? "")
+      .match(/C\d+/g) || [];
+    const groupesDistincts = [...new Set(groupes)]
+      .filter((groupe) => groupe !== propreGroupe);
+    return groupesDistincts.length ? groupesDistincts.join(", ") : "Aucune";
+  };
+
+  if (!points.length) {
+    statut.textContent =
+      "Aucun mot-pont strict n'a été détecté dans le réseau complet : " +
+      "aucun mot ne sépare, à lui seul, deux ensembles de plusieurs mots " +
+      "relevant de communautés différentes. " +
+      (liaisons.length
+        ? liaisons.length + " mot(s) de liaison restent identifiés par leur intermédiarité."
+        : "Aucun mot de liaison prioritaire n'a été retenu non plus.");
+  } else {
+    statut.textContent = points.length + " mot(s)-pont(s) strict(s) identifié(s) (" +
+      Math.min(12, points.length) + " présentés) ; " +
+      liaisons.length + " mot(s) de liaison prioritaire(s) (" +
+      Math.min(6, liaisons.length) + " présentés).";
+  }
+  if (!selection.length) {
+    setContainerEmptyState(
+      conteneur,
+      "Aucun mot ne satisfait les critères de mot-pont strict ou de liaison prioritaire. " +
+      "Consultez le tableau complet des indicateurs situé après le graphique."
+    );
+    return;
+  }
+  const tableau = {
+    headers: [
+      "mot", "statut", "communaute", "communautes_externes",
+      "liens_externes", "intermediarite", "contrainte_burt"
+    ],
+    rows: selection.map(({ ligne, type }) => [
+      String(ligne[colonnes.mot] ?? ""),
+      type,
+      "C" + formatNombre(ligne[colonnes.groupe]),
+      groupesExternes(ligne),
+      formatNombre(ligne[colonnes.liensExternes]),
+      formatScore(ligne[colonnes.intermediarite]),
+      formatScore(ligne[colonnes.contrainte])
+    ])
+  };
+  renderTable(conteneur, tableau, {
+    title: "Mots retenus dans les similitudes",
+    maxRows: 18,
+    headerLabels: [
+      "Mot", "Rôle calculé", "Communauté du mot",
+      "Autres communautés voisines", "Liens externes",
+      "Intermédiarité normalisée", "Contrainte de Burt"
+    ],
+    rowClassName: ({ row }) => row[1] === "Mot-pont strict"
+      ? "simi-burt-priority-strict" : "simi-burt-priority-liaison"
+  });
+}
+
 // Rendre le sous-onglet expérimental de Burt, sans recalcul côté navigateur.
 // Le CSV et le graphique ont été produits par le même réseau R avant l'arbre.
 async function rendreExportsIndicateursBurt(index) {
@@ -17300,6 +17412,10 @@ async function rendreExportsIndicateursBurt(index) {
   ]);
   const resume = document.getElementById("simiBurtSummary");
   const exports = document.getElementById("simiBurtExports");
+  const tableauPrioritaire = document.getElementById("simiBurtPrioritaires");
+  const statutPrioritaire = document.getElementById("simiBurtPrioritairesStatut");
+  if (tableauPrioritaire) tableauPrioritaire.replaceChildren();
+  if (statutPrioritaire) statutPrioritaire.textContent = "";
   if (resume) resume.replaceChildren();
   if (exports) exports.replaceChildren();
 
@@ -17321,6 +17437,7 @@ async function rendreExportsIndicateursBurt(index) {
   }
 
   const statistiques = parseCsv(await fichierIndicateurs.text());
+  afficherTableauPrincipalMotsPontsBurt(statistiques);
   renderTable(resultContainers.simiBurtTable, statistiques, {
     title: "burt_indicateurs.csv",
     maxRows: 1000,
@@ -18005,6 +18122,10 @@ function resetResultPanes() {
   renderZipfChart(null);
   const resumeBurt = document.getElementById("simiBurtSummary");
   const liensBurt = document.getElementById("simiBurtExports");
+  const tableauBurt = document.getElementById("simiBurtPrioritaires");
+  const statutBurt = document.getElementById("simiBurtPrioritairesStatut");
+  if (tableauBurt) tableauBurt.replaceChildren();
+  if (statutBurt) statutBurt.textContent = "";
   if (resumeBurt) resumeBurt.replaceChildren();
   if (liensBurt) liensBurt.replaceChildren();
   activateSimiSubTab("graphe");
