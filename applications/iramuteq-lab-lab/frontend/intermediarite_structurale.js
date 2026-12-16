@@ -233,13 +233,26 @@ function selectionnerMot(mot) {
       ? " Aucun plus court chemin entre communautés ne passe par ce mot."
       : ""));
   if (reseau && !reseau.destroyed()) {
-    reseau.nodes().removeClass("structural-choisi");
-    reseau.elements().removeClass("structural-voisin");
     const cible = reseau.nodes().filter((noeud) =>
       noeud.data("type") === "mot" && noeud.data("nom") === mot.nom);
+    if (!cible.length && !(el("structuralOnlyPositive")?.checked && mot.inter <= 0)) {
+      // Ajouter le terme sélectionné dans la vue, sans toucher aux indicateurs.
+      reconstruireReseauCirculaire();
+      return;
+    }
+    reseau.nodes().removeClass("structural-choisi");
+    reseau.edges().removeClass("structural-voisin");
+    reseau.edges().removeClass("structural-lien-attenue");
     if (cible.length) {
       cible.addClass("structural-choisi");
-      cible.connectedEdges().addClass("structural-voisin");
+      reseau.edges().addClass("structural-lien-attenue");
+      cible.connectedEdges()
+        .removeClass("structural-lien-attenue")
+        .addClass("structural-voisin");
+    } else {
+      texte("structuralSelection",
+        mot.nom + " : intermédiarité = " + format(mot.inter, 6) +
+        ". Ce mot est masqué par le filtre des scores positifs.");
     }
   }
 }
@@ -829,6 +842,13 @@ export function initialiserIntermediariteStructurale(lancerCalcul) {
   initialise = true;
   el("structuralSearch")?.addEventListener("input", afficherTableau);
   el("structuralExportCsv")?.addEventListener("click", telechargerCsv);
+  el("structuralOnlyPositive")?.addEventListener("change", reconstruireReseauCirculaire);
+  el("structuralShowInternal")?.addEventListener("change", mettreAJourLiensInternes);
+  el("structuralResetView")?.addEventListener("click", () => {
+    if (!reseau || reseau.destroyed()) return;
+    reseau.resize();
+    reseau.fit(reseau.elements(), 60);
+  });
   el("structuralRunBtn")?.addEventListener("click", () => {
     if (typeof lancerCalcul === "function") lancerCalcul();
   });
@@ -840,9 +860,9 @@ export function viderIntermediariteStructurale() {
   relations = [];
   derniereSource = "";
   motSelectionne = "";
-  if (reseau && !reseau.destroyed()) reseau.destroy();
-  reseau = null;
-  ["structuralTable", "structuralScatter", "structuralNetwork"]
+  detruireReseauCirculaire();
+  ["structuralTable", "structuralScatter", "structuralNetwork",
+    "structuralNetworkLegend"]
     .forEach((id) => el(id)?.replaceChildren());
   texte("structuralSummary", "Aucun réseau disponible pour ce module.");
   texte("structuralNetworkStatus", "");
