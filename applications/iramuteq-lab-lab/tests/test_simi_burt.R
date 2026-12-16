@@ -58,4 +58,46 @@ stopifnot(nrow(ligne_isolee) == 1L, ligne_isolee$degre == 0L)
 stopifnot(is.na(ligne_isolee$contrainte_burt))
 stopifnot(is.na(ligne_isolee$taille_effective))
 
-cat("Tests de Burt valides (étoile, triangle, poids, sommet isolé).\n")
+# Deux ensembles denses reliés par un seul terme de liaison.
+aretes_ponts <- data.frame(
+  from = c("a", "a", "a", "b", "b", "c",
+           "d", "d", "d", "e", "e", "f",
+           "passerelle", "passerelle"),
+  to = c("b", "c", "g", "c", "g", "g",
+         "e", "f", "h", "f", "h", "h",
+         "a", "d"),
+  weight = c(rep(8, 12), 1, 1)
+)
+graphe_ponts <- igraph::graph_from_data_frame(aretes_ponts, directed = FALSE)
+igraph::V(graphe_ponts)$frequence <- rep(20, igraph::vcount(graphe_ponts))
+mesures_ponts <- enrichir_indicateurs_burt_communautes(
+  graphe_ponts, calculer_indicateurs_burt(graphe_ponts)
+)
+indice_passerelle <- which(mesures_ponts$mot == "passerelle")
+stopifnot(length(indice_passerelle) == 1L)
+stopifnot(mesures_ponts$mot_pont[indice_passerelle])
+stopifnot(mesures_ponts$nombre_communautes_voisines[indice_passerelle] >= 2L)
+stopifnot(mesures_ponts$liens_intercommunautaires[indice_passerelle] >= 1L)
+stopifnot(is.finite(mesures_ponts$intermediarite[indice_passerelle]))
+stopifnot(all(c(
+  "communaute", "communautes_voisines", "nombre_communautes_voisines",
+  "liens_intercommunautaires", "force_intercommunautaire",
+  "intermediarite", "mot_pont"
+) %in% names(mesures_ponts)))
+
+# Le rendu réseau repose sur un sous-ensemble, les scores restent complets.
+vue_ponts <- preparer_vue_reseau_burt(graphe_ponts, mesures_ponts)
+stopifnot(inherits(vue_ponts, "igraph"))
+stopifnot("passerelle" %in% igraph::V(vue_ponts)$name)
+stopifnot(igraph::vcount(vue_ponts) <= igraph::vcount(graphe_ponts))
+
+mesures_isole <- enrichir_indicateurs_burt_communautes(
+  isole, calculer_indicateurs_burt(isole)
+)
+ligne_isolee <- mesures_isole[mesures_isole$mot == "sans_voisin", ]
+stopifnot(nrow(ligne_isolee) == 1L)
+stopifnot(!ligne_isolee$mot_pont)
+stopifnot(ligne_isolee$nombre_communautes_voisines == 0L)
+stopifnot(ligne_isolee$liens_intercommunautaires == 0L)
+
+cat("Tests de Burt : indicateurs, mots-ponts, communautés, réseau et isolés.\n")
