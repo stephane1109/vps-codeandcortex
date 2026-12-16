@@ -16871,6 +16871,8 @@ function detruireReseauBurtInteractif() {
   donneesBurtReseau = null;
   const cadre = document.getElementById("simiBurtNetwork");
   const statut = document.getElementById("simiBurtNetworkStatus");
+  const legende = document.getElementById("simiBurtNetworkLegend");
+  if (legende) legende.replaceChildren();
   if (cadre) cadre.replaceChildren();
   if (statut) statut.textContent = "";
 }
@@ -17003,7 +17005,11 @@ function preparerElementsReseauBurt(statistiques, liens) {
     nombreLiens: toutesAretes.length,
     affichesMots: motsVisibles.length,
     affichesLiens: aretesVisibles.length,
-    pontsAffiches: motsVisibles.filter((mot) => mot.pont).length
+    pontsAffiches: motsVisibles.filter((mot) => mot.pont).length,
+    legende: groupes.map((groupe) => ({
+      nom: "Communauté " + groupe,
+      couleur: palette.get(groupe)
+    }))
   };
 }
 
@@ -17027,6 +17033,22 @@ async function rendreReseauBurtInteractif() {
     }
     const { cytoscape } = await loadSimiCytoscapeRuntime();
     if (version !== versionBurtReseau || panneau.hidden) return;
+    const legende = document.getElementById("simiBurtNetworkLegend");
+    if (legende) {
+      legende.replaceChildren();
+      for (const communaute of donnees.legende) {
+        const entree = document.createElement("span");
+        entree.className = "simi-burt-legend-item";
+        const couleur = document.createElement("span");
+        couleur.className = "simi-burt-legend-color";
+        couleur.style.backgroundColor = communaute.couleur;
+        couleur.setAttribute("aria-hidden", "true");
+        const nom = document.createElement("span");
+        nom.textContent = communaute.nom;
+        entree.append(couleur, nom);
+        legende.appendChild(entree);
+      }
+    }
     cadre.replaceChildren();
     const cy = cytoscape({
       container: cadre,
