@@ -743,27 +743,74 @@
                 <article class="card">
                   <h3>Indicateurs de Burt — expérimental</h3>
                   <p class="section-copy">
-                    Les mesures sont calculées sur le réseau complet des liens de similitude strictement positifs
-                    après application du seuil, avant toute réduction éventuelle en arbre couvrant maximal.
-                    Elles reprennent les mots et la méthode de similitude sélectionnés.
+                    L'analyse des trous structuraux de Ronald Burt cherche à identifier les acteurs
+                    qui occupent une position d'intermédiaire entre des ensembles peu reliés entre eux.
+                    Dans ce réseau lexical, les acteurs sont remplacés par des mots : un mot-pont
+                    potentiel possède des relations directes avec plusieurs communautés lexicales.
+                    Il n'est donc pas isolé au sens d'un mot sans connexion.
+                  </p>
+                  <h4>Que signifie la redondance des liens ?</h4>
+                  <p class="field-help">
+                    Deux relations sont redondantes lorsque les voisins d'un mot sont déjà fortement
+                    reliés entre eux : ils donnent accès au même environnement lexical.
+                    Par exemple, si "police", "CRS" et "interpellation" cooccurrent fréquemment
+                    les uns avec les autres, leurs relations autour d'un mot peuvent être redondantes.
+                    À l'inverse, le mot "violence" pourrait relier ces formes à "manifestants",
+                    "mobilisation" et "blocus", si ces deux ensembles sont peu connectés.
+                    Cet exemple illustre une hypothèse et non un résultat de votre corpus.
+                  </p>
+                  <h4>Contrainte de Burt et identification des mots-ponts</h4>
+                  <p class="field-help">
+                    La contrainte de Burt mesure la dépendance d'un mot à des relations concentrées
+                    ou redondantes : plus elle est faible, plus ses liens sont relativement indépendants.
+                    Une faible contrainte ne prouve pourtant pas que le mot relie deux communautés.
+                    Pour l'étudier directement, l'application détecte les communautés par la
+                    méthode de Louvain sur le réseau pondéré complet, puis repère les mots dont les
+                    voisins directs appartiennent à au moins deux communautés distinctes et qui
+                    possèdent au moins un lien intercommunautaire.
                   </p>
                   <p class="field-help">
-                    Une faible contrainte de Burt signale des relations lexicales moins redondantes.
-                    La taille effective mesure les voisins non redondants ; l'efficacité rapporte
-                    cette taille au degré du mot. Un degré inférieur à deux ne permet pas
-                    d'interpréter un rôle de liaison. L'hypothèse discursive doit être vérifiée
-                    à partir des segments et du concordancier.
+                    L'intermédiarité complète la lecture : elle mesure la fréquence à laquelle un mot
+                    se trouve sur les plus courts chemins reliant d'autres mots du réseau.
+                    Pour les liens pondérés, une similitude forte correspond à une distance plus courte
+                    (distance = 1 / poids). Le tableau distingue le nombre de communautés voisines,
+                    les liens intercommunautaires, la contrainte, la taille effective et l'efficacité.
                   </p>
-                  <div id="simiBurtSummary" class="field-help"></div>
+                  <p class="field-help">
+                    Les mesures utilisent la même sélection de mots, le même indice de similitude et
+                    le même seuil que l'analyse existante, mais sont calculées avant toute réduction
+                    éventuelle en arbre couvrant maximal. La vue réseau peut limiter les sommets et
+                    les liens pour rester lisible ; les indicateurs portent toujours sur le réseau complet.
+                    Ces positions sont structurales, non des preuves d'interprétation discursive :
+                    il faut examiner les cooccurrences dans leur contexte et le concordancier.
+                  </p>
+                  <div id="simiBurtSummary" class="field-help" aria-live="polite"></div>
                   <div id="simiBurtExports" class="toolbar"></div>
                 </article>
                 <article class="card">
-                  <h3>Mots de plus faible contrainte</h3>
-                  <div id="simiBurtPlot" class="result-pane"></div>
+                  <h3>Mots-ponts entre communautés lexicales</h3>
+                  <p class="field-help">
+                    Chaque point correspond à un mot et chaque lien à une similitude retenue.
+                    Les couleurs distinguent les communautés ; un contour rouge signale
+                    un mot-pont potentiel. Les liens entre communautés sont distingués
+                    des liens internes. Vous pouvez déplacer les mots et zoomer dans
+                    la vue interactive. La figure PNG reste disponible en dessous.
+                  </p>
+                  <div id="simiBurtNetworkStatus" class="field-help" aria-live="polite"></div>
+                  <div id="simiBurtNetwork" class="simi-burt-network-stage"></div>
+                  <div id="simiBurtNetworkPlot" class="result-pane"></div>
                 </article>
                 <article class="card">
-                  <h3>Tableau des indicateurs de Burt</h3>
+                  <h3>Tableau des indicateurs et des mots-ponts</h3>
                   <div id="simiBurtTable" class="result-pane"></div>
+                </article>
+                <article class="card">
+                  <h3>Classement par contrainte de Burt (diagnostic complémentaire)</h3>
+                  <p class="field-help">
+                    Ce graphique conserve la lecture de la contrainte croissante. Il ne démontre
+                    pas à lui seul un rôle de pont entre les communautés lexicales.
+                  </p>
+                  <div id="simiBurtPlot" class="result-pane"></div>
                 </article>
               </div>
             </section>
