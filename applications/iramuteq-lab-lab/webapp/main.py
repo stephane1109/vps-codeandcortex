@@ -43,7 +43,7 @@ def history_descriptor(payload: dict[str, Any]) -> tuple[str, str]:
     if isinstance(history_payload, dict):
         requested_kind = str(history_payload.get("analysisKind") or "").strip().lower()
 
-    if requested_kind not in {"chd", "simi", "suivi"}:
+    if requested_kind not in {"chd", "simi", "suivi", "structural"}:
         analyses = payload.get("config", {}).get("analyses", {}) if isinstance(payload.get("config"), dict) else {}
         if isinstance(analyses, dict) and analyses.get("simi"):
             requested_kind = "simi"
@@ -55,6 +55,7 @@ def history_descriptor(payload: dict[str, Any]) -> tuple[str, str]:
     navigation_target = {
         "chd": "resultats_chd",
         "simi": "similitudes",
+        "structural": "intermediarite_structurale",
         "suivi": "suivi_longitudinal",
     }[requested_kind]
     return requested_kind, navigation_target
