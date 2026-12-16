@@ -1955,7 +1955,18 @@ run_batch <- function() {
       fichier_burt_stats <- file.path(output_dir, "burt_indicateurs.csv")
       fichier_burt_liens <- file.path(output_dir, "burt_liens.csv")
       fichier_burt_png <- file.path(output_dir, "burt_contraintes.png")
-      ecrire_csv_6_decimales(indicateurs_burt, fichier_burt_stats, row.names = FALSE)
+      # Exporter les comptages sans décimales, comme dans les tableaux CHD.
+      indicateurs_burt_csv <- indicateurs_burt
+      for (colonne_compte in c("frequence", "degre")) {
+        valeurs_compte <- suppressWarnings(as.numeric(
+          indicateurs_burt_csv[[colonne_compte]]
+        ))
+        indicateurs_burt_csv[[colonne_compte]] <- ifelse(
+          is.na(valeurs_compte), NA_character_,
+          formatC(round(valeurs_compte), format = "f", digits = 0)
+        )
+      }
+      ecrire_csv_6_decimales(indicateurs_burt_csv, fichier_burt_stats, row.names = FALSE)
       ecrire_csv_6_decimales(liens_burt, fichier_burt_liens, row.names = FALSE)
 
       grDevices::png(
