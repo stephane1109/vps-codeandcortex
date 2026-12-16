@@ -13211,6 +13211,150 @@ function formatAfcEigenvalueCell({ cell, columnIndex }) {
   };
 }
 
+// Préparer la copie de toutes les lignes, y compris les lignes masquées.
+function extraireTexteCelluleCopieTableau(cellule, ligne, indiceLigne, indiceColonne, entetes, afficherCellule) {
+  if (typeof afficherCellule === "function") {
+    try {
+      const rendu = afficherCellule({
+        cell: cellule, row: ligne, rowIndex: indiceLigne,
+        columnIndex: indiceColonne, headers: entetes
+      });
+      if (rendu?.text !== undefined && rendu.text !== null) return String(rendu.text);
+      if (rendu?.html !== undefined && rendu.html !== null) {
+        const element = document.createElement("span");
+        element.innerHTML = String(rendu.html);
+        return element.textContent ?? "";
+      }
+    } catch (erreur) {
+      // Un formateur défaillant ne doit pas interdire la copie des données.
+    }
+  }
+  return String(cellule ?? "");
+}
+
+function preparerContenuCopieTableau(tableau, options = {}) {
+  const entetes = tableau.headers.map((entete, indice) =>
+    String((Array.isArray(options.headerLabels) ? options.headerLabels[indice] : null) ?? entete ?? "")
+  );
+  const afficherCellule = typeof options.cellRenderer === "function" ? options.cellRenderer : null;
+  const lignes = tableau.rows.map((ligne, indiceLigne) =>
+    ligne.map((cellule, indiceColonne) =>
+      extraireTexteCelluleCopieTableau(
+        cellule, ligne, indiceLigne, indiceColonne, tableau.headers, afficherCellule
+      )
+    )
+  );
+
+  // Le TSV évite les décalages de colonnes lors du collage dans un tableur.
+  const nettoyerCelluleTsv = (valeur) => String(valeur).replace(/[\t\r\n]+/g, " ");
+  const texte = [entetes, ...lignes]
+    .map((ligne) => ligne.map(nettoyerCelluleTsv).join("\t")).join("\n");
+
+  // Le tableau HTML est destiné à Word et aux éditeurs de texte enrichi.
+  // Les cellules sont échappées pour ne pas interpréter le contenu des corpus.
+  const echapperHtml = (valeur) => String(valeur)
+    .replace(/&/g, "&amp;").replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;").replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+  const celluleHtml = (valeur, balise) =>
+    "<" + balise + ' style="border:1px solid #d6c8b8;padding:5px 8px;text-align:left;">' +
+    echapperHtml(valeur) + "</" + balise + ">";
+  const html = '<table style="border-collapse:collapse;font-family:Arial,sans-serif;">' +
+    "<thead><tr>" + entetes.map((entete) => celluleHtml(entete, "th")).join("") +
+    "</tr></thead><tbody>" +
+    lignes.map((ligne) => "<tr>" +
+      ligne.map((valeur) => celluleHtml(valeur, "td")).join("") +
+      "</tr>").join("") +
+    "</tbody></table>";
+  return { texte, html };
+}
+
+async function copierContenuTableauDansPressePapiers(contenu) {
+  if (navigator.clipboard?.write && typeof ClipboardItem !== "undefined") {
+    try {
+      const donnees = new ClipboardItem({
+        "text/html": new Blob([contenu.html], { type: "text/html" }),
+        "text/plain": new Blob([contenu.texte], { type: "text/plain" })
+      });
+      await navigator.clipboard.write([donnees]);
+      return;
+    } catch (erreur) {
+      // Le navigateur peut refuser le HTML : essayer le texte tabulé.
+    }
+  }
+  if (navigator.clipboard?.writeText) {
+    try {
+      await navigator.clipboard.writeText(contenu.texte);
+      return;
+    } catch (erreur) {
+      // Conserver un repli pour les environnements sans Clipboard API.
+    }
+  }
+
+  const zone = document.createElement("textarea");
+  zone.value = contenu.texte;
+  zone.setAttribute("readonly", "");
+  zone.style.cssText = "position:fixed;left:-9999px;top:0;opacity:0;";
+  document.body.appendChild(zone);
+  let copieReussie = false;
+  try {
+    zone.focus();
+    zone.select();
+    copieReussie = Boolean(document.execCommand?.("copy"));
+  } finally {
+    zone.remove();
+  }
+  if (!copieReussie) {
+    throw new Error("Le navigateur n'autorise pas la copie dans le presse-papiers.");
+  }
+}
+
+function creerBoutonCopieTableau(tableau, options = {}) {
+  const bouton = document.createElement("button");
+  bouton.type = "button";
+  bouton.className = "result-table-copy-button";
+  bouton.title = "Copier le tableau";
+  bouton.setAttribute("aria-label", "Copier le tableau avec ses en-têtes et toutes ses lignes");
+
+  const dessin = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  for (const [cle, valeur] of Object.entries({
+    viewBox: "0 0 24 24", width: "16", height: "16", fill: "none",
+    stroke: "currentColor", "stroke-width": "1.8",
+    "stroke-linecap": "round", "stroke-linejoin": "round", "aria-hidden": "true"
+  })) dessin.setAttribute(cle, valeur);
+  const rectangle = document.createElementNS("http://www.w3.org/2000/svg", "rect");
+  for (const [cle, valeur] of Object.entries({
+    x: "8", y: "8", width: "13", height: "13", rx: "2"
+  })) rectangle.setAttribute(cle, valeur);
+  const trace = document.createElementNS("http://www.w3.org/2000/svg", "path");
+  trace.setAttribute("d", "M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3");
+  dessin.append(rectangle, trace);
+
+  const libelle = document.createElement("span");
+  libelle.textContent = "Copier";
+  libelle.setAttribute("aria-live", "polite");
+  bouton.append(dessin, libelle);
+  bouton.addEventListener("click", async () => {
+    if (bouton.disabled) return;
+    bouton.disabled = true;
+    libelle.textContent = "Copie…";
+    try {
+      const contenu = preparerContenuCopieTableau(tableau, options);
+      await copierContenuTableauDansPressePapiers(contenu);
+      libelle.textContent = "Copié";
+    } catch (erreur) {
+      libelle.textContent = "Copie impossible";
+      log("[error] Copie du tableau impossible : " + (erreur?.message || String(erreur)));
+    } finally {
+      window.setTimeout(() => {
+        libelle.textContent = "Copier";
+        bouton.disabled = false;
+      }, 1800);
+    }
+  });
+  return bouton;
+}
+
 function renderTable(container, parsed, options = {}) {
   if (!clearContainer(container)) {
     return;
@@ -13229,14 +13373,21 @@ function renderTable(container, parsed, options = {}) {
   const cellClassName = typeof options.cellClassName === "function" ? options.cellClassName : null;
   const cellRenderer = typeof options.cellRenderer === "function" ? options.cellRenderer : null;
 
+  const barreTableau = document.createElement("div");
+  barreTableau.className = "result-table-toolbar";
   if (title) {
     const caption = document.createElement("p");
     caption.className = "result-table-caption";
-    caption.textContent =
-      parsed.rows.length > maxRows
-        ? `${title} · ${visibleRows.length} lignes affichées sur ${parsed.rows.length}`
-        : `${title} · ${parsed.rows.length} lignes`;
-    container.appendChild(caption);
+    caption.textContent = parsed.rows.length > maxRows
+      ? title + " · " + visibleRows.length + " lignes affichées sur " + parsed.rows.length
+      : title + " · " + parsed.rows.length + " lignes";
+    barreTableau.appendChild(caption);
+  }
+  if (options.copyable !== false) {
+    barreTableau.appendChild(creerBoutonCopieTableau(parsed, options));
+  }
+  if (barreTableau.childElementCount > 0) {
+    container.appendChild(barreTableau);
   }
 
   const wrap = document.createElement("div");
