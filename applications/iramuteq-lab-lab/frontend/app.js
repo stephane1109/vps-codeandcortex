@@ -1618,7 +1618,17 @@ function restaurerSourceSimilitudesDepuisChdHistorique(entree, artefacts, config
   const texte = String(fichierCorpus?.data || "");
   if (!texte.trim()) {
     appState.historySimiSource = null;
-    log("[info] Corpus original absent des exports de cette CHD : impossible de reprendre directement les similitudes.");
+    appState.corpusText = "";
+    appState.corpusFileName = null;
+    if (fileInfo) {
+      fileInfo.textContent = "Cette CHD ne conserve pas le corpus original : source des similitudes indisponible.";
+    }
+    const information = document.getElementById("simiHistoriqueSourceInfo");
+    if (information) {
+      information.textContent = "Le corpus original n'est pas disponible dans cette CHD historique. " +
+        "Les résultats restent consultables, mais la reconstruction des similitudes nécessite le corpus.";
+    }
+    log("[error] Corpus original absent des exports de cette CHD : aucune nouvelle CHD n'est nécessaire, mais le corpus doit être retrouvé.");
     return false;
   }
 
@@ -20238,7 +20248,6 @@ async function startAnalysis(analysisKind = "chd") {
     const config = buildJobConfig(analysisKind);
     const sourceHistorique = appState.historySimiSource;
     if (analysisKind === "simi" && sourceHistorique &&
-        sourceHistorique.analysisId === String(appState.activeAnalysisHistoryId || "") &&
         sourceHistorique.corpusText === corpusText &&
         sourceHistorique.corpusName === corpusName) {
       // La CHD déjà calculée définit le corpus et les paramètres lexicaux.
