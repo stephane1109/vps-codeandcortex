@@ -10435,6 +10435,8 @@ function creerBoutonCopieGraphique(obtenirSource, nomGraphique = "graphique") {
 }
 
 function ajouterCopieGraphiqueAuConteneur(conteneur, obtenirSource, titre = "graphique") {
+  // Positionner le bouton sans déplacer ni redimensionner le tracé existant.
+  conteneur.classList.add("has-graph-copy-toolbar");
   const barre = document.createElement("div");
   barre.className = "result-table-toolbar result-graph-toolbar";
   barre.appendChild(creerBoutonCopieGraphique(obtenirSource, titre));
