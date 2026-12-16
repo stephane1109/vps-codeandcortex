@@ -3,7 +3,8 @@
 // Le module d'analyse de similitudes reste inchangé.
 
 const URL_CYTOSCAPE = "https://cdn.jsdelivr.net/npm/cytoscape@3.30.4/+esm";
-let elements = null;
+let chargementReseauEnCours = false;
+let generationReseau = 0;
 let reseau = null;
 let mesures = [];
 let relations = [];
@@ -48,8 +49,8 @@ function csvCellule(valeur) {
 
 function telechargerCsv() {
   if (!mesures.length) return;
-  const entetes = ["mot", "communaute", "intermediarite_intercommunautaire", "intermediarite_globale"];
-  const lignes = mesures.map((mot) => [mot.nom, mot.groupe, mot.inter, mot.globale]);
+  const entetes = ["mot", "communaute", "intermediarite_intercommunautaire"];
+  const lignes = mesures.map((mot) => [mot.nom, mot.groupe, mot.inter]);
   const contenu = "\ufeff" + [entetes, ...lignes]
     .map((ligne) => ligne.map(csvCellule).join(";")).join("\r\n");
   const url = URL.createObjectURL(new Blob([contenu], { type: "text/csv;charset=utf-8" }));
@@ -107,16 +108,15 @@ class TasMinimum {
 }
 
 function construireDonnees(statistiques, liens) {
-  const champs = ["mot", "communaute", "intermediarite"];
+  const champs = ["mot", "communaute"];
   const colonnes = Object.fromEntries(champs.map((nom) =>
     [nom, trouverColonne(statistiques.headers, nom)]));
   if (champs.some((nom) => colonnes[nom] < 0)) {
-    throw new Error("Les mesures d'intermédiarité globale et les communautés sont absentes des exports.");
+    throw new Error("Les mots et les communautés sont absents des exports.");
   }
   const mots = statistiques.rows.map((ligne) => ({
     nom: String(ligne[colonnes.mot] ?? "").trim(),
     groupe: Number(ligne[colonnes.communaute]),
-    globale: lireNombre(ligne[colonnes.intermediarite]),
     inter: 0
   })).filter((mot) => mot.nom && Number.isFinite(mot.groupe));
   const indices = new Map(mots.map((mot, numero) => [mot.nom, numero]));
@@ -228,8 +228,7 @@ function selectionnerMot(mot) {
   motSelectionne = mot.nom;
   texte("structuralSelection",
     mot.nom + " (communauté C" + mot.groupe + ") : " +
-    "intermédiarité intercommunautaire = " + format(mot.inter, 6) +
-    " ; intermédiarité globale = " + format(mot.globale, 6) + "." +
+    "intermédiarité intercommunautaire = " + format(mot.inter, 6) + "." +
     (mot.inter === 0
       ? " Aucun plus court chemin entre communautés ne passe par ce mot."
       : ""));
@@ -273,10 +272,8 @@ function afficherTableau() {
   table.className = "result-table";
   const tete = document.createElement("thead");
   const ligneEntete = document.createElement("tr");
-  [
-    "Mot", "Communauté", "Intermédiarité intercommunautaire",
-    "Intermédiarité globale"
-  ].forEach((nom) => creerCellule(ligneEntete, nom, true));
+  ["Mot", "Communauté", "Intermédiarité intercommunautaire"]
+    .forEach((nom) => creerCellule(ligneEntete, nom, true));
   tete.appendChild(ligneEntete);
   table.appendChild(tete);
   const corps = document.createElement("tbody");
@@ -292,7 +289,7 @@ function afficherTableau() {
     celluleMot.appendChild(bouton);
     ligne.appendChild(celluleMot);
     [
-      "C" + mot.groupe, format(mot.inter, 6), format(mot.globale, 6)
+      "C" + mot.groupe, format(mot.inter, 6)
     ].forEach((valeur) => creerCellule(ligne, valeur));
     corps.appendChild(ligne);
   }
@@ -587,8 +584,7 @@ export async function chargerIntermediariteStructurale(statistiques, liens, sour
       externe: donnees.mots[lien.a].groupe !== donnees.mots[lien.b].groupe
     }));
     mesures = donnees.mots.sort((a, b) =>
-      b.inter - a.inter || b.globale - a.globale ||
-      a.nom.localeCompare(b.nom, "fr"));
+      b.inter - a.inter || a.nom.localeCompare(b.nom, "fr"));
     const groupes = new Set(mesures.map((mot) => mot.groupe));
     const positifs = mesures.filter((mot) => mot.inter > 0).length;
     texte("structuralSummary",
