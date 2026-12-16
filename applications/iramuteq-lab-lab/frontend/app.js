@@ -20342,8 +20342,10 @@ async function startAnalysis(analysisKind = "chd") {
           config[nom] = sourceHistorique.preparationConfig[nom];
         }
       }
-      log("[info] Similitudes depuis l'historique CHD : utilisation du corpus " +
-        "restauré et de ses paramètres lexicaux d'origine ; aucune CHD relancée.");
+      log(isStructuralMode
+        ? "[info] Module structural depuis la CHD historique : corpus et préparation d'origine restaurés ; pas de CHD."
+        : "[info] Similitudes depuis l'historique CHD : utilisation du corpus " +
+          "restauré et de ses paramètres lexicaux d'origine ; aucune CHD relancée.");
     }
     if ((analysisKind === "chd" || analysisKind === "simi" || isStructuralMode) &&
         config.iramuteq_classif_mode === "simple" &&
@@ -20353,11 +20355,15 @@ async function startAnalysis(analysisKind = "chd") {
       // Le backend vérifie aussi le contenu du corpus, les options et le propriétaire.
       // Aucune classe CHD n'est recalculée pour les seules similitudes.
       config.preparation_cache_id = etatPreparationCorpus.cacheId;
-      log((analysisKind === "simi" || isStructuralMode)
-        ? "[info] Réseau lexical : réutilisation demandée du prétraitement existant (contrôle serveur)."
-        : "[info] Prétraitement déjà calculé : cache réutilisable pour la CHD.");
+      log(isStructuralMode
+        ? "[info] Module structural : cache de préparation lexicale demandé."
+        : analysisKind === "simi"
+          ? "[info] Similitudes : réutilisation demandée du prétraitement existant (contrôle serveur)."
+          : "[info] Prétraitement déjà calculé : cache réutilisable pour la CHD.");
     } else if (analysisKind === "simi" || isStructuralMode) {
-      log("[info] Réseau lexical : aucun cache compatible ; préparation lexicale nécessaire, sans CHD.");
+      log(isStructuralMode
+        ? "[info] Module structural : aucun cache compatible ; préparation lexicale nécessaire, sans CHD."
+        : "[info] Similitudes : aucun cache lexical compatible détecté ; préparation lexicale nécessaire, sans CHD.");
     }
     let streamedLogCount = 0;
     let lastTicketHeartbeatAt = 0;
