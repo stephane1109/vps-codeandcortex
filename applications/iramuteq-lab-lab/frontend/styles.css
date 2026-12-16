@@ -3445,14 +3445,13 @@ body.comparison-ab-fullscreen-open {
   overflow: visible;
 }
 
-#structuralScatter .structural-scatter-svg circle {
+#structuralScatter .structural-scatter-svg rect[role="button"] {
   cursor: pointer;
-  transition: r 130ms ease, fill-opacity 130ms ease;
+  transition: filter 130ms ease;
 }
 
-#structuralScatter .structural-scatter-svg circle:hover {
-  fill-opacity: 1;
-  stroke-width: 3;
+#structuralScatter .structural-scatter-svg rect[role="button"]:hover {
+  filter: brightness(1.13);
 }
 
 #structuralTable .result-table-wrap {
@@ -3466,7 +3465,8 @@ body.comparison-ab-fullscreen-open {
 }
 
 #structuralTable .result-table td:last-child {
-  min-width: 13rem;
+  min-width: 9rem;
+  font-variant-numeric: tabular-nums;
 }
 
 #structuralSourceStatus,
@@ -3489,6 +3489,79 @@ body.comparison-ab-fullscreen-open {
   border: 1px solid var(--line);
   border-radius: 16px;
   overflow: hidden;
+}
+
+/* Graphe indépendant : communautés elliptiques, palette pastel et
+   surface plus grande pour conserver les écarts entre les diamètres. */
+.structural-network-stage {
+  min-height: 740px;
+  height: min(86vh, 1060px);
+  background:
+    radial-gradient(ellipse at 42% 38%, #ffffff 0%, #f8fbfd 58%, #edf4f9 100%);
+  border-color: #dce5ed;
+  box-shadow: inset 0 1px 4px rgba(32, 57, 78, 0.055);
+}
+
+.structural-network-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.8rem 1.25rem;
+  margin: 0.85rem 0 0.45rem;
+}
+
+.structural-network-toolbar .check-option {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin: 0;
+  font-size: 0.87rem;
+}
+
+.structural-network-toolbar .secondary-button {
+  margin-left: auto;
+}
+
+.structural-network-legend {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.1rem;
+  margin: 0.7rem 0 0.4rem;
+  font-size: 0.85rem;
+  color: var(--ink-soft);
+}
+
+.structural-legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.43rem;
+  white-space: nowrap;
+  font-weight: 600;
+}
+
+.structural-legend-dot {
+  width: 0.85rem;
+  height: 0.85rem;
+  border-radius: 50%;
+  border: 1px solid rgba(17, 36, 48, 0.15);
+  flex-shrink: 0;
+}
+
+.structural-legend-note {
+  font-size: 0.8rem;
+  opacity: 0.82;
+}
+
+@media (max-width: 720px) {
+  .structural-network-stage {
+    min-height: 510px;
+    height: 74vh;
+  }
+
+  .structural-network-toolbar .secondary-button {
+    margin-left: 0;
+  }
 }
 
 #simiBurtNetworkStatus {
