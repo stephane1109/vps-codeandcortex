@@ -1764,7 +1764,31 @@ run_batch <- function() {
       } else {
         log_info("AFC variables étoilées : coordonnées insuffisantes, export PNG de secours généré.", progress = 80)
       }
-      ecrire_csv_6_decimales(afc_vars_obj$modalites_stats, file.path(afc_dir, "stats_modalites.csv"), row.names = FALSE)
+      # Présenter les statistiques exportées avec des libellés lisibles,
+      # sans modifier les colonnes internes nécessaires aux graphiques AFC.
+      stats_modalites_export <- afc_vars_obj$modalites_stats
+      if ("frequency" %in% names(stats_modalites_export)) {
+        # Les fréquences sont des effectifs de segments : aucune décimale.
+        stats_modalites_export$frequency <- ifelse(
+          is.na(stats_modalites_export$frequency),
+          NA_character_,
+          formatC(
+            round(as.numeric(stats_modalites_export$frequency)),
+            format = "f", digits = 0
+          )
+        )
+        names(stats_modalites_export)[
+          names(stats_modalites_export) == "frequency"
+        ] <- "frequence"
+      }
+      names(stats_modalites_export)[
+        names(stats_modalites_export) == "Classe_max"
+      ] <- "Classe"
+      ecrire_csv_6_decimales(
+        stats_modalites_export,
+        file.path(afc_dir, "stats_modalites.csv"),
+        row.names = FALSE
+      )
       if (!is.null(afc_vars_obj$ca$eig)) {
         ecrire_csv_6_decimales(as.data.frame(afc_vars_obj$ca$eig), file.path(afc_dir, "valeurs_propres_vars.csv"), row.names = TRUE)
       }
