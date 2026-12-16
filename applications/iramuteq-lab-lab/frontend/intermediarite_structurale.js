@@ -17,7 +17,9 @@ function el(id) {
 }
 
 function lireNombre(valeur) {
-  const nombre = Number(String(valeur ?? "").trim().replace(",", "."));
+  const texteBrut = String(valeur ?? "").trim();
+  if (!texteBrut) return Number.NaN;
+  const nombre = Number(texteBrut.replace(",", "."));
   return Number.isFinite(nombre) ? nombre : Number.NaN;
 }
 
@@ -690,6 +692,9 @@ export async function chargerIntermediariteStructurale(statistiques, liens, sour
       mesures.length + " mots, " + donnees.liens.length +
       " relations pondérées, " + groupes.size + " communautés de Louvain. " +
       "Intermédiarité intercommunautaire calculée sur le réseau complet. " +
+      (groupes.size <= 1
+        ? "Une seule communauté détectée : l'intermédiarité intercommunautaire est nulle par définition. "
+        : "") +
       mesures.filter((m) => m.pont).length + " points d'articulation " +
       "intercommunautaires ; profils répartis selon les quartiles observés.");
     texte("structuralSourceStatus", "Source : " + derniereSource +
