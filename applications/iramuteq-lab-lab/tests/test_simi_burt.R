@@ -76,13 +76,16 @@ mesures_ponts <- enrichir_indicateurs_burt_communautes(
 indice_passerelle <- which(mesures_ponts$mot == "passerelle")
 stopifnot(length(indice_passerelle) == 1L)
 stopifnot(mesures_ponts$mot_pont[indice_passerelle])
+stopifnot(mesures_ponts$point_articulation[indice_passerelle])
+stopifnot(!mesures_ponts$liaison_prioritaire[indice_passerelle])
 stopifnot(mesures_ponts$nombre_communautes_voisines[indice_passerelle] >= 2L)
 stopifnot(mesures_ponts$liens_intercommunautaires[indice_passerelle] >= 1L)
 stopifnot(is.finite(mesures_ponts$intermediarite[indice_passerelle]))
 stopifnot(all(c(
   "communaute", "communautes_voisines", "nombre_communautes_voisines",
   "liens_intercommunautaires", "force_intercommunautaire",
-  "intermediarite", "mot_pont"
+  "intermediarite", "point_articulation", "mot_pont",
+  "liaison_prioritaire"
 ) %in% names(mesures_ponts)))
 
 # Le rendu réseau repose sur un sous-ensemble, les scores restent complets.
@@ -99,5 +102,25 @@ stopifnot(nrow(ligne_isolee) == 1L)
 stopifnot(!ligne_isolee$mot_pont)
 stopifnot(ligne_isolee$nombre_communautes_voisines == 0L)
 stopifnot(ligne_isolee$liens_intercommunautaires == 0L)
+stopifnot(!ligne_isolee$point_articulation)
+
+# Une étoile possède un point d'articulation, mais son centre n'est pas
+# nécessairement un pont entre plusieurs communautés lexicales substantielles.
+mesures_etoile <- enrichir_indicateurs_burt_communautes(
+  etoile, calculer_indicateurs_burt(etoile)
+)
+centre_etoile <- mesures_etoile[mesures_etoile$mot == "centre", , drop = FALSE]
+stopifnot(centre_etoile$point_articulation)
+stopifnot(!centre_etoile$mot_pont)
+
+# Un cycle offre plusieurs chemins de substitution : aucun passage obligé.
+cycle <- igraph::make_ring(6L, directed = FALSE)
+igraph::V(cycle)$name <- paste0("cycle_", seq_len(6L))
+igraph::E(cycle)$weight <- rep(1, igraph::ecount(cycle))
+mesures_cycle <- enrichir_indicateurs_burt_communautes(
+  cycle, calculer_indicateurs_burt(cycle)
+)
+stopifnot(!any(mesures_cycle$point_articulation))
+stopifnot(!any(mesures_cycle$mot_pont))
 
 cat("Tests de Burt : indicateurs, mots-ponts, communautés, réseau et isolés.\n")
