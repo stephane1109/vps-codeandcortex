@@ -11066,6 +11066,32 @@ function viderResultatsMotDialogue() {
   }
 }
 
+// Colorer uniquement la p-value, selon le seuil effectivement utilisé
+// par le calcul des spécificités : p < 0,01 (non arrondi).
+function classePValueSpecificites({ row, columnIndex, headers }) {
+  const indiceValeur = headerIndex(headers, ["p_value"]);
+  if (indiceValeur < 0 || columnIndex !== indiceValeur) return "";
+
+  const indiceSeuil = headerIndex(headers, ["significativite_p_0_01"]);
+  if (indiceSeuil >= 0) {
+    const indication = String(row[indiceSeuil] ?? "")
+      .replace(/\s+/g, "").replace(",", ".").toLowerCase();
+    if (indication === "p<0.01") return "specificites-p-significative";
+    if (indication === "p≥0.01" || indication === "p>=0.01") {
+      return "specificites-p-non-significative";
+    }
+  }
+
+  // Repli pour les anciens fichiers dépourvus de colonne de significativité.
+  const brute = String(row[indiceValeur] ?? "").trim();
+  if (brute.startsWith("<")) return "specificites-p-significative";
+  const valeur = parseTableNumber(brute);
+  if (!Number.isFinite(valeur)) return "";
+  return valeur < 0.01
+    ? "specificites-p-significative"
+    : "specificites-p-non-significative";
+}
+
 function afficherResultatsMotDialogue(payload, terme, variable, index) {
   // Les données proviennent exclusivement de la route historique d'un mot.
   const fichiers = Array.isArray(payload?.files) ? payload.files : [];
@@ -11120,7 +11146,8 @@ function afficherResultatsMotDialogue(payload, terme, variable, index) {
   renderTable(specificitiesDialogResultTable, tableau, {
     title: "specificites_terme_modalites.csv",
     maxRows: 500,
-    emptyMessage: "Aucune spécificité calculée pour ce mot."
+    emptyMessage: "Aucune spécificité calculée pour ce mot.",
+    cellClassName: classePValueSpecificites
   });
 
   const image = document.createElement("img");
@@ -16597,7 +16624,8 @@ async function renderSpecificitiesExports(index) {
     renderTable(resultContainers.specificitiesTermTable, displayedTable, {
       title: "specificites_terme_modalites.csv",
       maxRows: 500,
-      emptyMessage: "Aucun résultat de spécificité disponible."
+      emptyMessage: "Aucun résultat de spécificité disponible.",
+      cellClassName: classePValueSpecificites
     });
   }
   renderImage(resultContainers.specificitiesPlot, plotFile, "Graphique des spécificités par modalité");
