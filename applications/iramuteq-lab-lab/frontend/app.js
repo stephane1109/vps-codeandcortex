@@ -431,6 +431,7 @@ const appState = {
   corpusText: "",
   corpusLoading: false,
   corpusLoadToken: 0,
+  historySimiSource: null,
   afcStarredVariablesChoices: [],
   corpusStarredDocs: [],
   corpusStarredModalitiesByVariable: {},
@@ -1606,6 +1607,74 @@ async function purgePersistentAnalysisHistory() {
   }
 }
 
+// Une CHD retrouvée dans l'historique fournit le corpus original et ses
+// paramètres lexicaux aux similitudes, sans importer de nouveau fichier.
+function restaurerSourceSimilitudesDepuisChdHistorique(entree, artefacts, configuration = null) {
+  if (entree?.analysisKind !== "chd") return false;
+  const fichierCorpus = (Array.isArray(artefacts) ? artefacts : []).find((fichier) =>
+    String(fichier?.relativePath || "").replaceAll("\\", "/").split("/").pop() ===
+      "corpus_original_importe.txt" && fichier.encoding === "utf8"
+  );
+  const texte = String(fichierCorpus?.data || "");
+  if (!texte.trim()) {
+    appState.historySimiSource = null;
+    log("[info] Corpus original absent des exports de cette CHD : impossible de reprendre directement les similitudes.");
+    return false;
+  }
+
+  // Remplacer toute ancienne sélection locale par le corpus exact du job.
+  // Aucun événement change n'est généré sur le champ fichier.
+  appState.corpusLoadToken += 1;
+  appState.corpusLoading = false;
+  if (corpusFileInput) corpusFileInput.value = "";
+  reinitialiserPreparationCorpus();
+  const nomCorpus = normalizeRuntimeCorpusName(entree.corpusName) || "corpus.txt";
+  appState.corpusFileName = nomCorpus;
+  appState.corpusText = texte;
+  const metadonnees = extractStarredMetadataFromCorpusText(texte);
+  appState.afcStarredVariablesChoices = metadonnees.variables;
+  appState.corpusStarredDocs = metadonnees.docs;
+  appState.corpusStarredModalitiesByVariable = metadonnees.modalitiesByVariable;
+  // Le corpus est disponible en mémoire. L'ancien cache de préparation n'est
+  // pas déclaré prêt : le serveur revalidera tout cache compatible.
+  etatPreparationCorpus.corpusDejaImporte = true;
+  etatPreparationCorpus.statut = "a_valider";
+  const configOriginale = configuration && typeof configuration === "object" &&
+    !Array.isArray(configuration) ? configuration : null;
+  appState.historySimiSource = {
+    analysisId: String(entree.id || entree.analysisId || ""),
+    corpusName: nomCorpus,
+    preparationConfig: configOriginale,
+    corpusText: texte
+  };
+
+  if (fileInfo) {
+    fileInfo.textContent = "Corpus restauré depuis la CHD historique : " +
+      nomCorpus + " (" + getFileSizeLabel(new Blob([texte])) + ").";
+  }
+  if (corpusPreview) {
+    corpusPreview.textContent = texte.slice(0, 4000).trim() || "Corpus restauré.";
+  }
+  if (annotationCorpusText) annotationCorpusText.value = texte;
+  renderAnnotationPreview();
+  renderAfcStarredVariablesPickers(document, { resetSelection: true });
+  renderSuiviControls(document, { resetSelection: true });
+  afficherSynthesePreparationCorpus();
+  const information = document.getElementById("simiHistoriqueSourceInfo");
+  if (information) {
+    information.textContent = "Source active : CHD enregistrée « " + nomCorpus +
+      " ». Corpus original et termes de la CHD réutilisés ; " +
+      "aucune nouvelle classification CHD n'est nécessaire.";
+  }
+  log("[info] Source des similitudes restaurée depuis la CHD historique « " +
+    nomCorpus + " » : corpus réutilisable sans réimportation ni nouvelle CHD.");
+  if (!configOriginale) {
+    log("[info] Les paramètres lexicaux d'origine sont absents de cet historique ; " +
+      "les paramètres courants seront employés pour reconstruire la matrice.");
+  }
+  return true;
+}
+
 async function activatePersistentAnalysisHistoryEntry(entry) {
   let refreshed;
   try {
@@ -1662,6 +1731,11 @@ async function activatePersistentAnalysisHistoryEntry(entry) {
       createVirtualFileFromArtifact(artifact, restoredEntry.folderName || restoredEntry.jobId || restoredEntry.id)
     );
     await handleExportsFolderSelection(virtualFiles, restoredEntry.navigationTarget || "resultats_chd");
+    if (restoredEntry.analysisKind === "chd") {
+      restaurerSourceSimilitudesDepuisChdHistorique(
+        restoredEntry, artifacts, payload?.sourcePreparationConfig
+      );
+    }
     renderAnalysisSummary(restoredEntry.summary || null);
     renderZipfChart(restoredEntry.summary || null);
     setSidebarRuntimeStatus("Résultats restaurés depuis votre historique.", "success");
@@ -1720,6 +1794,11 @@ async function activateAnalysisHistoryEntry(entryId) {
   }
 
   await handleExportsFolderSelection(virtualFiles, entry.navigationTarget || "resultats_chd");
+  if (entry.analysisKind === "chd") {
+    restaurerSourceSimilitudesDepuisChdHistorique(
+      entry, entry.artifacts, entry.sourcePreparationConfig || null
+    );
+  }
   renderAnalysisSummary(entry.summary || null);
   renderZipfChart(entry.summary || null);
 
@@ -19841,6 +19920,14 @@ corpusFileInput.addEventListener("change", async () => {
   const selectedFile = corpusFileInput.files?.[0];
   const loadToken = appState.corpusLoadToken + 1;
   appState.corpusLoadToken = loadToken;
+  // Une nouvelle importation explicite ne doit jamais réutiliser la CHD
+  // historique comme source implicite pour les similitudes.
+  appState.historySimiSource = null;
+  const informationHistorique = document.getElementById("simiHistoriqueSourceInfo");
+  if (informationHistorique) {
+    informationHistorique.textContent =
+      "Les similitudes utilisent les termes de la CHD active et le corpus chargé.";
+  }
 
   if (!selectedFile) {
     reinitialiserPreparationCorpus();
@@ -20149,6 +20236,24 @@ async function startAnalysis(analysisKind = "chd") {
     progression.set(10, "Dépendances prêtes. Réservation de l'accès serveur...");
 
     const config = buildJobConfig(analysisKind);
+    const sourceHistorique = appState.historySimiSource;
+    if (analysisKind === "simi" && sourceHistorique &&
+        sourceHistorique.analysisId === String(appState.activeAnalysisHistoryId || "") &&
+        sourceHistorique.corpusText === corpusText &&
+        sourceHistorique.corpusName === corpusName) {
+      // La CHD déjà calculée définit le corpus et les paramètres lexicaux.
+      // Les réglages propres aux similitudes, dont les mots choisis, le seuil,
+      // la méthode, les communautés et le dessin, restent ceux de l'utilisateur.
+      for (const nom of CLES_PREPARATION_CORPUS) {
+        if (Object.prototype.hasOwnProperty.call(
+          sourceHistorique.preparationConfig || {}, nom
+        )) {
+          config[nom] = sourceHistorique.preparationConfig[nom];
+        }
+      }
+      log("[info] Similitudes depuis l'historique CHD : utilisation du corpus " +
+        "restauré et de ses paramètres lexicaux d'origine ; aucune CHD relancée.");
+    }
     if ((analysisKind === "chd" || analysisKind === "simi") &&
         config.iramuteq_classif_mode === "simple" &&
         etatPreparationCorpus.statut === "pret" && etatPreparationCorpus.cacheId &&
