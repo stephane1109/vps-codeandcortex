@@ -724,7 +724,15 @@
               <div class="section-stack">
                 <article class="card">
                   <p class="field-help field-help--alert">
-                    Réalisez d'abord une CHD. L'analyse de similitudes réutilise ensuite les termes les plus fréquents issus de la CHD.
+                    L'analyse de similitudes utilise les termes de la CHD sélectionnée.
+                    Vous pouvez rouvrir une CHD depuis « Mes analyses » : le corpus
+                    original et les paramètres lexicaux sauvegardés sont alors repris
+                    automatiquement, sans réimporter le fichier ni relancer la classification.
+                    La matrice lexicale n'est recalculée que si aucun cache compatible
+                    n'est disponible.
+                  </p>
+                  <p id="simiHistoriqueSourceInfo" class="field-help" aria-live="polite">
+                    Les similitudes utilisent les termes de la CHD active et le corpus chargé.
                   </p>
                   <h3>Résultat</h3>
                   <div class="toolbar">
