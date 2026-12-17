@@ -3418,7 +3418,8 @@ function buildJobConfig(analysisKind = "chd") {
     autoDiscriminantScoreMode
   } = resolveClassesModeConfig();
   const discriminationSimpleProfile = classesMode === "discrimination_simple" ? "ciblee" : "equilibre";
-  const simiThresholdValue = Number(document.getElementById("simiThreshold").value);
+  const simiThresholdText = String(document.getElementById("simiThreshold").value || "").trim();
+  const simiThresholdValue = simiThresholdText === "" ? null : Number(simiThresholdText);
   const simiSpacingValue = Number(document.getElementById("simiSpacing")?.value);
   const simiSpacing = Number.isFinite(simiSpacingValue)
     ? Math.min(3, Math.max(0.8, simiSpacingValue))
@@ -3509,7 +3510,7 @@ function buildJobConfig(analysisKind = "chd") {
     suivi_amplification_signal: Math.max(1, Number(document.getElementById("suiviSignalAmplification")?.value) || 1),
     top_n: Number(document.getElementById("topNWords").value) || 20,
     simi_method: document.getElementById("simiMethod").value,
-    simi_seuil: Number.isFinite(simiThresholdValue) && simiThresholdValue > 0 ? simiThresholdValue : null,
+    simi_seuil: simiThresholdValue !== null && Number.isFinite(simiThresholdValue) && simiThresholdValue >= 0 ? simiThresholdValue : null,
     simi_top_terms: Number(document.getElementById("simiTopTerms").value) || 100,
     simi_terms_selected: splitCsvValues(document.getElementById("simiTermsSelected").value),
     simi_max_tree: document.getElementById("simiMaxTree").checked,
