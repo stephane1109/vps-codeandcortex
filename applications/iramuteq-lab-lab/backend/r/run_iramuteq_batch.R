@@ -1876,6 +1876,7 @@ run_batch <- function() {
           edge_width_by_index = scalar_bool(config$simi_edge_width_by_index, TRUE),
           edge_labels = scalar_bool(config$simi_edge_labels, FALSE),
           halo = scalar_bool(config$simi_halo, TRUE),
+          vertex_text_by_freq = scalar_bool(config$simi_vertex_text_by_freq, TRUE),
           info_text = paste0("Analyse de similitudes de Vergès - espacement ", simi_layout_spacing)
         )
         log_info("Graphe de similitudes JSON Cytoscape exporté.", progress = 85)
@@ -1892,6 +1893,7 @@ run_batch <- function() {
               edge_width_by_index = scalar_bool(config$simi_edge_width_by_index, TRUE),
               edge_labels = scalar_bool(config$simi_edge_labels, FALSE),
               halo = FALSE,
+              vertex_text_by_freq = scalar_bool(config$simi_vertex_text_by_freq, TRUE),
               info_text = paste0("Analyse de similitudes de Vergès - espacement ", simi_layout_spacing, " - sans halos")
             )
             log_info("Graphe de similitudes JSON Cytoscape exporté sans halos.", progress = 85)
