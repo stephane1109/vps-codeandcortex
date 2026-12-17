@@ -1,4 +1,5 @@
 import { closeParameterDialogs, createProgressionController } from "./progression.js";
+import { creerGrapheCommunautesSimilitude } from "./similitude_communautes.js?v=20261217-halos-dynamiques";
 import {
   initialiserIntermediariteStructurale,
   chargerIntermediariteStructurale,
@@ -18,6 +19,7 @@ const CYTOSCAPE_BUBBLESETS_ESM_URL = "https://cdn.jsdelivr.net/npm/cytoscape-bub
 
 let simiCytoscapeRuntimePromise = null;
 let activeSimiCytoscape = null;
+let activeSimiCytoscapeCommunautes = null;
 
 const corpusFileInput = document.getElementById("corpusFile");
 const importCorpusTabBtn = document.getElementById("importCorpusTabBtn");
@@ -11073,22 +11075,26 @@ function applySimiZoom() {
   }
 
   const zoom = Math.min(3, Math.max(0.4, Number(appState.simiZoom) || 1));
-  const cytoscapeDestroyed = typeof activeSimiCytoscape?.destroyed === "function"
-    ? activeSimiCytoscape.destroyed()
-    : false;
-  if (activeSimiCytoscape && !cytoscapeDestroyed) {
-    const extent = activeSimiCytoscape.extent();
-    const renderedCenter = activeSimiCytoscape.container()?.getBoundingClientRect();
-    if (Math.abs(zoom - 1) <= 0.01) {
-      activeSimiCytoscape.fit(undefined, 56);
-    } else {
-      activeSimiCytoscape.zoom({
-        level: zoom,
-        renderedPosition: {
-          x: Math.max(1, (renderedCenter?.width || extent.w || 1) / 2),
-          y: Math.max(1, (renderedCenter?.height || extent.h || 1) / 2)
-        }
-      });
+  const graphesActifs = [
+    activeSimiCytoscape,
+    activeSimiCytoscapeCommunautes?.graphe
+  ].filter((graphe) => graphe && typeof graphe.destroyed === "function" && !graphe.destroyed());
+
+  if (graphesActifs.length) {
+    for (const graphe of graphesActifs) {
+      const extent = graphe.extent();
+      const cadre = graphe.container()?.getBoundingClientRect();
+      if (Math.abs(zoom - 1) <= 0.01) {
+        graphe.fit(undefined, 56);
+      } else {
+        graphe.zoom({
+          level: zoom,
+          renderedPosition: {
+            x: Math.max(1, (cadre?.width || extent.w || 1) / 2),
+            y: Math.max(1, (cadre?.height || extent.h || 1) / 2)
+          }
+        });
+      }
     }
     return;
   }
@@ -13002,6 +13008,10 @@ function destroyActiveSimiCytoscape() {
     activeSimiCytoscape.destroy();
   }
   activeSimiCytoscape = null;
+  if (activeSimiCytoscapeCommunautes) {
+    activeSimiCytoscapeCommunautes.detruire();
+    activeSimiCytoscapeCommunautes = null;
+  }
 }
 
 async function loadSimiCytoscapeRuntime() {
@@ -13252,6 +13262,7 @@ async function renderSimilitudeGraphs(container, pngFile, graphJsonFile, htmlFil
   stack.className = "simi-graph-stack";
 
   let cytoscapeTask = null;
+  let communautesTask = null;
   if (graphJsonFile) {
     const cyBlock = document.createElement("section");
     cyBlock.className = "simi-graph-block";
@@ -13311,6 +13322,72 @@ async function renderSimilitudeGraphs(container, pngFile, graphJsonFile, htmlFil
     stack.appendChild(pngBlock);
   }
 
+  // Troisième graphique : même réseau, communautés réellement calculées,
+  // disposition communautaire, déplacement libre des nœuds et halos optionnels.
+  if (graphJsonFile) {
+    const blocCommunautes = document.createElement("section");
+    blocCommunautes.className = "simi-graph-block";
+
+    const titreCommunautes = document.createElement("h4");
+    titreCommunautes.className = "simi-graph-title";
+    titreCommunautes.textContent = "Graphe expérimental — communautés et halos";
+
+    const controlesCommunautes = document.createElement("div");
+    controlesCommunautes.className = "simi-communautes-controles";
+
+    const etiquetteHalo = document.createElement("label");
+    etiquetteHalo.className = "check-option";
+    etiquetteHalo.htmlFor = "simiCommunautesHalo";
+    const caseHalo = document.createElement("input");
+    caseHalo.id = "simiCommunautesHalo";
+    caseHalo.type = "checkbox";
+    caseHalo.checked = Boolean(document.getElementById("simiHalo")?.checked);
+    const texteHalo = document.createElement("span");
+    texteHalo.textContent = "Afficher les halos des communautés";
+    etiquetteHalo.append(caseHalo, texteHalo);
+
+    const aide = document.createElement("span");
+    aide.className = "field-help";
+    aide.textContent = "Le nombre de halos dépend des communautés calculées, et non d'un nombre fixé à l'avance.";
+    controlesCommunautes.append(etiquetteHalo, aide);
+
+    const sceneCommunautes = document.createElement("div");
+    sceneCommunautes.className = "simi-communautes-stage";
+    const statutCommunautes = document.createElement("p");
+    statutCommunautes.className = "field-help simi-communautes-status";
+    statutCommunautes.textContent = "Chargement de la vue communautaire...";
+
+    blocCommunautes.append(titreCommunautes, controlesCommunautes, sceneCommunautes, statutCommunautes);
+    stack.appendChild(blocCommunautes);
+
+    caseHalo.addEventListener("change", () => {
+      activeSimiCytoscapeCommunautes?.definirHalo(caseHalo.checked);
+      const reglageHalo = document.getElementById("simiHalo");
+      if (reglageHalo) reglageHalo.checked = caseHalo.checked;
+    });
+
+    communautesTask = (async () => {
+      const donnees = JSON.parse(await graphJsonFile.text());
+      if (donnees?.success === false || donnees?.error) {
+        throw new Error(String(donnees.error || "Export JSON indisponible"));
+      }
+      const { cytoscape } = await loadSimiCytoscapeRuntime();
+      activeSimiCytoscapeCommunautes = creerGrapheCommunautesSimilitude({
+        conteneur: sceneCommunautes,
+        statut: statutCommunautes,
+        donnees,
+        fabriqueCytoscape: cytoscape,
+        afficherHalo: caseHalo.checked
+      });
+    })().catch((error) => {
+      sceneCommunautes.replaceChildren(
+        createDiagnosticState("Le troisième graphe n'a pas pu être affiché. Les autres rendus restent disponibles.")
+      );
+      statutCommunautes.textContent = "Erreur du rendu communautaire : " + (error?.message || String(error));
+      log("[error] Graphe communautaire expérimental : " + (error?.message || String(error)));
+    });
+  }
+
   if (!graphJsonFile && htmlFile) {
     const htmlBlock = document.createElement("section");
     htmlBlock.className = "simi-graph-block";
@@ -13334,9 +13411,7 @@ async function renderSimilitudeGraphs(container, pngFile, graphJsonFile, htmlFil
   }
 
   container.appendChild(stack);
-  if (cytoscapeTask) {
-    await cytoscapeTask;
-  }
+  await Promise.all([cytoscapeTask, communautesTask].filter(Boolean));
   applySimiZoom();
 }
 
