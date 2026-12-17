@@ -50,7 +50,8 @@ function extraireCommunautes(donnees) {
   communautes.forEach((groupe, indice) => {
     groupe.numero = indice + 1;
     groupe.nom = "C" + groupe.numero;
-    groupe.couleur = couleursHalos.get(groupe.identifiant) ||
+    groupe.couleur = groupe.membres.find((noeud) => noeud.color_iramuteq)?.color_iramuteq ||
+      couleursHalos.get(groupe.identifiant) ||
       groupe.membres.find((noeud) => noeud.color)?.color ||
       PALETTE_REPLI[indice % PALETTE_REPLI.length];
   });
@@ -60,65 +61,44 @@ function extraireCommunautes(donnees) {
 function positionsDuGraphe(donnees, communautes) {
   const noeuds = Array.isArray(donnees?.nodes) ? donnees.nodes : [];
   const positions = new Map();
-  const positionsExactes = noeuds.every((noeud) =>
-    Number.isFinite(Number(noeud.x_igraph)) &&
-    Number.isFinite(Number(noeud.y_igraph)) &&
-    noeud.x_igraph !== null && noeud.y_igraph !== null
+  const champsDisponibles = (champX, champY) => noeuds.every((noeud) =>
+    noeud[champX] !== null && noeud[champY] !== null &&
+    noeud[champX] !== undefined && noeud[champY] !== undefined &&
+    Number.isFinite(Number(noeud[champX])) &&
+    Number.isFinite(Number(noeud[champY]))
   );
 
-  if (positionsExactes) {
-    for (const noeud of noeuds) {
-      positions.set(String(noeud.id || noeud.label || ""), {
-        x: Number(noeud.x_igraph),
-        y: Number(noeud.y_igraph)
-      });
-    }
-    return { positions, positionsExactes: true };
+  // Priorité au placement réellement calculé avec sna comme dans IRaMuTeQ 3.0.
+  const layoutReference = String(donnees?.meta?.iramuteq_layout_method || "");
+  const estIramuteq = layoutReference === "iramuteq_sna_fruchterman_reingold";
+  let champX = "x";
+  let champY = "y";
+  let source = "disposition historique";
+
+  if (estIramuteq && champsDisponibles("x_iramuteq", "y_iramuteq")) {
+    champX = "x_iramuteq";
+    champY = "y_iramuteq";
+    source = "Fruchterman-Reingold 2D (sna, IRaMuTeQ 3.0)";
+  } else if (champsDisponibles("x_igraph", "y_igraph")) {
+    champX = "x_igraph";
+    champY = "y_igraph";
+    source = "disposition du PNG igraph (repli)";
+  } else if (!champsDisponibles("x", "y")) {
+    throw new Error("Aucune coordonnée valide : un nouveau calcul de similitude est nécessaire.");
   }
 
-  // Compatibilité avec les anciennes archives JSON : approximation radiale.
-  // Une nouvelle analyse est nécessaire pour retrouver la géométrie PNG exacte.
-  const espacement = nombreBorne(donnees?.meta?.layout_spacing, 1.7, 0.8, 3);
-  const nombreNoeuds = noeuds.length;
-  const forces = new Map(noeuds.map((noeud) => [String(noeud.id || noeud.label || ""), 0]));
-  for (const lien of (Array.isArray(donnees?.edges) ? donnees.edges : [])) {
-    const poids = nombreBorne(lien.weight, 0, 0, Number.MAX_SAFE_INTEGER);
-    const source = String(lien.source || lien.from || "");
-    const cible = String(lien.target || lien.to || "");
-    forces.set(source, (forces.get(source) || 0) + poids);
-    forces.set(cible, (forces.get(cible) || 0) + poids);
+  for (const noeud of noeuds) {
+    positions.set(String(noeud.id || noeud.label || ""), {
+      x: Number(noeud[champX]),
+      y: Number(noeud[champY])
+    });
   }
-  let identifiantCentral = "";
-  let forceMax = -Infinity;
-  for (const [identifiant, force] of forces) {
-    if (force > forceMax) {
-      forceMax = force;
-      identifiantCentral = identifiant;
-    }
-  }
-  const groupeCentral = communautes.find((groupe) =>
-    groupe.membres.some((noeud) => String(noeud.id || noeud.label || "") === identifiantCentral)
-  ) || communautes[0];
-  const autresGroupes = communautes.filter((groupe) => groupe !== groupeCentral);
-  const rayon = Math.max(850, 92 * Math.sqrt(nombreNoeuds)) * espacement / 1.7;
-
-  for (const [indice, groupe] of [groupeCentral, ...autresGroupes].entries()) {
-    const centreX = groupe.membres.reduce((a, noeud) => a + Number(noeud.x || 0), 0) / groupe.membres.length;
-    const centreY = groupe.membres.reduce((a, noeud) => a + Number(noeud.y || 0), 0) / groupe.membres.length;
-    const angle = autresGroupes.length
-      ? 2 * Math.PI * (indice - 1) / autresGroupes.length
-      : 0;
-    const xGroupe = indice === 0 ? 0 : rayon * Math.cos(angle);
-    const yGroupe = indice === 0 ? 0 : rayon * Math.sin(angle);
-    for (const noeud of groupe.membres) {
-      const id = String(noeud.id || noeud.label || "");
-      positions.set(id, {
-        x: xGroupe + (Number(noeud.x || 0) - centreX) * 0.5,
-        y: yGroupe - (Number(noeud.y || 0) - centreY) * 0.5
-      });
-    }
-  }
-  return { positions, positionsExactes: false };
+  return {
+    positions,
+    positionsExactes: source !== "disposition historique",
+    layoutIramuteq: source.startsWith("Fruchterman"),
+    source
+  };
 }
 
 function elementsDuGraphe(donnees, communautes, positions) {
@@ -141,7 +121,7 @@ function elementsDuGraphe(donnees, communautes, positions) {
           taille: taille,
           tailleTexte: tailleTexte,
           groupe: groupe.nom,
-          couleur: String(noeud.color || groupe.couleur)
+          couleur: String(noeud.color_iramuteq || groupe.couleur)
         },
         position: positions.get(id) || { x: 0, y: 0 }
       });
@@ -331,9 +311,10 @@ export function creerGrapheCommunautesSimilitude({
 
   const quantiteNoeuds = graphe.nodes().length;
   const quantiteAretes = graphe.edges().length;
-  const suffixe = calculPositions.positionsExactes
-    ? " Coordonnées du PNG igraph."
-    : " Ancien export : relancez l'analyse pour retrouver exactement les positions du PNG.";
+  const suffixe = " Placement : " + calculPositions.source + ". " +
+    (!calculPositions.layoutIramuteq
+      ? "Pour utiliser le placement IRaMuTeQ, installez sna et intergraph, puis relancez l'analyse."
+      : "");
   const resume = quantiteNoeuds + " nœuds, " + quantiteAretes + " arêtes, " +
     communautes.length + " communauté(s) calculée(s)." + suffixe +
     " Déplacez librement les nœuds.";
@@ -363,6 +344,7 @@ export function creerGrapheCommunautesSimilitude({
     graphe,
     communautes: communautes.length,
     positionsExactes: calculPositions.positionsExactes,
+    layoutIramuteq: calculPositions.layoutIramuteq,
     definirHalo(valeur) {
       halosVisibles = Boolean(valeur);
       demanderDessin();
