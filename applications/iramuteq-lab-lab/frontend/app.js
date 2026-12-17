@@ -2842,7 +2842,7 @@ function renderSimiTermsPicker(context, options = {}) {
 
   list.innerHTML = "";
 
-  const limit = Math.max(1, Number(topTermsInput.value) || 100);
+  const limit = Math.max(1, Number(topTermsInput.value) || 200);
   const choices = appState.simiTermsChoices.slice(0, limit);
   if (!choices.length) {
     meta.textContent = "Realisez d'abord une CHD pour alimenter les termes de similitudes.";
@@ -3508,7 +3508,7 @@ function buildJobConfig(analysisKind = "chd") {
     top_n: Number(document.getElementById("topNWords").value) || 20,
     simi_method: document.getElementById("simiMethod").value,
     simi_seuil: simiThresholdValue !== null && Number.isFinite(simiThresholdValue) && simiThresholdValue >= 0 ? simiThresholdValue : null,
-    simi_top_terms: Number(document.getElementById("simiTopTerms").value) || 100,
+    simi_top_terms: Number(document.getElementById("simiTopTerms").value) || 200,
     simi_terms_selected: splitCsvValues(document.getElementById("simiTermsSelected").value),
     simi_max_tree: document.getElementById("simiMaxTree").checked,
     simi_layout: document.getElementById("simiLayout").value,
