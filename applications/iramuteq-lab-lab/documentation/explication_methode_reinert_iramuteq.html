@@ -134,9 +134,9 @@
 .chd-terminal-stage-fin{background:#ffffff;border-color:#91c9c4}
 .chd-terminal-stage-fin strong{color:#086f6d}
 .chd-terminal-stage-fin .chd-terminal-mini-label{color:#086f6d}
-.chd-terminal-connecteur{height:25px;width:2px;margin:0 auto;background:#5b9fd1;position:relative}
-.chd-terminal-connecteur:after{content:"";position:absolute;bottom:-2px;left:-4px;border-left:5px solid transparent;border-right:5px solid transparent;border-top:8px solid #5b9fd1}
-.chd-terminal-branches{height:23px;border-left:2px solid #5b9fd1;margin:0 auto;width:2px}
+.chd-terminal-connecteur{height:25px;width:2px;margin:0 auto;background:#005C96;position:relative}
+.chd-terminal-connecteur:after{content:"";position:absolute;bottom:-2px;left:-4px;border-left:5px solid transparent;border-right:5px solid transparent;border-top:8px solid #005C96}
+.chd-terminal-branches{height:23px;border-left:2px solid #005C96;margin:0 auto;width:2px}
 .chd-terminal-feuilles{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:7px;max-width:725px;margin:0 auto}
 .chd-feuille{background:#fff;border:1px solid #c8ad40;border-top:3px solid #b91c1c;border-radius:7px;padding:8px 0;font-size:13px;font-weight:800;color:#8c1717}
 .chd-terminal-legende{font-size:12px!important;margin:10px 0!important;color:#665a33!important}
@@ -444,7 +444,7 @@
   left: 50%;
   width: 76px;
   transform: translateX(-50%);
-  background: #5096c9;
+  background: #005C96;
   clip-path: polygon(39% 0, 61% 0, 61% 67%, 85% 47%, 100% 59%, 50% 100%, 0 59%, 15% 47%, 39% 67%);
   border-radius: 0;
   box-shadow: none;
@@ -459,7 +459,7 @@
   height: 74px;
   margin: 3px auto;
   position: relative;
-  background: #5096c9;
+  background: #005C96;
   clip-path: polygon(39% 0, 61% 0, 61% 67%, 85% 47%, 100% 59%, 50% 100%, 0 59%, 15% 47%, 39% 67%);
   border-radius: 0;
   box-shadow: none;
@@ -625,7 +625,7 @@
 .phase1-tree__box small{display:block;margin-top:4px;font-weight:500;font-size:12px;line-height:1.35;color:#506072}
 .phase1-tree__box--root{background:#f3f6fa;border:1px solid #cfd9e4;color:#243749}
 .phase1-tree__box--a{background:#dff0ea;border:1px solid #b8d9cc;color:#20524b}
-.phase1-tree__box--b{background:#e6eef8;border:1px solid #c8d8ea;color:#294d79}
+.phase1-tree__box--b{background:#e6eef8;border:1px solid #c8d8ea;color:#005C96}
 .phase1-tree__arrow{display:flex;justify-content:center;align-items:center;color:#8a99ab;font-size:28px;line-height:1;margin:2px 0}
 .phase1-tree__note{margin-top:8px;font-size:13px;line-height:1.5;color:#556474;text-align:center}
 .phase1-demo .phase1-demo__resume{padding:10px 12px;border-radius:8px;background:#fff7e6;border-left:4px solid #d4a236}
@@ -853,15 +853,15 @@
 
 
 /* Exemple de 1 000 UCE : expliciter le gain algorithmique de l'ordonnancement AFC. */
-.afc-mille-exemple{margin:18px 0;padding:12px 16px;border:1px solid #bfd4e4;border-left:4px solid #5b9fd1;border-radius:12px;background:#f7fbfe;color:#243749;box-shadow:0 2px 12px rgba(49,101,145,.06)}
-.afc-mille-exemple summary{font-size:14px;font-weight:750;color:#1b4569;cursor:pointer;line-height:1.55}
-.afc-mille-exemple summary:focus-visible{outline:2px solid #5b9fd1;outline-offset:3px}
+.afc-mille-exemple{margin:18px 0;padding:12px 16px;border:1px solid #bfd4e4;border-left:4px solid #005C96;border-radius:12px;background:#f7fbfe;color:#243749;box-shadow:0 2px 12px rgba(49,101,145,.06)}
+.afc-mille-exemple summary{font-size:14px;font-weight:750;color:#005C96;cursor:pointer;line-height:1.55}
+.afc-mille-exemple summary:focus-visible{outline:2px solid #005C96;outline-offset:3px}
 .afc-mille-exemple[open] summary{margin-bottom:13px}
 .afc-mille-exemple p{margin:10px 0;line-height:1.6}
 .afc-mille-exemple__tableau{overflow-x:auto;margin:13px 0}
 .afc-mille-exemple__tableau table{width:100%;border-collapse:collapse;font-size:13px;background:#fbfdff}
 .afc-mille-exemple__tableau th,.afc-mille-exemple__tableau td{border-bottom:1px solid #d5e2eb;text-align:left;padding:9px 10px}
-.afc-mille-exemple__tableau th{background:#e8f1f8;font-weight:700;color:#284963}
+.afc-mille-exemple__tableau th{background:#e8f1f8;font-weight:700;color:#005C96}
 .afc-mille-exemple__synthese{border-left:3px solid #16848b;padding:9px 12px;background:#eaf7f7;border-radius:6px}
 .afc-mille-exemple__renvoi{font-size:13px;color:#516477}
 @media (max-width:700px){.afc-mille-exemple{padding:11px 12px}.afc-mille-exemple__tableau table{font-size:12px}}
@@ -869,15 +869,15 @@
 
 
 /* Passage explicite entre l'ordonnancement AFC (étape 3) et le choix de bipartition (étape 4). */
-.afc-passage-etape4{margin:18px 0 8px;padding:18px 20px;border:1px solid #bdcedd;border-left:5px solid #3184a9;border-radius:12px;background:#f5f9fc;color:#243749}
-.afc-passage-etape4 h4{margin:0 0 12px;color:#23455f;font-size:1.04rem}
+.afc-passage-etape4{margin:18px 0 8px;padding:18px 20px;border:1px solid #bdcedd;border-left:5px solid #005C96;border-radius:12px;background:#f5f9fc;color:#243749}
+.afc-passage-etape4 h4{margin:0 0 12px;color:#005C96;font-size:1.04rem}
 .afc-passage-etape4 p{margin:0 0 11px;line-height:1.65}
 .afc-passage-etape4 p:last-child{margin-bottom:0}
 .afc-passage-etape4__chaine{display:flex;align-items:stretch;gap:8px;margin:12px 0 15px;flex-wrap:wrap}
 .afc-passage-etape4__boite{flex:1 1 160px;min-width:0;padding:12px;border:1px solid #c8dbe8;border-radius:9px;background:#fff}
-.afc-passage-etape4__boite strong{display:block;color:#14637e;font-size:1.24rem;line-height:1.3}
-.afc-passage-etape4__boite span{display:block;margin-top:3px;color:#40596b;font-size:.86rem;line-height:1.45}
-.afc-passage-etape4__fleche{display:flex;align-items:center;color:#41768d;font-size:21px;font-weight:700}
+.afc-passage-etape4__boite strong{display:block;color:#005C96;font-size:1.24rem;line-height:1.3}
+.afc-passage-etape4__boite span{display:block;margin-top:3px;color:#005C96;font-size:.86rem;line-height:1.45}
+.afc-passage-etape4__fleche{display:flex;align-items:center;color:#005C96;font-size:21px;font-weight:700}
 .afc-passage-etape4__conclusion{padding:10px 12px;background:#e6f3f8;border-radius:8px}
 @media (max-width:680px){.afc-passage-etape4{padding:14px}.afc-passage-etape4__fleche{display:none}.afc-passage-etape4__boite{flex-basis:45%}}
 @media print{.afc-passage-etape4{break-inside:avoid}}
@@ -910,7 +910,7 @@
 /* Chaque référence au code source se trouve directement sous l’usage du χ² concerné. */
 .chi2-usages__synthese p.chi2-usages__source{font-size:12px;line-height:1.45;color:#5a6672;margin:-8px 0 17px;overflow-wrap:anywhere}
 .chi2-usages__synthese p.chi2-usages__source:last-child{margin-bottom:0}
-.chi2-usages__source a{color:#345773;text-decoration:underline;text-underline-offset:2px}
+.chi2-usages__source a{color:#005C96;text-decoration:underline;text-underline-offset:2px}
 .chi2-usages__source a:hover{color:#b91c1c}
 
 
@@ -1097,13 +1097,13 @@ details#exemple-calcul-bipartition > summary {
 details.vocabulaire {
   background:#eaf5ff;
   border:1px solid #b7d8f1;
-  border-left:4px solid #5096c9;
+  border-left:4px solid #005C96;
 }
-details.vocabulaire > summary {color:#184c72}
-details.vocabulaire > summary:focus-visible {outline-color:#5096c9}
+details.vocabulaire > summary {color:#005C96}
+details.vocabulaire > summary:focus-visible {outline-color:#005C96}
 details.vocabulaire .vocabulaire-entree {border-bottom-color:#cddfed}
 details.vocabulaire dt {color:#183f5d}
-details.vocabulaire dd {color:#304e63}
+details.vocabulaire dd {color:#005C96}
 
 /* Exemple de calcul du χ² : volet repliable avec indicateur de déploiement. */
 .chd-etape4-exemple > summary.chd-etape4-exemple__resume {
@@ -1199,7 +1199,7 @@ details.etape6-bulle-deroulante .math-panel {
   padding:15px 16px;
   background:#ffffff;
   border:1px solid #dce6ef;
-  border-left:4px solid #5096c9;
+  border-left:4px solid #005C96;
   border-radius:11px;
 }
 .afc-coord-dialogue__exemple h5 {margin:0 0 11px;color:#203247;font-size:16px}
@@ -1735,7 +1735,7 @@ details.etape6-bulle-deroulante .math-panel {
       <text x="267.5" y="198" text-anchor="middle" fill="#476b65" font-size="13">Groupe A</text>
 
       <rect x="505" y="151" width="175" height="62" rx="11" fill="#e6eef8" stroke="#c8d8ea" stroke-width="1.5"/>
-      <text x="592.5" y="177" text-anchor="middle" fill="#294d79" font-size="20" font-weight="700">400 UCE</text>
+      <text x="592.5" y="177" text-anchor="middle" fill="#005C96" font-size="20" font-weight="700">400 UCE</text>
       <text x="592.5" y="198" text-anchor="middle" fill="#526b85" font-size="13">Groupe B</text>
 
       <rect x="100" y="286" width="170" height="64" rx="11" fill="#dff0ea" stroke="#b8d9cc" stroke-width="1.5"/>
