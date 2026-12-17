@@ -1867,6 +1867,21 @@ run_batch <- function() {
       communities = scalar_bool(config$simi_communities, TRUE),
       community_method = scalar_chr(config$simi_community_method, "edge_betweenness")
     )
+    # Diagnostic vérifiable dans le journal après chaque relance des similitudes.
+    # Un seuil différent peut ne retirer aucune arête, selon les poids observés.
+    etiquette_seuil <- if (is.finite(simi$seuil)) {
+      format(simi$seuil, trim = TRUE, scientific = FALSE)
+    } else {
+      "aucun"
+    }
+    log_info(paste0(
+      "Similitudes : seuil=", etiquette_seuil,
+      ", arbre maximum=", if (isTRUE(simi$max_tree)) "oui" else "non",
+      ", arêtes avant seuil=", simi$n_aretes_avant_seuil,
+      ", arêtes supprimées=", simi$n_aretes_supprimees_seuil,
+      ", arêtes finales=", simi$n_aretes_apres_seuil,
+      ", mots retenus=", simi$n_terms_used, "."
+    ), progress = 84)
     json_path <- file.path(output_dir, "simi_graph.json")
     simi_json <- tryCatch(
       {
