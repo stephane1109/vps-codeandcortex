@@ -1613,7 +1613,7 @@ progress {
   border-bottom: 1px solid var(--line);
   box-sizing: border-box;
   background:
-    linear-gradient(90deg, rgba(171, 84, 35, 0.07), rgba(39, 110, 164, 0.08)),
+    linear-gradient(90deg, rgba(171, 84, 35, 0.07), rgba(0, 92, 150, 0.08)),
     linear-gradient(to right, rgba(128, 102, 80, 0.08) 1px, transparent 1px) 0 0 / 130px 100%;
 }
 
@@ -1853,7 +1853,7 @@ progress {
   height: 560px;
   background:
     radial-gradient(circle at 18% 28%, rgba(198, 119, 51, 0.08), transparent 32%),
-    radial-gradient(circle at 82% 68%, rgba(62, 111, 167, 0.08), transparent 32%),
+    radial-gradient(circle at 82% 68%, rgba(0, 92, 150, 0.08), transparent 32%),
     linear-gradient(180deg, rgba(255, 251, 240, 0.94), rgba(248, 245, 239, 0.96));
   border-radius: 16px;
 }
@@ -1873,7 +1873,7 @@ progress {
 }
 
 .multimodal-nodes-edge--lexical {
-  stroke: #3e6fa7;
+  stroke: #005C96;
 }
 
 .multimodal-nodes-node {
@@ -1994,7 +1994,7 @@ progress {
 
 .multimodal-timeline-chart-path {
   fill: none;
-  stroke: #1f5fae;
+  stroke: #005C96;
   stroke-width: 2.2;
   stroke-linecap: round;
   stroke-linejoin: round;
@@ -2002,7 +2002,7 @@ progress {
 
 .multimodal-timeline-chart-point {
   fill: #ffffff;
-  stroke: #1f5fae;
+  stroke: #005C96;
   stroke-width: 1.5;
 }
 
