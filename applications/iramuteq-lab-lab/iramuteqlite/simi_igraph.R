@@ -128,6 +128,52 @@ simi_calculer_positions_igraph <- function(g, layout, communities = NULL, halo =
   )
 }
 
+# Reproduit la méthode de placement 2D employée par IRaMuTeQ 3.0 :
+# gplot.layout.fruchtermanreingold(asNetwork(g.toplot), list()).
+# Les coordonnées renvoyées respectent l'ordre des sommets du graphe.
+# Si les dépendances facultatives manquent, on conserve le placement Lab.
+simi_calculer_positions_iramuteq <- function(g, disposition_repli) {
+  repli <- as.matrix(disposition_repli)
+  if (ncol(repli) < 2L) repli <- cbind(repli, rep(0, nrow(repli)))
+  repli <- repli[, 1:2, drop = FALSE]
+
+  if (!requireNamespace("sna", quietly = TRUE) ||
+      !requireNamespace("intergraph", quietly = TRUE)) {
+    return(list(
+      layout = repli,
+      methode = "repli_igraph",
+      raison = "Paquets R sna ou intergraph indisponibles"
+    ))
+  }
+  disposition <- tryCatch({
+    graphe_reseau <- intergraph::asNetwork(g)
+    sna::gplot.layout.fruchtermanreingold(graphe_reseau, list())
+  }, error = function(erreur) erreur)
+
+  if (inherits(disposition, "error")) {
+    return(list(
+      layout = repli,
+      methode = "repli_igraph",
+      raison = conditionMessage(disposition)
+    ))
+  }
+  disposition <- as.matrix(disposition)
+  if (nrow(disposition) != igraph::vcount(g) ||
+      ncol(disposition) < 2L ||
+      any(!is.finite(disposition[, 1:2, drop = FALSE]))) {
+    return(list(
+      layout = repli,
+      methode = "repli_igraph",
+      raison = "Disposition sna incompatible avec les sommets du graphe"
+    ))
+  }
+  list(
+    layout = disposition[, 1:2, drop = FALSE],
+    methode = "iramuteq_sna_fruchterman_reingold",
+    raison = NULL
+  )
+}
+
 tracer_graphe_similitudes_igraph <- function(g,
                                             layout = NULL,
                                             edge_labels = TRUE,
