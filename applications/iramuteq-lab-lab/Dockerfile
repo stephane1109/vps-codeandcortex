@@ -124,6 +124,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
       r-cran-htmlwidgets \
       r-cran-htmltools \
       r-cran-igraph \
+      r-cran-intergraph \
       r-cran-irlba \
       r-cran-jsonlite \
       r-cran-proxy \
