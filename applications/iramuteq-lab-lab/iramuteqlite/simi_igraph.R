@@ -100,6 +100,34 @@ simi_etirer_layout_communautes <- function(lo,
   lo
 }
 
+# Reproduit les coordonnées affichées par le PNG igraph.
+# Cette fonction est partagée avec l'export JSON du graphe interactif.
+simi_calculer_positions_igraph <- function(g, layout, communities = NULL, halo = FALSE) {
+  lo_mat <- as.matrix(layout)
+  if (ncol(lo_mat) < 2) {
+    lo_mat <- cbind(lo_mat, rep(0, nrow(lo_mat)))
+  }
+  if (is.null(communities) || !inherits(communities, "communities")) {
+    return(lo_mat[, 1:2, drop = FALSE])
+  }
+  membership <- suppressWarnings(as.integer(igraph::membership(communities)))
+  if (length(membership) != igraph::vcount(g) || !any(is.finite(membership))) {
+    return(lo_mat[, 1:2, drop = FALSE])
+  }
+
+  n_words <- igraph::vcount(g)
+  ring_radius_auto <- if (isTRUE(halo)) max(3.0, 0.050 * n_words) else max(2.4, 0.042 * n_words)
+  within_scale_auto <- min(1.35, 1.03 + (n_words / 600))
+
+  simi_etirer_layout_communautes(
+    lo_mat[, 1:2, drop = FALSE],
+    membership = membership,
+    g = g,
+    ring_radius = ring_radius_auto,
+    within_scale = within_scale_auto
+  )
+}
+
 tracer_graphe_similitudes_igraph <- function(g,
                                             layout = NULL,
                                             edge_labels = TRUE,
@@ -200,23 +228,12 @@ tracer_graphe_similitudes_igraph <- function(g,
   on.exit(graphics::par(old_par), add = TRUE)
   graphics::par(mar = c(1.2, 1.2, 3.2, 1.2), bg = "#FFFFFF")
 
-  lo_mat <- as.matrix(lo)
-  if (ncol(lo_mat) < 2) {
-    lo_mat <- cbind(lo_mat, rep(0, nrow(lo_mat)))
-  }
-  if (!is.null(membership)) {
-    n_words <- igraph::vcount(g)
-    ring_radius_auto <- if (isTRUE(halo)) max(3.0, 0.050 * n_words) else max(2.4, 0.042 * n_words)
-    within_scale_auto <- min(1.35, 1.03 + (n_words / 600))
-    lo_mat <- simi_etirer_layout_communautes(
-      lo_mat,
-      membership = membership,
-      g = g,
-      ring_radius = ring_radius_auto,
-      within_scale = within_scale_auto
-    )
-  }
-  lo_plot <- lo_mat[, 1:2, drop = FALSE]
+  lo_plot <- simi_calculer_positions_igraph(
+    g = g,
+    layout = lo,
+    communities = communities,
+    halo = halo
+  )
   lo_plot <- igraph::norm_coords(
     lo_plot,
     xmin = -layout_spacing,
