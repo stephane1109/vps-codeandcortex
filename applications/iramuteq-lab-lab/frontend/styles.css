@@ -1873,7 +1873,7 @@ progress {
 }
 
 .multimodal-nodes-edge--lexical {
-  stroke: #005C96;
+  stroke: #003452;
 }
 
 .multimodal-nodes-node {
@@ -1994,7 +1994,7 @@ progress {
 
 .multimodal-timeline-chart-path {
   fill: none;
-  stroke: #005C96;
+  stroke: #003452;
   stroke-width: 2.2;
   stroke-linecap: round;
   stroke-linejoin: round;
@@ -2002,7 +2002,7 @@ progress {
 
 .multimodal-timeline-chart-point {
   fill: #ffffff;
-  stroke: #005C96;
+  stroke: #003452;
   stroke-width: 1.5;
 }
 
