@@ -5,7 +5,7 @@
     <title>IRAMUTEQ Lab</title>
     <link rel="icon" href="./logo_iramuteqlab.png?v=20260928-logo" type="image/png" />
     <link rel="apple-touch-icon" href="./logo_iramuteqlab.png?v=20260928-logo" />
-    <link rel="stylesheet" href="./styles.css?v=20261217-copie-trois-graphes" />
+    <link rel="stylesheet" href="./styles.css?v=20261217-aide-arbre-maximum" />
     <style>
       /* Clignotement rouge réservé à la phrase d'avertissement. */
       .section-copy.alerte-iramuteq-clignotante {
@@ -1478,10 +1478,24 @@
           </div>
 
           <div class="field">
-            <label class="check-option" for="simiMaxTree">
-              <input id="simiMaxTree" type="checkbox" checked />
-              <span>Limiter au graphe couvrant maximal (arbre de poids max)</span>
-            </label>
+            <div class="simi-arbre-maximum-option">
+              <label class="check-option" for="simiMaxTree">
+                <input id="simiMaxTree" type="checkbox" checked />
+                <span>Arbre maximum</span>
+              </label>
+              <span class="simi-arbre-maximum-aide">
+                <button
+                  class="simi-arbre-maximum-question"
+                  type="button"
+                  aria-label="Explication de l'arbre maximum"
+                  aria-describedby="simiArbreMaximumExplication"
+                  title="Afficher l'explication de l'arbre maximum"
+                >?</button>
+                <span id="simiArbreMaximumExplication" class="simi-arbre-maximum-infobulle" role="tooltip">
+                  L'arbre maximum conserve les liens de similitude les plus forts permettant de relier les mots sans former de cycle. Pour une composante connexe de N mots, il conserve N − 1 liens. Les autres liens sont retirés avant l'application éventuelle du seuil. Cela peut modifier les communautés calculées.
+                </span>
+              </span>
+            </div>
           </div>
 
           <div class="field">
