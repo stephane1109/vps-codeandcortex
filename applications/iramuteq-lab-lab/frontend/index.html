@@ -1454,7 +1454,11 @@
           <div class="field">
             <label for="simiThreshold">Seuil minimal des arêtes</label>
             <input id="simiThreshold" type="number" min="0" value="1" />
-            <p class="field-help">Le seuil supprime les arêtes trop faibles.</p>
+            <label class="check-option" for="simiThresholdEnabled">
+              <input id="simiThresholdEnabled" type="checkbox" />
+              <span>Activer ce seuil (désactivé par défaut dans IRaMuTeQ)</span>
+            </label>
+            <p class="field-help">Si cette option est activée, le seuil supprime les arêtes trop faibles après le calcul de l'arbre couvrant, comme dans IRaMuTeQ.</p>
           </div>
 
           <div class="field">
