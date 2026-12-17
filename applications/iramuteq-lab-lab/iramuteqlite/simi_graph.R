@@ -304,6 +304,16 @@ exporter_graphe_similitudes_cytoscape <- function(simi,
   # L'axe vertical d'igraph est orienté vers le haut, celui de Cytoscape vers le bas.
   positions_png[, 2] <- -positions_png[, 2]
 
+  # Disposition originale IRaMuTeQ 3.0 (sna + intergraph), réservée au
+  # troisième graphique : le PNG et le Cytoscape existants sont inchangés.
+  disposition_iramuteq <- simi_calculer_positions_iramuteq(g, layout)
+  positions_iramuteq <- igraph::norm_coords(
+    disposition_iramuteq$layout,
+    xmin = -550 * layout_spacing, xmax = 550 * layout_spacing,
+    ymin = -420 * layout_spacing, ymax = 420 * layout_spacing
+  )
+  positions_iramuteq[, 2] <- -positions_iramuteq[, 2]
+
   vnames <- as.character(igraph::V(g)$name)
   if (!length(vnames)) vnames <- as.character(seq_len(igraph::vcount(g)))
 
@@ -340,6 +350,9 @@ exporter_graphe_similitudes_cytoscape <- function(simi,
 
   palette <- grDevices::hcl.colors(max(groups, 1L, na.rm = TRUE), palette = "Dark 3")
   colors <- palette[pmax(1L, pmin(length(palette), groups))]
+  # IRaMuTeQ 3.0 applique rainbow(length(com)) aux communautés.
+  palette_iramuteq <- grDevices::rainbow(max(groups, 1L, na.rm = TRUE))
+  couleurs_iramuteq <- palette_iramuteq[pmax(1L, pmin(length(palette_iramuteq), groups))]
 
   nodes <- data.frame(
     id = vnames,
@@ -348,10 +361,13 @@ exporter_graphe_similitudes_cytoscape <- function(simi,
     size = vsize,
     group = paste0("communaute_", groups),
     color = colors,
+    color_iramuteq = couleurs_iramuteq,
     x = layout_xy[, 1],
     y = layout_xy[, 2],
     x_igraph = positions_png[, 1],
     y_igraph = positions_png[, 2],
+    x_iramuteq = positions_iramuteq[, 1],
+    y_iramuteq = positions_iramuteq[, 2],
     size_igraph = as.numeric(taille_png),
     label_size_igraph = as.numeric(taille_texte_png),
     stringsAsFactors = FALSE,
@@ -424,6 +440,8 @@ exporter_graphe_similitudes_cytoscape <- function(simi,
       renderer = "cytoscape.js + cytoscape-fcose + cytoscape-bubblesets",
       igraph_layout = TRUE,
       igraph_layout_method = "simi_calculer_positions_igraph",
+      iramuteq_layout_method = disposition_iramuteq$methode,
+      iramuteq_layout_fallback_reason = disposition_iramuteq$raison,
       vertex_text_by_freq = isTRUE(vertex_text_by_freq),
       method = simi$method %||% NA_character_,
       seuil = simi$seuil %||% NA_real_,
