@@ -13349,45 +13349,14 @@ async function renderSimilitudeGraphs(container, pngFile, graphJsonFile, htmlFil
   const stack = document.createElement("div");
   stack.className = "simi-graph-stack";
 
-  let cytoscapeTask = null;
   let communautesTask = null;
-  if (graphJsonFile) {
-    const cyBlock = document.createElement("section");
-    cyBlock.className = "simi-graph-block";
-
-    const cyTitle = document.createElement("h4");
-    cyTitle.className = "simi-graph-title";
-    cyTitle.textContent = "Graph intéractif (cytoscape.js)";
-
-    const cyStage = document.createElement("div");
-    cyStage.className = "simi-cytoscape-stage";
-
-    const cyStatus = document.createElement("p");
-    cyStatus.className = "field-help simi-cytoscape-status";
-    cyStatus.textContent = "Chargement du graphe Cytoscape...";
-
-    const cyEntete = creerEnteteCopieSimilitudes(
-      cyTitle,
-      () => capturerGrapheSimilitudeInteractif(activeSimiCytoscape),
-      "Cytoscape"
-    );
-    cyBlock.append(cyEntete, cyStage, cyStatus);
-    stack.appendChild(cyBlock);
-    cytoscapeTask = renderCytoscapeSimilitudeGraph(cyStage, cyStatus, graphJsonFile).catch((error) => {
-      cyStage.innerHTML = "";
-      cyStage.appendChild(createDiagnosticState("Impossible d'afficher le graphe Cytoscape. Le PNG statique reste disponible."));
-      cyStatus.textContent = `Erreur Cytoscape : ${error?.message || String(error)}`;
-      log(`[error] Rendu Cytoscape indisponible (${graphJsonFile.name}): ${error?.message || String(error)}`);
-    });
-  }
-
   if (!graphJsonFile && pngFile) {
     const missingJsonBlock = document.createElement("section");
     missingJsonBlock.className = "simi-graph-block";
 
     const missingJsonTitle = document.createElement("h4");
     missingJsonTitle.className = "simi-graph-title";
-    missingJsonTitle.textContent = "Cytoscape.js - JSON absent";
+    missingJsonTitle.textContent = "Graphe communautaire interactif — JSON absent";
 
     const missingJsonMessage = document.createElement("p");
     missingJsonMessage.className = "field-help";
@@ -13395,7 +13364,7 @@ async function renderSimilitudeGraphs(container, pngFile, graphJsonFile, htmlFil
 
     missingJsonBlock.append(missingJsonTitle, missingJsonMessage);
     stack.appendChild(missingJsonBlock);
-    log("[error] Graphe Cytoscape non affiché : simi_graph.json absent des exports.");
+    log("[error] Graphe communautaire non affiché : simi_graph.json absent des exports.");
   }
 
   if (pngFile) {
@@ -13512,7 +13481,7 @@ async function renderSimilitudeGraphs(container, pngFile, graphJsonFile, htmlFil
   }
 
   container.appendChild(stack);
-  await Promise.all([cytoscapeTask, communautesTask].filter(Boolean));
+  if (communautesTask) await communautesTask;
   applySimiZoom();
 }
 
