@@ -112,14 +112,23 @@ function elementsDuGraphe(donnees, communautes, positions) {
       identifiants.add(id);
       const taille = nombreBorne(noeud.size_igraph ?? noeud.size, 26, 10, 72);
       const tailleTexte = nombreBorne(noeud.label_size_igraph, 1, 0.78, 2.35);
+      const etiquette = String(noeud.label || id);
+      // IRaMuTeQ affiche les mots sans pastille : zone de saisie transparente,
+      // suffisamment grande pour déplacer le mot en cliquant sur son libellé.
+      const taillePolice = 10 + (tailleTexte - 0.78) * (29 / 1.57);
+      const zoneLargeur = Math.max(28, etiquette.length * taillePolice * 0.59);
+      const zoneHauteur = Math.max(22, taillePolice * 1.35);
       elements.push({
         group: "nodes",
         data: {
           id,
-          label: String(noeud.label || id),
+          label: etiquette,
           frequence: nombreBorne(noeud.frequency, 0, 0, Number.MAX_SAFE_INTEGER),
           taille: taille,
           tailleTexte: tailleTexte,
+          taillePolice,
+          zoneLargeur,
+          zoneHauteur,
           groupe: groupe.nom,
           couleur: String(noeud.color_iramuteq || groupe.couleur)
         },
@@ -223,21 +232,22 @@ export function creerGrapheCommunautesSimilitude({
         selector: "node",
         style: {
           "background-color": "data(couleur)",
-          "background-opacity": 0.86,
-          "border-color": "#ffffff",
-          "border-width": 1.1,
-          "width": "data(taille)",
-          "height": "data(taille)",
+          "background-opacity": 0,
+          "border-width": 0,
+          "width": "data(zoneLargeur)",
+          "height": "data(zoneHauteur)",
           "label": "data(label)",
           "color": "#171717",
-          "font-size": "mapData(tailleTexte, 0.78, 2.35, 10, 19)",
-          "font-weight": 450,
+          "font-size": "data(taillePolice)",
+          "font-family": "Arial, Helvetica, sans-serif",
+          "font-weight": 400,
           "text-wrap": "none",
           "text-valign": "center",
           "text-halign": "center",
+          "text-events": "yes",
           "text-outline-opacity": 0,
           "text-background-opacity": 0,
-          "text-opacity": 0.96
+          "text-opacity": 1
         }
       },
       {
@@ -256,7 +266,11 @@ export function creerGrapheCommunautesSimilitude({
       },
       {
         selector: "node:selected",
-        style: { "border-color": "#253C63", "border-width": 3 }
+        style: {
+          "background-opacity": 0.10,
+          "border-color": "#253C63",
+          "border-width": 1.2
+        }
       }
     ]
   });
@@ -280,12 +294,13 @@ export function creerGrapheCommunautesSimilitude({
         if (!collection.length) continue;
         const element = collection.first();
         const { x, y } = element.renderedPosition();
-        const rayon = (Number(element.data("taille")) * graphe.zoom()) / 2 + 19;
+        const demiLargeur = (Number(element.data("zoneLargeur")) * graphe.zoom()) / 2 + 18;
+        const demiHauteur = (Number(element.data("zoneHauteur")) * graphe.zoom()) / 2 + 13;
         for (let indice = 0; indice < 12; indice += 1) {
           const angle = 2 * Math.PI * indice / 12;
           points.push({
-            x: x + rayon * Math.cos(angle),
-            y: y + rayon * Math.sin(angle)
+            x: x + demiLargeur * Math.cos(angle),
+            y: y + demiHauteur * Math.sin(angle)
           });
         }
       }
