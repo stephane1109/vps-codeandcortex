@@ -5319,3 +5319,20 @@ button[data-open-chd-dialog]:focus-visible {
     animation: none;
   }
 }
+
+/* Signal visuel réservé au lien de l'approche théorique et statistique de Reinert. */
+@keyframes clignotement-lien-aide-reinert {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.18; }
+}
+
+a.lien-aide-reinert-clignotant {
+  display: inline-block;
+  animation: clignotement-lien-aide-reinert 1.6s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  a.lien-aide-reinert-clignotant {
+    animation: none;
+  }
+}
