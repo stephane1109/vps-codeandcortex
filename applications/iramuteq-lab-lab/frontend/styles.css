@@ -5254,3 +5254,52 @@ code {
 .simi-arbre-maximum-aide:focus-within .simi-arbre-maximum-infobulle {
   display: block;
 }
+
+
+/* Clignotement des deux actions principales sans modifier leurs commandes. */
+@keyframes clignotement-import-corpus-rouge {
+  0%, 100% {
+    opacity: 1;
+    box-shadow: 0 0 0 0 rgba(159, 29, 32, 0.12), 0 8px 20px rgba(159, 29, 32, 0.22);
+  }
+  50% {
+    opacity: 0.4;
+    box-shadow: 0 0 0 5px rgba(159, 29, 32, 0.28), 0 8px 20px rgba(159, 29, 32, 0.12);
+  }
+}
+
+@keyframes clignotement-parametres-chd-bleu {
+  0%, 100% {
+    opacity: 1;
+    box-shadow: 0 0 0 0 rgba(33, 124, 231, 0.12), 0 8px 20px rgba(33, 124, 231, 0.24);
+  }
+  50% {
+    opacity: 0.4;
+    box-shadow: 0 0 0 5px rgba(33, 124, 231, 0.28), 0 8px 20px rgba(33, 124, 231, 0.12);
+  }
+}
+
+/* Le bouton Importer reste rouge et ne clignote que lorsqu'il est actif. */
+#validerImportCorpusBtn:not(:disabled) {
+  animation: clignotement-import-corpus-rouge 1.6s ease-in-out infinite;
+}
+
+/* Les cinq accès à la boîte de paramètres CHD partagent le même effet bleu. */
+button[data-open-chd-dialog]:not(:disabled) {
+  animation: clignotement-parametres-chd-bleu 1.6s ease-in-out infinite;
+}
+
+/* Le clignotement ne masque pas l'indicateur de focus au clavier. */
+#validerImportCorpusBtn:focus-visible,
+button[data-open-chd-dialog]:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 3px;
+}
+
+/* Respecter la préférence système de réduction des animations. */
+@media (prefers-reduced-motion: reduce) {
+  #validerImportCorpusBtn:not(:disabled),
+  button[data-open-chd-dialog]:not(:disabled) {
+    animation: none;
+  }
+}
