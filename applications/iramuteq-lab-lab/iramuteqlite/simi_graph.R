@@ -226,12 +226,17 @@ construire_graphe_similitudes <- function(dfm_obj,
   # Le seuil réglable dans Lab reste inchangé et conserve la règle <=.
   # Avec max_tree = FALSE, le résultat reste celui du filtrage antérieur.
   # Avec max_tree = TRUE, on filtre uniquement les arêtes de l'arbre obtenu.
-  if (is.finite(seuil_val) && igraph::ecount(g) > 0L) {
+  # Mémoriser les comptages pour diagnostiquer les relances avec un autre seuil.
+  n_aretes_avant_seuil <- igraph::ecount(g)
+  n_aretes_supprimees_seuil <- 0L
+  if (is.finite(seuil_val) && n_aretes_avant_seuil > 0L) {
     aretes_a_retirer <- which(igraph::E(g)$weight <= seuil_val)
-    if (length(aretes_a_retirer)) {
+    n_aretes_supprimees_seuil <- length(aretes_a_retirer)
+    if (n_aretes_supprimees_seuil > 0L) {
       g <- igraph::delete_edges(g, aretes_a_retirer)
     }
   }
+  n_aretes_apres_seuil <- igraph::ecount(g)
   g <- supprimer_sommets_isoles_simi(g)
 
   if (igraph::vcount(g) > 0) {
@@ -288,6 +293,9 @@ construire_graphe_similitudes <- function(dfm_obj,
     vertex_freq = vfreq,
     method = method,
     seuil = seuil_val,
+    n_aretes_avant_seuil = n_aretes_avant_seuil,
+    n_aretes_supprimees_seuil = n_aretes_supprimees_seuil,
+    n_aretes_apres_seuil = n_aretes_apres_seuil,
     communities = com,
     community_method = if (isTRUE(communities)) community_method else NA_character_,
     max_tree = isTRUE(max_tree),
@@ -481,6 +489,9 @@ exporter_graphe_similitudes_cytoscape <- function(simi,
       vertex_text_by_freq = isTRUE(vertex_text_by_freq),
       method = simi$method %||% NA_character_,
       seuil = simi$seuil %||% NA_real_,
+      n_aretes_avant_seuil = simi$n_aretes_avant_seuil %||% NA_integer_,
+      n_aretes_supprimees_seuil = simi$n_aretes_supprimees_seuil %||% NA_integer_,
+      n_aretes_apres_seuil = simi$n_aretes_apres_seuil %||% NA_integer_,
       layout_spacing = layout_spacing,
       n_terms_used = simi$n_terms_used %||% igraph::vcount(g),
       n_terms_total = simi$n_terms_total %||% igraph::vcount(g),
