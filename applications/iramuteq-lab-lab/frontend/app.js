@@ -13290,11 +13290,10 @@ async function capturerGrapheSimilitudeInteractif(graphe, coucheHalos = null) {
     scale: 2,
     ...(coucheHalos ? {} : { bg: "#ffffff" })
   });
-  const imageReseau = await chargerImagePourCopie(pngReseau);
-
   if (!(coucheHalos instanceof SVGElement)) {
     return pngReseau;
   }
+  const imageReseau = await chargerImagePourCopie(pngReseau);
 
   const cadre = coucheHalos.getBoundingClientRect();
   if (cadre.width <= 0 || cadre.height <= 0) {
