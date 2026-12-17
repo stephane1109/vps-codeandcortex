@@ -453,22 +453,11 @@ exporter_graphe_similitudes_cytoscape <- function(simi,
     )
   }
 
+  # L'ancien rendu BubbleSets n'est plus affiché : on évite la duplication
+  # des regroupements de nœuds. Le graphe communautaire construit ses halos
+  # à partir des champs group et color_iramuteq déjà exportés.
+  # Conserver une liste vide pour la compatibilité des anciens lecteurs JSON.
   halos <- list()
-  if (isTRUE(halo) && length(unique(groups)) > 1L) {
-    halos <- lapply(sort(unique(groups)), function(group_id) {
-      group_nodes <- nodes$id[groups == group_id]
-      group_index <- pmax(1L, pmin(length(palette), group_id))
-      group_color <- palette[[group_index]]
-      list(
-        id = paste0("halo_", group_id),
-        label = paste0("Communauté ", group_id),
-        color = group_color,
-        fill = grDevices::adjustcolor(group_color, alpha.f = 0.18),
-        stroke = grDevices::adjustcolor(group_color, alpha.f = 0.72),
-        nodes = unname(as.list(group_nodes))
-      )
-    })
-  }
 
   payload <- list(
     schema = "iramuteq-lite.similitudes.cytoscape.v1",
@@ -478,7 +467,7 @@ exporter_graphe_similitudes_cytoscape <- function(simi,
     halos = halos,
     meta = list(
       title = if (!is.null(info_text) && nzchar(as.character(info_text))) as.character(info_text) else "Analyse de similitudes de Vergès",
-      renderer = "cytoscape.js + cytoscape-fcose + cytoscape-bubblesets",
+      renderer = "cytoscape.js + rendu communautaire sur positions R",
       igraph_layout = TRUE,
       igraph_layout_method = "simi_calculer_positions_igraph",
       iramuteq_layout_method = disposition_iramuteq$methode,
