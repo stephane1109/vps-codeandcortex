@@ -3509,7 +3509,8 @@ function buildJobConfig(analysisKind = "chd") {
     suivi_amplification_signal: Math.max(1, Number(document.getElementById("suiviSignalAmplification")?.value) || 1),
     top_n: Number(document.getElementById("topNWords").value) || 20,
     simi_method: document.getElementById("simiMethod").value,
-    simi_seuil: Number.isFinite(simiThresholdValue) && simiThresholdValue > 0 ? simiThresholdValue : null,
+    simi_seuil: document.getElementById("simiThresholdEnabled")?.checked &&
+      Number.isFinite(simiThresholdValue) && simiThresholdValue > 0 ? simiThresholdValue : null,
     simi_top_terms: Number(document.getElementById("simiTopTerms").value) || 100,
     simi_terms_selected: splitCsvValues(document.getElementById("simiTermsSelected").value),
     simi_max_tree: document.getElementById("simiMaxTree").checked,
