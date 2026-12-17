@@ -17793,7 +17793,7 @@ async function renderDistanceLabbeExports(index) {
   return true;
 }
 
-async function renderExports(entries, index) {
+async function renderExports(entries, index, { conserverTermesSimilitudes = false } = {}) {
   clearObjectUrls();
   appState.chdSegmentsByClass = new Map();
   appState.discriminationSimpleSummaryPayload = null;
@@ -17801,7 +17801,13 @@ async function renderExports(entries, index) {
   if (afcAxisMarkersCard instanceof HTMLElement) {
     afcAxisMarkersCard.hidden = true;
   }
-  resetSimiTermsState();
+  // Le nouveau résultat de similitudes ne contient pas les statistiques CHD.
+  // Conserver les termes de la CHD permet de modifier le seuil, puis de
+  // relancer plusieurs fois les similitudes sur le même corpus.
+  // Pour une nouvelle CHD, la sélection est au contraire reconstruite.
+  if (!conserverTermesSimilitudes) {
+    resetSimiTermsState();
+  }
   let preferredChdSubTab = "dendrogramme";
 
   appState.chdDendrogramFiles = new Map([
@@ -18182,7 +18188,9 @@ async function handleExportsFolderSelection(fileList, navigationTarget = "result
     // Ne jamais réécrire les vues CHD, AFC ou Similitudes lorsque le nouveau
     // module structural charge ses propres résultats indépendants.
     try {
-      const renderInfo = await renderExports(entries, index);
+      const renderInfo = await renderExports(entries, index, {
+        conserverTermesSimilitudes: navigationTarget === "similitudes"
+      });
       preferredChdSubTab = String(renderInfo?.preferredChdSubTab || "dendrogramme");
     } catch (error) {
       rendered = false;
@@ -20246,6 +20254,16 @@ async function startAnalysis(analysisKind = "chd") {
     progression.set(10, "Dépendances prêtes. Réservation de l'accès serveur...");
 
     const config = buildJobConfig(analysisKind);
+    if (isSimiMode) {
+      const descriptionSeuil = config.simi_seuil === null
+        ? "aucun (champ vide)"
+        : String(config.simi_seuil);
+      log("[info] Paramètres de la nouvelle analyse de similitudes : seuil=" +
+        descriptionSeuil + ", arbre maximum=" + (config.simi_max_tree ? "oui" : "non") +
+        ", méthode=" + config.simi_method +
+        ", termes sélectionnés=" + config.simi_terms_selected.length +
+        ", limite=" + config.simi_top_terms + ".");
+    }
     if (isStructuralMode) {
       // Paramètres exclusifs du nouveau module ; aucune valeur n'est
       // écrite dans les contrôles historiques de l'analyse de similitudes.
