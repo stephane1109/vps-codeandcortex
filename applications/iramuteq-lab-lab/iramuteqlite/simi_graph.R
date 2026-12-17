@@ -261,6 +261,7 @@ exporter_graphe_similitudes_cytoscape <- function(simi,
                                                   edge_width_by_index = TRUE,
                                                   edge_labels = FALSE,
                                                   halo = TRUE,
+                                                  vertex_text_by_freq = TRUE,
                                                   info_text = NULL) {
   g <- simi$graph
   if (is.null(g) || !inherits(g, "igraph")) {
@@ -285,6 +286,20 @@ exporter_graphe_similitudes_cytoscape <- function(simi,
     ymin = -420 * layout_spacing,
     ymax = 420 * layout_spacing
   )
+  # Coordonnées complémentaires identiques à celles du PNG igraph.
+  # On conserve x/y initiaux afin de ne pas modifier les deux anciens rendus.
+  positions_png <- simi_calculer_positions_igraph(
+    g = g, layout = layout, communities = simi$communities, halo = halo
+  )
+  positions_png <- igraph::norm_coords(
+    positions_png,
+    xmin = -550 * layout_spacing,
+    xmax = 550 * layout_spacing,
+    ymin = -420 * layout_spacing,
+    ymax = 420 * layout_spacing
+  )
+  # L'axe vertical d'igraph est orienté vers le haut, celui de Cytoscape vers le bas.
+  positions_png[, 2] <- -positions_png[, 2]
 
   vnames <- as.character(igraph::V(g)$name)
   if (!length(vnames)) vnames <- as.character(seq_len(igraph::vcount(g)))
@@ -302,6 +317,14 @@ exporter_graphe_similitudes_cytoscape <- function(simi,
     vsize <- normaliser_vecteur_simi(vsize, min_out = 28, max_out = 84)
   }
   vsize[!is.finite(vsize)] <- 42
+
+  # Tailles graphiques employées dans tracer_graphe_similitudes_igraph().
+  taille_png <- simi_tailles_sommets_igraph(vfreq, min_out = 10, max_out = 72, power = 0.72)
+  taille_texte_png <- if (isTRUE(vertex_text_by_freq)) {
+    simi_tailles_labels_igraph(vfreq, min_out = 0.78, max_out = 2.35, power = 0.8)
+  } else {
+    rep(1, length(vfreq))
+  }
 
   groups <- rep(1L, igraph::vcount(g))
   if (!is.null(simi$communities) && inherits(simi$communities, "communities")) {
@@ -324,6 +347,10 @@ exporter_graphe_similitudes_cytoscape <- function(simi,
     color = colors,
     x = layout_xy[, 1],
     y = layout_xy[, 2],
+    x_igraph = positions_png[, 1],
+    y_igraph = positions_png[, 2],
+    size_igraph = as.numeric(taille_png),
+    label_size_igraph = as.numeric(taille_texte_png),
     stringsAsFactors = FALSE,
     check.names = FALSE
   )
@@ -343,6 +370,11 @@ exporter_graphe_similitudes_cytoscape <- function(simi,
       target = as.character(edges_raw$to),
       weight = edge_weight,
       width = edge_width,
+      width_igraph = if (isTRUE(edge_width_by_index)) {
+        as.numeric(simi_largeurs_aretes_igraph(edge_weight, min_out = 0.8, max_out = 12, cap_out = 13.5))
+      } else {
+        rep(1, length(edge_weight))
+      },
       label = if (isTRUE(edge_labels)) as.character(round(edge_weight, 3)) else "",
       stringsAsFactors = FALSE,
       check.names = FALSE
@@ -354,6 +386,7 @@ exporter_graphe_similitudes_cytoscape <- function(simi,
       target = character(0),
       weight = numeric(0),
       width = numeric(0),
+      width_igraph = numeric(0),
       label = character(0),
       stringsAsFactors = FALSE,
       check.names = FALSE
@@ -386,6 +419,9 @@ exporter_graphe_similitudes_cytoscape <- function(simi,
     meta = list(
       title = if (!is.null(info_text) && nzchar(as.character(info_text))) as.character(info_text) else "Analyse de similitudes de Vergès",
       renderer = "cytoscape.js + cytoscape-fcose + cytoscape-bubblesets",
+      igraph_layout = TRUE,
+      igraph_layout_method = "simi_calculer_positions_igraph",
+      vertex_text_by_freq = isTRUE(vertex_text_by_freq),
       method = simi$method %||% NA_character_,
       seuil = simi$seuil %||% NA_real_,
       layout_spacing = layout_spacing,
