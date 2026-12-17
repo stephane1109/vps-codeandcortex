@@ -31,7 +31,7 @@ required_packages <- c(
 )
 
 # Leaflet only powers the optional AFC explorer. Its absence must never block CHD.
-optional_packages <- c("leaflet")
+optional_packages <- c("leaflet", "sna", "intergraph")
 
 required_min_versions <- c(
   Matrix = "1.5.0"
