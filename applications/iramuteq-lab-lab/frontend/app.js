@@ -1,5 +1,5 @@
 import { closeParameterDialogs, createProgressionController } from "./progression.js";
-import { creerGrapheCommunautesSimilitude } from "./similitude_communautes.js?v=20261217-coordonnees-igraph";
+import { creerGrapheCommunautesSimilitude } from "./similitude_communautes.js?v=20261217-reproduction-iramuteq-v2";
 import {
   initialiserIntermediariteStructurale,
   chargerIntermediariteStructurale,
