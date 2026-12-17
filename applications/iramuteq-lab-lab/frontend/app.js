@@ -11085,7 +11085,7 @@ function applySimiZoom() {
       const extent = graphe.extent();
       const cadre = graphe.container()?.getBoundingClientRect();
       if (Math.abs(zoom - 1) <= 0.01) {
-        graphe.fit(undefined, 56);
+        graphe.fit(undefined, graphe === activeSimiCytoscapeCommunautes?.graphe ? 140 : 56);
       } else {
         graphe.zoom({
           level: zoom,
