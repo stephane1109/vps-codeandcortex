@@ -10589,7 +10589,10 @@ function creerBoutonCopieGraphique(obtenirSource, nomGraphique = "graphique") {
       // Déclencher l'écriture directement depuis le clic ; le PNG peut être
       // produit de manière asynchrone sans perdre l'activation du navigateur.
       const source = obtenirSource();
-      const png = convertirGraphiqueEnPng(source);
+      // Les graphes interactifs produisent leur PNG de manière asynchrone.
+      // La copie est demandée dès le clic, avec une promesse pour préserver
+      // l'activation utilisateur exigée par l'API du presse-papiers.
+      const png = Promise.resolve(source).then(convertirGraphiqueEnPng);
       await navigator.clipboard.write([
         new ClipboardItem({ "image/png": png })
       ]);
@@ -13248,6 +13251,91 @@ async function renderCytoscapeSimilitudeGraph(stage, statusElement, graphJsonFil
   layout.run();
 }
 
+// Capturer l'état courant d'un graphe Cytoscape, après déplacement des nœuds.
+// La copie porte sur la vue affichée et ne modifie pas les positions du réseau.
+function obtenirGrapheCytoscapeActif(graphe, nom) {
+  if (!graphe || typeof graphe.destroyed !== "function" || graphe.destroyed()) {
+    throw new Error("Le graphique " + nom + " n'est pas encore disponible.");
+  }
+  return graphe;
+}
+
+// Convertir un Blob PNG/SVG en image pour une composition sur canevas.
+async function chargerImagePourCopie(blob) {
+  const url = URL.createObjectURL(blob);
+  try {
+    const image = new Image();
+    await new Promise((resolve, reject) => {
+      image.onload = resolve;
+      image.onerror = () => reject(new Error("Impossible de décoder le graphique à copier."));
+      image.src = url;
+    });
+    return image;
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+}
+
+// Le troisième graphe place les halos dans un SVG sous le canevas Cytoscape.
+// Réunir les deux couches, sans modifier la géométrie des nœuds ou des liens.
+async function capturerGrapheSimilitudeInteractif(graphe, coucheHalos = null) {
+  const cy = obtenirGrapheCytoscapeActif(graphe, "de similitude");
+  if (typeof cy.png !== "function") {
+    throw new Error("L'export PNG de Cytoscape est indisponible.");
+  }
+
+  const pngReseau = cy.png({
+    output: "blob",
+    full: false,
+    scale: 2,
+    ...(coucheHalos ? {} : { bg: "#ffffff" })
+  });
+  const imageReseau = await chargerImagePourCopie(pngReseau);
+
+  if (!(coucheHalos instanceof SVGElement)) {
+    return pngReseau;
+  }
+
+  const cadre = coucheHalos.getBoundingClientRect();
+  if (cadre.width <= 0 || cadre.height <= 0) {
+    throw new Error("La zone des halos n'est pas visible.");
+  }
+  const copie = coucheHalos.cloneNode(true);
+  copie.setAttribute("xmlns", "http://www.w3.org/2000/svg");
+  copie.setAttribute("width", String(cadre.width));
+  copie.setAttribute("height", String(cadre.height));
+  copie.setAttribute("viewBox", "0 0 " + cadre.width + " " + cadre.height);
+  const svg = new Blob([new XMLSerializer().serializeToString(copie)], {
+    type: "image/svg+xml;charset=utf-8"
+  });
+  const imageHalos = await chargerImagePourCopie(svg);
+
+  const canevas = document.createElement("canvas");
+  canevas.width = imageReseau.naturalWidth;
+  canevas.height = imageReseau.naturalHeight;
+  const contexte = canevas.getContext("2d");
+  if (!contexte) throw new Error("Canevas de copie non disponible.");
+  contexte.fillStyle = "#ffffff";
+  contexte.fillRect(0, 0, canevas.width, canevas.height);
+  contexte.drawImage(imageHalos, 0, 0, canevas.width, canevas.height);
+  contexte.drawImage(imageReseau, 0, 0, canevas.width, canevas.height);
+
+  return await new Promise((resolve, reject) => {
+    canevas.toBlob(
+      (resultat) => resultat ? resolve(resultat) : reject(new Error("L'image ne peut pas être copiée.")),
+      "image/png"
+    );
+  });
+}
+
+// Placer le bouton à droite du titre, sans recouvrir le tracé.
+function creerEnteteCopieSimilitudes(titre, obtenirSource, nom) {
+  const entete = document.createElement("div");
+  entete.className = "simi-graph-heading";
+  entete.append(titre, creerBoutonCopieGraphique(obtenirSource, nom));
+  return entete;
+}
+
 async function renderSimilitudeGraphs(container, pngFile, graphJsonFile, htmlFile) {
   destroyActiveSimiCytoscape();
   if (!clearContainer(container)) {
@@ -13279,7 +13367,12 @@ async function renderSimilitudeGraphs(container, pngFile, graphJsonFile, htmlFil
     cyStatus.className = "field-help simi-cytoscape-status";
     cyStatus.textContent = "Chargement du graphe Cytoscape...";
 
-    cyBlock.append(cyTitle, cyStage, cyStatus);
+    const cyEntete = creerEnteteCopieSimilitudes(
+      cyTitle,
+      () => capturerGrapheSimilitudeInteractif(activeSimiCytoscape),
+      "Cytoscape"
+    );
+    cyBlock.append(cyEntete, cyStage, cyStatus);
     stack.appendChild(cyBlock);
     cytoscapeTask = renderCytoscapeSimilitudeGraph(cyStage, cyStatus, graphJsonFile).catch((error) => {
       cyStage.innerHTML = "";
@@ -13319,7 +13412,10 @@ async function renderSimilitudeGraphs(container, pngFile, graphJsonFile, htmlFil
     image.alt = "Graphe de similitudes PNG igraph";
     image.src = createObjectUrl(pngFile);
 
-    pngBlock.append(pngTitle, image);
+    const pngEntete = creerEnteteCopieSimilitudes(
+      pngTitle, () => pngFile, "PNG igraph"
+    );
+    pngBlock.append(pngEntete, image);
     stack.appendChild(pngBlock);
   }
 
@@ -13347,10 +13443,7 @@ async function renderSimilitudeGraphs(container, pngFile, graphJsonFile, htmlFil
     texteHalo.textContent = "Afficher les halos des communautés";
     etiquetteHalo.append(caseHalo, texteHalo);
 
-    const aide = document.createElement("span");
-    aide.className = "field-help";
-    aide.textContent = "Le nombre de halos dépend des communautés calculées, et non d'un nombre fixé à l'avance.";
-    controlesCommunautes.append(etiquetteHalo, aide);
+    controlesCommunautes.appendChild(etiquetteHalo);
 
     const sceneCommunautes = document.createElement("div");
     sceneCommunautes.className = "simi-communautes-stage";
@@ -13358,7 +13451,15 @@ async function renderSimilitudeGraphs(container, pngFile, graphJsonFile, htmlFil
     statutCommunautes.className = "field-help simi-communautes-status";
     statutCommunautes.textContent = "Chargement de la vue communautaire...";
 
-    blocCommunautes.append(titreCommunautes, controlesCommunautes, sceneCommunautes, statutCommunautes);
+    const enteteCommunautes = creerEnteteCopieSimilitudes(
+      titreCommunautes,
+      () => capturerGrapheSimilitudeInteractif(
+        activeSimiCytoscapeCommunautes?.graphe,
+        sceneCommunautes.querySelector(".simi-communautes-halos")
+      ),
+      "communautés et halos"
+    );
+    blocCommunautes.append(enteteCommunautes, controlesCommunautes, sceneCommunautes, statutCommunautes);
     stack.appendChild(blocCommunautes);
 
     caseHalo.addEventListener("change", () => {
