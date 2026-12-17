@@ -23,7 +23,10 @@ calculer_communautes_simi <- function(g, method = "edge_betweenness") {
     } else if (identical(method, "walktrap")) {
       igraph::cluster_walktrap(g, weights = igraph::E(g)$weight)
     } else {
-      igraph::cluster_edge_betweenness(g, weights = 1 / pmax(igraph::E(g)$weight, 1e-9))
+      # Reproduction du comportement IRaMuTeQ : edge.betweenness.community(g.toplot).
+      # Le poids de chaque arête est transmis sans inversion, comme dans l'appel original.
+      # Attention : igraph interprète ici les poids comme des distances.
+      igraph::cluster_edge_betweenness(g, weights = igraph::E(g)$weight)
     }
   }, error = function(e) NULL)
 }
