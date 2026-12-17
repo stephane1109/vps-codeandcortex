@@ -10261,7 +10261,7 @@ function buildSimiCytoscapeElements(payload) {
         frequency: Number(node.frequency) || 0,
         size: Math.max(24, Math.min(92, Number(node.size) || 42)),
         group: String(node.group || "communaute_1"),
-        color: String(node.color || "#2C7FB8")
+        color: String(node.color || "#005C96")
       },
       position: {
         x: Number.isFinite(Number(node.x)) ? Number(node.x) : 0,
@@ -10357,7 +10357,7 @@ async function renderCytoscapeSimilitudeGraph(stage, statusElement, graphJsonFil
         selector: "node",
         style: {
           "background-color": "data(color)",
-          "border-color": "#1f4f7a",
+          "border-color": "#005C96",
           "border-width": 1.4,
           "color": "#1f2937",
           "font-size": "mapData(size, 24, 92, 12, 25)",
@@ -11144,7 +11144,7 @@ function renderZipfChart(summary) {
     dot.setAttribute("cx", String(scaleX(item.x)));
     dot.setAttribute("cy", String(scaleY(item.y)));
     dot.setAttribute("r", "4.6");
-    dot.setAttribute("fill", "#2C7FB8");
+    dot.setAttribute("fill", "#005C96");
     dot.setAttribute("fill-opacity", "0.7");
     svg.appendChild(dot);
   });
@@ -11223,7 +11223,7 @@ function renderZipfChart(summary) {
   pointLegend.setAttribute("cx", String(legendX));
   pointLegend.setAttribute("cy", String(legendY));
   pointLegend.setAttribute("r", "4.6");
-  pointLegend.setAttribute("fill", "#2C7FB8");
+  pointLegend.setAttribute("fill", "#005C96");
   pointLegend.setAttribute("fill-opacity", "0.7");
   svg.appendChild(pointLegend);
 
