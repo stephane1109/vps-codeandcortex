@@ -1912,7 +1912,7 @@ run_batch <- function() {
                 halos = list(),
                 meta = list(
                   title = "Export JSON Cytoscape indisponible",
-                  renderer = "cytoscape.js + cytoscape-fcose + cytoscape-bubblesets",
+                  renderer = "cytoscape.js + rendu communautaire sur positions R",
                   layout_spacing = simi_layout_spacing
                 )
               )
