@@ -264,7 +264,7 @@ export function creerGrapheCommunautesSimilitude({
   });
   graphe.on("mouseout", "node", () => { statut.textContent = resume; });
   graphe.nodes().grabify();
-  graphe.fit(undefined, 80);
+  graphe.fit(undefined, 140);
   demanderDessin();
 
   const observateur = typeof ResizeObserver === "function"
