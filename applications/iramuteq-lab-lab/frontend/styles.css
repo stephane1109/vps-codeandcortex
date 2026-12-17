@@ -3805,6 +3805,27 @@ body.comparison-ab-fullscreen-open {
   text-align: left;
 }
 
+/* Un bouton de copie distinct à droite du titre de chacun des trois graphes. */
+.simi-graph-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.6rem 1rem;
+  min-width: 0;
+  text-align: left;
+}
+
+.simi-graph-heading .simi-graph-title {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.simi-graph-heading .result-graph-copy-button {
+  flex: 0 0 auto;
+  margin-left: auto;
+}
+
 .simi-cytoscape-flow,
 .simi-cytoscape-status {
   margin: 0;
