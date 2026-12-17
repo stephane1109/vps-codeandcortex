@@ -1,36 +1,35 @@
-// Troisième visualisation expérimentale de l'analyse de similitudes.
-// Le nombre de communautés provient exclusivement des résultats de calcul.
+// Troisième visualisation des similitudes : fidèle au rendu PNG igraph.
+// Les positions sont calculées dans R. Le navigateur ne recalcule pas le layout.
+// Les communautés et le nombre de halos sont issus de la classification du réseau.
 
 const ESPACE_SVG = "http://www.w3.org/2000/svg";
-const PALETTE = [
+const PALETTE_REPLI = [
   "#467DA9", "#46977F", "#8975A4", "#B59B5A", "#C67D72",
   "#5F8DA3", "#9A9471", "#8B6C96", "#539A9C", "#BB8662"
 ];
 
 function nombreBorne(valeur, valeurParDefaut, minimum, maximum) {
   const nombre = Number(valeur);
-  return Number.isFinite(nombre) ? Math.min(maximum, Math.max(minimum, nombre)) : valeurParDefaut;
+  return Number.isFinite(nombre)
+    ? Math.max(minimum, Math.min(maximum, nombre))
+    : valeurParDefaut;
 }
 
 function extraireCommunautes(donnees) {
   const noeuds = Array.isArray(donnees?.nodes) ? donnees.nodes : [];
-  const halos = Array.isArray(donnees?.halos) ? donnees.halos : [];
-  const identifiants = new Set(noeuds.map((noeud) => String(noeud.id || noeud.label || "")));
-  const correspondances = new Map();
+  const groupes = new Map();
   const couleursHalos = new Map();
+  const correspondances = new Map();
 
-  // L'export des communautés prime lorsqu'il est disponible.
-  for (const halo of halos) {
-    const identifiantGroupe = String(halo.id || halo.label || "");
-    if (!identifiantGroupe || !Array.isArray(halo.nodes)) continue;
-    couleursHalos.set(identifiantGroupe, String(halo.color || halo.stroke || ""));
-    for (const identifiantNoeud of halo.nodes) {
-      const id = String(identifiantNoeud);
-      if (identifiants.has(id)) correspondances.set(id, identifiantGroupe);
+  for (const halo of (Array.isArray(donnees?.halos) ? donnees.halos : [])) {
+    const id = String(halo.id || halo.label || "");
+    if (!id) continue;
+    if (halo.color) couleursHalos.set(id, String(halo.color));
+    if (Array.isArray(halo.nodes)) {
+      for (const noeud of halo.nodes) correspondances.set(String(noeud), id);
     }
   }
 
-  const groupes = new Map();
   for (const noeud of noeuds) {
     const id = String(noeud.id || noeud.label || "");
     if (!id) continue;
@@ -41,90 +40,176 @@ function extraireCommunautes(donnees) {
 
   const communautes = Array.from(groupes, ([identifiant, membres]) => ({
     identifiant,
-    membres: membres.slice().sort((a, b) => Number(b.frequency || 0) - Number(a.frequency || 0))
+    membres
   }));
-
-  communautes.sort((a, b) =>
-    b.membres.length - a.membres.length ||
-    a.identifiant.localeCompare(b.identifiant, "fr", { numeric: true })
-  );
-
-  communautes.forEach((communaute, indice) => {
-    communaute.nom = "C" + (indice + 1);
-    communaute.couleur = couleursHalos.get(communaute.identifiant) ||
-      communaute.membres.find((noeud) => noeud.color)?.color ||
-      PALETTE[indice % PALETTE.length];
+  communautes.sort((a, b) => {
+    const numero = (chaine) => Number(String(chaine).match(/(\d+)$/)?.[1]) || 0;
+    return numero(a.identifiant) - numero(b.identifiant) ||
+      a.identifiant.localeCompare(b.identifiant, "fr");
+  });
+  communautes.forEach((groupe, indice) => {
+    groupe.numero = indice + 1;
+    groupe.nom = "C" + groupe.numero;
+    groupe.couleur = couleursHalos.get(groupe.identifiant) ||
+      groupe.membres.find((noeud) => noeud.color)?.color ||
+      PALETTE_REPLI[indice % PALETTE_REPLI.length];
   });
   return communautes;
 }
 
-function construireElements(donnees, communautes) {
+function positionsDuGraphe(donnees, communautes) {
+  const noeuds = Array.isArray(donnees?.nodes) ? donnees.nodes : [];
+  const positions = new Map();
+  const positionsExactes = noeuds.every((noeud) =>
+    Number.isFinite(Number(noeud.x_igraph)) &&
+    Number.isFinite(Number(noeud.y_igraph)) &&
+    noeud.x_igraph !== null && noeud.y_igraph !== null
+  );
+
+  if (positionsExactes) {
+    for (const noeud of noeuds) {
+      positions.set(String(noeud.id || noeud.label || ""), {
+        x: Number(noeud.x_igraph),
+        y: Number(noeud.y_igraph)
+      });
+    }
+    return { positions, positionsExactes: true };
+  }
+
+  // Compatibilité avec les anciennes archives JSON : approximation radiale.
+  // Une nouvelle analyse est nécessaire pour retrouver la géométrie PNG exacte.
   const espacement = nombreBorne(donnees?.meta?.layout_spacing, 1.7, 0.8, 3);
-  const colonnes = Math.ceil(Math.sqrt(communautes.length));
-  const rayonMaximal = Math.max(125, ...communautes.map((groupe) =>
-    80 + 54 * Math.sqrt(groupe.membres.length) * Math.sqrt(espacement)
-  ));
-  const pas = 2 * rayonMaximal + 165 * espacement;
-  const elements = [];
-  const correspondanceGroupes = new Map();
+  const nombreNoeuds = noeuds.length;
+  const forces = new Map(noeuds.map((noeud) => [String(noeud.id || noeud.label || ""), 0]));
+  for (const lien of (Array.isArray(donnees?.edges) ? donnees.edges : [])) {
+    const poids = nombreBorne(lien.weight, 0, 0, Number.MAX_SAFE_INTEGER);
+    const source = String(lien.source || lien.from || "");
+    const cible = String(lien.target || lien.to || "");
+    forces.set(source, (forces.get(source) || 0) + poids);
+    forces.set(cible, (forces.get(cible) || 0) + poids);
+  }
+  let identifiantCentral = "";
+  let forceMax = -Infinity;
+  for (const [identifiant, force] of forces) {
+    if (force > forceMax) {
+      forceMax = force;
+      identifiantCentral = identifiant;
+    }
+  }
+  const groupeCentral = communautes.find((groupe) =>
+    groupe.membres.some((noeud) => String(noeud.id || noeud.label || "") === identifiantCentral)
+  ) || communautes[0];
+  const autresGroupes = communautes.filter((groupe) => groupe !== groupeCentral);
+  const rayon = Math.max(850, 92 * Math.sqrt(nombreNoeuds)) * espacement / 1.7;
 
-  communautes.forEach((communaute, indice) => {
-    const centreX = (indice % colonnes) * pas;
-    const centreY = Math.floor(indice / colonnes) * pas;
-    const limiteLibelles = Math.min(7, Math.max(2, Math.ceil(Math.sqrt(communaute.membres.length))));
-
-    communaute.membres.forEach((noeud, rang) => {
+  for (const [indice, groupe] of [groupeCentral, ...autresGroupes].entries()) {
+    const centreX = groupe.membres.reduce((a, noeud) => a + Number(noeud.x || 0), 0) / groupe.membres.length;
+    const centreY = groupe.membres.reduce((a, noeud) => a + Number(noeud.y || 0), 0) / groupe.membres.length;
+    const angle = autresGroupes.length
+      ? 2 * Math.PI * (indice - 1) / autresGroupes.length
+      : 0;
+    const xGroupe = indice === 0 ? 0 : rayon * Math.cos(angle);
+    const yGroupe = indice === 0 ? 0 : rayon * Math.sin(angle);
+    for (const noeud of groupe.membres) {
       const id = String(noeud.id || noeud.label || "");
-      const angle = rang * 2.399963229728653;
-      const distance = rang === 0 ? 0 : (58 + 46 * Math.sqrt(rang)) * Math.sqrt(espacement);
-      const taille = nombreBorne(noeud.size, 37, 17, 92);
-      correspondanceGroupes.set(id, communaute);
+      positions.set(id, {
+        x: xGroupe + (Number(noeud.x || 0) - centreX) * 0.5,
+        y: yGroupe - (Number(noeud.y || 0) - centreY) * 0.5
+      });
+    }
+  }
+  return { positions, positionsExactes: false };
+}
 
+function elementsDuGraphe(donnees, communautes, positions) {
+  const elements = [];
+  const identifiants = new Set();
+
+  for (const groupe of communautes) {
+    for (const noeud of groupe.membres) {
+      const id = String(noeud.id || noeud.label || "");
+      if (!id || identifiants.has(id)) continue;
+      identifiants.add(id);
+      const taille = nombreBorne(noeud.size_igraph ?? noeud.size, 26, 10, 72);
+      const tailleTexte = nombreBorne(noeud.label_size_igraph, 1, 0.78, 2.35);
       elements.push({
         group: "nodes",
         data: {
           id,
           label: String(noeud.label || id),
-          etiquette: rang < limiteLibelles ? String(noeud.label || id) : "",
           frequence: nombreBorne(noeud.frequency, 0, 0, Number.MAX_SAFE_INTEGER),
-          taille,
-          groupe: communaute.nom,
-          couleur: String(noeud.color || communaute.couleur)
+          taille: taille,
+          tailleTexte: tailleTexte,
+          groupe: groupe.nom,
+          couleur: String(noeud.color || groupe.couleur)
         },
-        position: {
-          x: centreX + distance * Math.cos(angle),
-          y: centreY + distance * Math.sin(angle)
-        }
+        position: positions.get(id) || { x: 0, y: 0 }
       });
-    });
-  });
+    }
+  }
 
-  const identifiants = new Set(correspondanceGroupes.keys());
-  const aretes = Array.isArray(donnees?.edges) ? donnees.edges : [];
-  aretes.forEach((arete, indice) => {
-    const source = String(arete.source || arete.from || "");
-    const cible = String(arete.target || arete.to || "");
-    if (!identifiants.has(source) || !identifiants.has(cible) || source === cible) return;
+  for (const [indice, lien] of (Array.isArray(donnees?.edges) ? donnees.edges : []).entries()) {
+    const source = String(lien.source || lien.from || "");
+    const cible = String(lien.target || lien.to || "");
+    if (!identifiants.has(source) || !identifiants.has(cible) || source === cible) continue;
     elements.push({
       group: "edges",
       data: {
-        id: "communaute_lien_" + indice,
+        id: "lien_igraph_" + indice,
         source,
         target: cible,
-        poids: nombreBorne(arete.weight, 0, 0, Number.MAX_SAFE_INTEGER),
-        largeur: nombreBorne(arete.width, 1.3, 0.7, 6)
+        poids: nombreBorne(lien.weight, 0, 0, Number.MAX_SAFE_INTEGER),
+        largeur: nombreBorne(
+          Number(lien.width_igraph ?? lien.width) * 0.56,
+          1.2, 0.45, 7.5
+        ),
+        label: String(lien.label || "")
       }
     });
-  });
+  }
   return elements;
 }
 
 function creerElementSvg(nom, attributs) {
   const element = document.createElementNS(ESPACE_SVG, nom);
-  Object.entries(attributs).forEach(([nomAttribut, valeur]) =>
-    element.setAttribute(nomAttribut, String(valeur))
-  );
+  for (const [cle, valeur] of Object.entries(attributs)) {
+    element.setAttribute(cle, String(valeur));
+  }
   return element;
+}
+
+function enveloppeConvexe(points) {
+  if (points.length <= 1) return points.slice();
+  const pointsTries = points.slice().sort((a, b) => a.x - b.x || a.y - b.y);
+  const produit = (o, a, b) => (a.x - o.x) * (b.y - o.y) - (a.y - o.y) * (b.x - o.x);
+  const bas = [];
+  const haut = [];
+  for (const point of pointsTries) {
+    while (bas.length >= 2 && produit(bas[bas.length - 2], bas[bas.length - 1], point) <= 0) bas.pop();
+    bas.push(point);
+  }
+  for (let indice = pointsTries.length - 1; indice >= 0; indice -= 1) {
+    const point = pointsTries[indice];
+    while (haut.length >= 2 && produit(haut[haut.length - 2], haut[haut.length - 1], point) <= 0) haut.pop();
+    haut.push(point);
+  }
+  bas.pop();
+  haut.pop();
+  return bas.concat(haut);
+}
+
+function cheminArrondi(points) {
+  if (points.length < 3) return "";
+  const milieux = points.map((point, indice) => {
+    const suivant = points[(indice + 1) % points.length];
+    return { x: (point.x + suivant.x) / 2, y: (point.y + suivant.y) / 2 };
+  });
+  let chemin = "M " + milieux[milieux.length - 1].x + " " + milieux[milieux.length - 1].y;
+  points.forEach((point, indice) => {
+    const milieu = milieux[indice];
+    chemin += " Q " + point.x + " " + point.y + " " + milieu.x + " " + milieu.y;
+  });
+  return chemin + " Z";
 }
 
 export function creerGrapheCommunautesSimilitude({
@@ -135,8 +220,8 @@ export function creerGrapheCommunautesSimilitude({
   afficherHalo = true
 }) {
   const communautes = extraireCommunautes(donnees);
-  if (!communautes.length) throw new Error("Aucune communauté ni aucun nœud dans le résultat.");
-
+  if (!communautes.length) throw new Error("Aucun nœud de similitude à afficher.");
+  const calculPositions = positionsDuGraphe(donnees, communautes);
   const coucheHalos = creerElementSvg("svg", {
     class: "simi-communautes-halos",
     "aria-hidden": "true"
@@ -147,46 +232,51 @@ export function creerGrapheCommunautesSimilitude({
 
   const graphe = fabriqueCytoscape({
     container: scene,
-    elements: construireElements(donnees, communautes),
-    layout: { name: "preset", fit: true, padding: 82 },
+    elements: elementsDuGraphe(donnees, communautes, calculPositions.positions),
+    layout: { name: "preset", fit: false },
     wheelSensitivity: 0.16,
-    minZoom: 0.05,
-    maxZoom: 5,
+    minZoom: 0.03,
+    maxZoom: 6,
     autoungrabify: false,
     style: [
       {
         selector: "node",
         style: {
           "background-color": "data(couleur)",
-          "border-color": "#344458",
-          "border-width": 1.35,
+          "background-opacity": 0.86,
+          "border-color": "#ffffff",
+          "border-width": 1.1,
           "width": "data(taille)",
           "height": "data(taille)",
-          "label": "data(etiquette)",
-          "color": "#273445",
-          "font-size": "mapData(taille, 17, 92, 12, 21)",
-          "font-weight": 650,
-          "text-wrap": "wrap",
-          "text-max-width": 115,
-          "text-valign": "top",
-          "text-margin-y": -7,
-          "text-background-color": "#ffffff",
-          "text-background-opacity": 0.88,
-          "text-background-padding": 2
+          "label": "data(label)",
+          "color": "#171717",
+          "font-size": "mapData(tailleTexte, 0.78, 2.35, 10, 19)",
+          "font-weight": 450,
+          "text-wrap": "none",
+          "text-valign": "center",
+          "text-halign": "center",
+          "text-outline-opacity": 0,
+          "text-background-opacity": 0,
+          "text-opacity": 0.96
         }
       },
       {
         selector: "edge",
         style: {
           "curve-style": "straight",
-          "line-color": "#A7957D",
-          "opacity": 0.68,
-          "width": "data(largeur)"
+          "line-color": "#515151",
+          "opacity": 0.64,
+          "width": "data(largeur)",
+          "label": "data(label)",
+          "font-size": 10,
+          "text-background-color": "#ffffff",
+          "text-background-opacity": 0.85,
+          "text-background-padding": 2
         }
       },
       {
         selector: "node:selected",
-        style: { "border-color": "#263B5B", "border-width": 3.5 }
+        style: { "border-color": "#253C63", "border-width": 3 }
       }
     ]
   });
@@ -202,45 +292,34 @@ export function creerGrapheCommunautesSimilitude({
     if (!halosVisibles) return;
 
     for (const communaute of communautes) {
-      const positions = communaute.membres
-        .map((noeud) => graphe.$id(String(noeud.id || noeud.label || "")))
-        .filter((collection) => collection.length)
-        .map((collection) => {
-          const element = collection.first();
-          const point = element.renderedPosition();
-          const rayon = Number(element.data("taille")) * graphe.zoom() / 2;
-          return { x: point.x, y: point.y, rayon };
-        });
-      if (!positions.length) continue;
-
-      const minX = Math.min(...positions.map((point) => point.x - point.rayon));
-      const maxX = Math.max(...positions.map((point) => point.x + point.rayon));
-      const minY = Math.min(...positions.map((point) => point.y - point.rayon));
-      const maxY = Math.max(...positions.map((point) => point.y + point.rayon));
-      const centreX = (minX + maxX) / 2;
-      const centreY = (minY + maxY) / 2;
-      const rayon = Math.max(55, Math.hypot(maxX - minX, maxY - minY) / 2 + 35);
-
-      const disque = creerElementSvg("circle", {
-        cx: centreX,
-        cy: centreY,
-        r: rayon,
+      // Comme dans le rendu PNG, les groupes d'un seul mot n'ont pas d'enveloppe.
+      if (communaute.membres.length < 2) continue;
+      const points = [];
+      for (const noeud of communaute.membres) {
+        const collection = graphe.$id(String(noeud.id || noeud.label || ""));
+        if (!collection.length) continue;
+        const element = collection.first();
+        const { x, y } = element.renderedPosition();
+        const rayon = (Number(element.data("taille")) * graphe.zoom()) / 2 + 19;
+        for (let indice = 0; indice < 12; indice += 1) {
+          const angle = 2 * Math.PI * indice / 12;
+          points.push({
+            x: x + rayon * Math.cos(angle),
+            y: y + rayon * Math.sin(angle)
+          });
+        }
+      }
+      const contour = cheminArrondi(enveloppeConvexe(points));
+      if (!contour) continue;
+      coucheHalos.appendChild(creerElementSvg("path", {
+        d: contour,
         fill: communaute.couleur,
-        "fill-opacity": 0.095,
+        "fill-opacity": 0.24,
         stroke: communaute.couleur,
-        "stroke-opacity": 0.56,
-        "stroke-width": 1.7
-      });
-      const etiquette = creerElementSvg("text", {
-        x: centreX,
-        y: centreY - rayon - 12,
-        "text-anchor": "middle",
-        "font-size": 20,
-        "font-weight": 700,
-        fill: communaute.couleur
-      });
-      etiquette.textContent = communaute.nom;
-      coucheHalos.append(disque, etiquette);
+        "stroke-opacity": 0.77,
+        "stroke-width": 1.7,
+        "stroke-linejoin": "round"
+      }));
     }
   }
 
@@ -250,21 +329,25 @@ export function creerGrapheCommunautesSimilitude({
     }
   }
 
-  const nombreNoeuds = graphe.nodes().length;
-  const nombreAretes = graphe.edges().length;
-  const resume = nombreNoeuds + " nœuds, " + nombreAretes + " arêtes, " +
-    communautes.length + " communauté(s) calculée(s). Déplacez les nœuds ; les halos suivent leurs positions.";
+  const quantiteNoeuds = graphe.nodes().length;
+  const quantiteAretes = graphe.edges().length;
+  const suffixe = calculPositions.positionsExactes
+    ? " Coordonnées du PNG igraph."
+    : " Ancien export : relancez l'analyse pour retrouver exactement les positions du PNG.";
+  const resume = quantiteNoeuds + " nœuds, " + quantiteAretes + " arêtes, " +
+    communautes.length + " communauté(s) calculée(s)." + suffixe +
+    " Déplacez librement les nœuds.";
   statut.textContent = resume;
 
   graphe.on("position pan zoom", demanderDessin);
   graphe.on("mouseover", "node", (evenement) => {
     const noeud = evenement.target;
     statut.textContent = noeud.data("label") + " — fréquence : " +
-      noeud.data("frequence") + " — " + noeud.data("groupe") + ".";
+      noeud.data("frequence") + " — " + noeud.data("groupe");
   });
   graphe.on("mouseout", "node", () => { statut.textContent = resume; });
   graphe.nodes().grabify();
-  graphe.fit(undefined, 140);
+  graphe.fit(undefined, 125);
   demanderDessin();
 
   const observateur = typeof ResizeObserver === "function"
@@ -279,6 +362,7 @@ export function creerGrapheCommunautesSimilitude({
   return {
     graphe,
     communautes: communautes.length,
+    positionsExactes: calculPositions.positionsExactes,
     definirHalo(valeur) {
       halosVisibles = Boolean(valeur);
       demanderDessin();
