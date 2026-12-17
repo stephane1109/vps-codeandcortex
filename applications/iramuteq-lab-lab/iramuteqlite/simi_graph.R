@@ -205,10 +205,22 @@ construire_graphe_similitudes <- function(dfm_obj,
 
   # Ordre de calcul conforme à IRaMuTeQ : arbre couvrant maximal d'abord.
   if (igraph::ecount(g) > 1L && isTRUE(max_tree)) {
-    w <- igraph::E(g)$weight
-    igraph::E(g)$weight <- 1 / pmax(w, 1e-9)
+    # Reproduction de Rscripts/simi.R, do.simi(), dans IRaMuTeQ 3.0.
+    # Pour les cooccurrences : distance = 1 / poids.
+    # Pour les autres indices : distance = 1 - poids.
+    # Le retour aux poids initiaux s'effectue après l'arbre minimal.
+    poids_originaux <- igraph::E(g)$weight
+    if (identical(method, "cooc")) {
+      igraph::E(g)$weight <- 1 / poids_originaux
+    } else {
+      igraph::E(g)$weight <- 1 - poids_originaux
+    }
     g <- igraph::mst(g)
-    igraph::E(g)$weight <- 1 / pmax(igraph::E(g)$weight, 1e-9)
+    if (identical(method, "cooc")) {
+      igraph::E(g)$weight <- 1 / igraph::E(g)$weight
+    } else {
+      igraph::E(g)$weight <- 1 - igraph::E(g)$weight
+    }
   }
 
   # Le seuil réglable dans Lab reste inchangé et conserve la règle <=.
