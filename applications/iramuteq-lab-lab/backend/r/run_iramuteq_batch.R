@@ -1860,7 +1860,7 @@ run_batch <- function() {
       method = scalar_chr(config$simi_method, "cooc"),
       seuil = if (is.null(config$simi_seuil) || !length(config$simi_seuil) || is.na(config$simi_seuil[[1]])) NA_real_ else scalar_num(config$simi_seuil, NA_real_),
       max_tree = scalar_bool(config$simi_max_tree, TRUE),
-      top_terms = scalar_int(config$simi_top_terms, 100L, 5L),
+      top_terms = scalar_int(config$simi_top_terms, 200L, 5L),
       selected_terms = as_char_vec(config$simi_terms_selected, character(0)),
       layout_type = scalar_chr(config$simi_layout, "frutch"),
       layout_spacing = simi_layout_spacing,
