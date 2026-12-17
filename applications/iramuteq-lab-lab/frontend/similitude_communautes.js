@@ -326,12 +326,16 @@ export function creerGrapheCommunautesSimilitude({
 
   const quantiteNoeuds = graphe.nodes().length;
   const quantiteAretes = graphe.edges().length;
+  const nombreComposantes = Number(donnees?.meta?.n_composantes);
+  const detailComposantes = Number.isFinite(nombreComposantes) && nombreComposantes >= 1
+    ? ", " + nombreComposantes + " composante(s) connexe(s)"
+    : "";
   const suffixe = " Placement : " + calculPositions.source + ". " +
     (!calculPositions.layoutIramuteq
       ? "Pour utiliser le placement IRaMuTeQ, installez sna et intergraph, puis relancez l'analyse."
       : "");
   const resume = quantiteNoeuds + " nœuds, " + quantiteAretes + " arêtes, " +
-    communautes.length + " communauté(s) calculée(s)." + suffixe +
+    communautes.length + " communauté(s) calculée(s)" + detailComposantes + "." + suffixe +
     " Déplacez librement les nœuds.";
   statut.textContent = resume;
 
