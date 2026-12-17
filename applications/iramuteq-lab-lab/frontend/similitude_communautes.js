@@ -330,13 +330,28 @@ export function creerGrapheCommunautesSimilitude({
   const detailComposantes = Number.isFinite(nombreComposantes) && nombreComposantes >= 1
     ? ", " + nombreComposantes + " composante(s) connexe(s)"
     : "";
+  const meta = donnees?.meta || {};
+  const rapportSeuilDisponible = meta.n_aretes_avant_seuil != null &&
+    meta.n_aretes_supprimees_seuil != null &&
+    Number.isFinite(Number(meta.n_aretes_avant_seuil)) &&
+    Number.isFinite(Number(meta.n_aretes_supprimees_seuil));
+  const seuilAffiche = meta.seuil !== null && meta.seuil !== undefined &&
+    Number.isFinite(Number(meta.seuil)) ? String(meta.seuil) : "aucun";
+  const nombreAretesSupprimees = rapportSeuilDisponible
+    ? Number(meta.n_aretes_supprimees_seuil) : 0;
+  const detailSeuil = rapportSeuilDisponible
+    ? " Seuil : " + seuilAffiche + "; " + nombreAretesSupprimees +
+      " arête(s) supprimée(s) sur " + Number(meta.n_aretes_avant_seuil) +
+      (seuilAffiche !== "aucun" && nombreAretesSupprimees === 0
+        ? " (le seuil ne modifie pas ce réseau)." : ".")
+    : "";
   const suffixe = " Placement : " + calculPositions.source + ". " +
     (!calculPositions.layoutIramuteq
       ? "Pour utiliser le placement IRaMuTeQ, installez sna et intergraph, puis relancez l'analyse."
       : "");
   const resume = quantiteNoeuds + " nœuds, " + quantiteAretes + " arêtes, " +
-    communautes.length + " communauté(s) calculée(s)" + detailComposantes + "." + suffixe +
-    " Déplacez librement les nœuds.";
+    communautes.length + " communauté(s) calculée(s)" + detailComposantes + "." +
+    detailSeuil + suffixe + " Déplacez librement les nœuds.";
   statut.textContent = resume;
 
   graphe.on("position pan zoom", demanderDessin);
