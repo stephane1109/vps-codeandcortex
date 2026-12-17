@@ -5199,3 +5199,78 @@ code {
   margin: 0;
   text-align: left;
 }
+
+
+/* Aide contextuelle de l'option Arbre maximum : survol, clavier et tactile. */
+.simi-arbre-maximum-option {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-width: 0;
+  flex-wrap: wrap;
+}
+
+.simi-arbre-maximum-option .check-option {
+  display: inline-grid;
+  grid-template-columns: auto auto;
+  align-items: center;
+  gap: 0.55rem;
+}
+
+.simi-arbre-maximum-aide {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+
+.simi-arbre-maximum-question {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.35rem;
+  height: 1.35rem;
+  padding: 0;
+  border: 1px solid var(--line-strong);
+  border-radius: 50%;
+  color: var(--ink-soft);
+  background: var(--surface);
+  font: inherit;
+  font-size: 0.8rem;
+  font-weight: 700;
+  line-height: 1;
+  cursor: help;
+}
+
+.simi-arbre-maximum-question:hover,
+.simi-arbre-maximum-question:focus-visible {
+  border-color: var(--accent);
+  color: var(--accent);
+  outline: 2px solid var(--accent-soft);
+  outline-offset: 2px;
+}
+
+.simi-arbre-maximum-infobulle {
+  display: none;
+  position: absolute;
+  z-index: 20;
+  top: calc(100% + 0.5rem);
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(21rem, 75vw);
+  max-width: 21rem;
+  padding: 0.7rem 0.8rem;
+  border: 1px solid var(--line-strong);
+  border-radius: 10px;
+  background: var(--surface);
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.14);
+  color: var(--ink);
+  font-size: 0.8rem;
+  font-weight: 400;
+  line-height: 1.5;
+  text-align: left;
+}
+
+.simi-arbre-maximum-aide:hover .simi-arbre-maximum-infobulle,
+.simi-arbre-maximum-aide:focus-within .simi-arbre-maximum-infobulle {
+  display: block;
+}
