@@ -171,17 +171,31 @@ construire_graphe_similitudes <- function(dfm_obj,
   diag(sim) <- 0
 
   seuil_val <- suppressWarnings(as.numeric(seuil))
-  if (is.finite(seuil_val) && !is.na(seuil_val)) {
-    sim[sim <= seuil_val] <- 0
-  } else {
+  if (length(seuil_val) != 1L || !is.finite(seuil_val)) {
     seuil_val <- NA_real_
   }
 
-  g <- igraph::graph_from_adjacency_matrix(sim, mode = "undirected", weighted = TRUE, diag = FALSE)
+  # Construire le réseau initial avant la réduction et le filtrage.
+  # IRaMuTeQ applique le seuil sur le graphe à afficher, après l'éventuel
+  # calcul de l'arbre couvrant maximal (Rscripts/simi.R, do.simi).
+  g <- igraph::graph_from_adjacency_matrix(
+    sim, mode = "undirected", weighted = TRUE, diag = FALSE
+  )
 
-  # Conserver le réseau pondéré avant toute réduction en arbre couvrant.
-  # Ce réseau sert exclusivement à l'analyse expérimentale de Burt.
+  # Préserver strictement le comportement historique des indicateurs de Burt :
+  # ils utilisent le réseau complet filtré par le seuil, sans arbre couvrant.
+  # Le déplacement du filtrage ne doit pas modifier ce module indépendant.
   graphe_complet_burt <- g
+  if (is.finite(seuil_val) && igraph::ecount(graphe_complet_burt) > 0L) {
+    aretes_burt_a_retirer <- which(
+      igraph::E(graphe_complet_burt)$weight <= seuil_val
+    )
+    if (length(aretes_burt_a_retirer)) {
+      graphe_complet_burt <- igraph::delete_edges(
+        graphe_complet_burt, aretes_burt_a_retirer
+      )
+    }
+  }
   if (igraph::vcount(graphe_complet_burt) > 0L) {
     noms_burt <- as.character(igraph::V(graphe_complet_burt)$name)
     igraph::V(graphe_complet_burt)$frequence <- as.numeric(
@@ -189,11 +203,22 @@ construire_graphe_similitudes <- function(dfm_obj,
     )
   }
 
-  if (igraph::ecount(g) > 0 && isTRUE(max_tree) && igraph::ecount(g) > 1) {
+  # Ordre de calcul conforme à IRaMuTeQ : arbre couvrant maximal d'abord.
+  if (igraph::ecount(g) > 1L && isTRUE(max_tree)) {
     w <- igraph::E(g)$weight
     igraph::E(g)$weight <- 1 / pmax(w, 1e-9)
     g <- igraph::mst(g)
     igraph::E(g)$weight <- 1 / pmax(igraph::E(g)$weight, 1e-9)
+  }
+
+  # Le seuil réglable dans Lab reste inchangé et conserve la règle <=.
+  # Avec max_tree = FALSE, le résultat reste celui du filtrage antérieur.
+  # Avec max_tree = TRUE, on filtre uniquement les arêtes de l'arbre obtenu.
+  if (is.finite(seuil_val) && igraph::ecount(g) > 0L) {
+    aretes_a_retirer <- which(igraph::E(g)$weight <= seuil_val)
+    if (length(aretes_a_retirer)) {
+      g <- igraph::delete_edges(g, aretes_a_retirer)
+    }
   }
   g <- supprimer_sommets_isoles_simi(g)
 
