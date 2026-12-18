@@ -102,6 +102,22 @@ def try_read_json_file(path: Path) -> Any | None:
         return None
 
 
+def normaliser_lignes_journal(valeur: Any) -> list[str]:
+    """Conserve chaque message du journal comme une ligne, même pour un JSON scalaire."""
+    if valeur is None:
+        return []
+    if isinstance(valeur, str):
+        entrees = [valeur]
+    elif isinstance(valeur, (list, tuple)):
+        entrees = valeur
+    else:
+        entrees = [valeur]
+    return [
+        str(entree) for entree in entrees
+        if entree is not None and str(entree).strip()
+    ]
+
+
 def process_is_running(pid: Any) -> bool:
     try:
         numeric_pid = int(pid)
@@ -564,7 +580,7 @@ def run_python_analysis(corpus_name: str, corpus_text: str, config: dict[str, An
             process,
             "Le job Python a échoué.",
         )
-        logs = payload.get("logs") or []
+        logs = normaliser_lignes_journal(payload.get("logs"))
         if logs:
             message = "\n".join([message, *[str(item) for item in logs if item]])
         raise RuntimeError(message)
@@ -591,7 +607,7 @@ def run_python_analysis(corpus_name: str, corpus_text: str, config: dict[str, An
         "jobId": str(payload.get("job_id") or job_id),
         "outputDir": str(output_dir_path),
         "summary": payload.get("summary"),
-        "logs": payload.get("logs") or [],
+        "logs": normaliser_lignes_journal(payload.get("logs")),
         "files": artifact_files,
         "statusFile": payload.get("status_file"),
         "stdoutLog": payload.get("stdout_log"),
@@ -654,7 +670,7 @@ def read_python_analysis_status(job_id: str) -> dict[str, Any]:
     state = str(status.get("state") or "running")
     progress = int(status.get("progress") or 0)
     message = str(status.get("message") or "")
-    logs = [str(item) for item in status.get("logs") or [] if str(item).strip()]
+    logs = normaliser_lignes_journal(status.get("logs"))
 
     if not results_file.exists():
         return {
@@ -702,7 +718,7 @@ def read_python_analysis_status(job_id: str) -> dict[str, Any]:
         "state": state,
         "progress": max(progress, 100),
         "message": str(result_payload.get("message") or message),
-        "logs": [str(item) for item in result_payload.get("logs") or logs if str(item).strip()],
+        "logs": normaliser_lignes_journal(result_payload.get("logs") or logs),
         "completed": True,
         "success": success,
         "outputDir": str(Path(output_dir).resolve()) if output_dir else None,
@@ -736,7 +752,7 @@ def preview_simi_terms(corpus_name: str, corpus_text: str, config: dict[str, Any
             process,
             "La prévisualisation des termes de similitudes a échoué.",
         )
-        logs = payload.get("logs") or []
+        logs = normaliser_lignes_journal(payload.get("logs"))
         if logs:
             message = "\n".join([message, *[str(item) for item in logs if item]])
         raise RuntimeError(message)
@@ -746,7 +762,7 @@ def preview_simi_terms(corpus_name: str, corpus_text: str, config: dict[str, Any
         "jobId": str(payload.get("job_id") or job_id),
         "terms": payload.get("terms") or [],
         "orderedTerms": payload.get("ordered_terms") or [],
-        "logs": payload.get("logs") or [],
+        "logs": normaliser_lignes_journal(payload.get("logs")),
         "statusFile": payload.get("status_file"),
         "stdoutLog": payload.get("stdout_log"),
         "stderrLog": payload.get("stderr_log"),
@@ -795,7 +811,7 @@ def run_chd_action(output_dir: str, action: str, term: str, class_label: str | N
     if not process.returncode == 0 or not payload.get("success"):
         message = str(payload.get("message") or "").strip()
         if not message:
-            logs = payload.get("logs") or []
+            logs = normaliser_lignes_journal(payload.get("logs"))
             if logs:
                 message = str(logs[-1])
         raise RuntimeError(message or process_failure_message(process, "L'action CHD a échoué."))
