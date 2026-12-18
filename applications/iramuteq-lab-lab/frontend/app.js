@@ -10436,8 +10436,11 @@ async function renderCytoscapeSimilitudeGraph(stage, statusElement, graphJsonFil
   });
 
   layout.one("layoutstop", () => {
-    activeSimiCytoscape.fit(undefined, 64);
     window.requestAnimationFrame(() => {
+      // Recalculer le cadrage après l'insertion du graphe dans son conteneur centré.
+      if (!activeSimiCytoscape || activeSimiCytoscape.container() !== stage) return;
+      activeSimiCytoscape.resize();
+      activeSimiCytoscape.fit(activeSimiCytoscape.elements(), 64);
       const hasHalos = renderSimiBubbleSets(activeSimiCytoscape, payload, statusElement);
       if (!hasHalos && Array.isArray(payload?.halos) && payload.halos.length) {
         statusElement.textContent = `${statusElement.textContent} Halos demandés, mais extension BubbleSets indisponible côté navigateur.`;
@@ -10466,7 +10469,7 @@ async function renderSimilitudeGraphs(container, pngFile, graphJsonFile, htmlFil
   let cytoscapeTask = null;
   if (graphJsonFile) {
     const cyBlock = document.createElement("section");
-    cyBlock.className = "simi-graph-block";
+    cyBlock.className = "simi-graph-block simi-graph-block--experimental";
 
     const cyTitle = document.createElement("h4");
     cyTitle.className = "simi-graph-title";
