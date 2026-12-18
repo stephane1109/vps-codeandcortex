@@ -241,7 +241,7 @@ write_status <- function(state = "running", progress = 0, message = "", extra = 
       progress = progress,
       message = message,
       updated_at = format(Sys.time(), "%Y-%m-%dT%H:%M:%S%z"),
-      logs = job_logs
+      logs = as.list(job_logs)
     ),
     extra
   )
@@ -1906,7 +1906,7 @@ run_batch <- function() {
     output_dir = output_dir,
     artifacts = artifacts,
     summary = summary,
-    logs = job_logs
+    logs = as.list(job_logs)
   )
   jsonlite::write_json(payload, results_file, auto_unbox = TRUE, pretty = TRUE, null = "null")
   write_status(state = "completed", progress = 100, message = "Analyse terminée.", extra = list(summary = summary, artifacts = artifacts))
@@ -1949,7 +1949,7 @@ preview_simi_terms_batch <- function() {
     success = TRUE,
     terms = simi_terms$terms,
     ordered_terms = unname(as.character(simi_terms$ordered_terms)),
-    logs = job_logs
+    logs = as.list(job_logs)
   )
   jsonlite::write_json(payload, results_file, auto_unbox = TRUE, pretty = TRUE, null = "null")
   write_status(state = "completed", progress = 100, message = "Prévisualisation des similitudes terminée.")
@@ -1964,7 +1964,7 @@ if (identical(mode, "preview_simi_terms")) {
       message <- conditionMessage(e)
       log_info(paste0("ERREUR: ", message))
       write_status(state = "failed", progress = 100, message = message)
-      payload <- list(success = FALSE, message = message, logs = job_logs)
+      payload <- list(success = FALSE, message = message, logs = as.list(job_logs))
       jsonlite::write_json(payload, results_file, auto_unbox = TRUE, pretty = TRUE, null = "null")
       quit(save = "no", status = 1)
     }
@@ -1982,7 +1982,7 @@ tryCatch(
         success = FALSE,
         output_dir = output_dir,
         message = conditionMessage(e),
-        logs = job_logs
+        logs = as.list(job_logs)
       ),
       results_file,
       auto_unbox = TRUE,
