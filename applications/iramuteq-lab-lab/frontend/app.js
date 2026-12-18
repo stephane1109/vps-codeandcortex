@@ -1081,7 +1081,7 @@ async function activateAnalysisHistoryEntry(entryId) {
   }
 
   await handleExportsFolderSelection(virtualFiles, entry.navigationTarget || "resultats_chd");
-  renderAnalysisSteps(Array.isArray(entry.logs) ? entry.logs : []);
+  renderAnalysisSteps(normaliserLignesJournal(entry.logs));
   renderAnalysisSummary(entry.summary || null);
   renderZipfChart(entry.summary || null);
 
@@ -2251,6 +2251,15 @@ async function ensureDependenciesReady() {
   })();
 
   return appState.bootstrapPromise;
+}
+
+function normaliserLignesJournal(valeur) {
+  const elements = Array.isArray(valeur)
+    ? valeur
+    : typeof valeur === "string" ? [valeur] : [];
+  return elements
+    .filter((element) => element !== null && element !== undefined && String(element).trim())
+    .map((element) => String(element));
 }
 
 function log(message) {
@@ -14555,7 +14564,7 @@ async function startAnalysis(analysisKind = "chd") {
         snapshot.message || "Traitement du job..."
       );
 
-      const statusLogs = Array.isArray(snapshot.logs) ? snapshot.logs : [];
+      const statusLogs = normaliserLignesJournal(snapshot.logs);
       if (statusLogs.length > streamedLogCount) {
         statusLogs.slice(streamedLogCount).forEach((line) => log(line));
         streamedLogCount = statusLogs.length;
@@ -14600,7 +14609,7 @@ async function startAnalysis(analysisKind = "chd") {
 
     progression.set(96, "Traitement des exports...");
 
-    renderAnalysisSteps(payload.logs || []);
+    renderAnalysisSteps(normaliserLignesJournal(payload.logs));
     renderAnalysisSummary(payload.summary || null);
     renderZipfChart(payload.summary || null);
 
@@ -14650,7 +14659,7 @@ async function startAnalysis(analysisKind = "chd") {
           outputDir: payload.outputDir || null,
           navigationTarget,
           summary: payload.summary || null,
-          logs: Array.isArray(payload.logs) ? payload.logs : [],
+          logs: normaliserLignesJournal(payload.logs),
           artifacts: artifactFiles
         });
       } catch (historyError) {
