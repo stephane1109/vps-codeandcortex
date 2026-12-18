@@ -2736,6 +2736,10 @@ body.comparison-ab-fullscreen-open {
   text-align: left;
 }
 
+.simi-graph-block--experimental .simi-graph-title {
+  text-align: center;
+}
+
 .simi-cytoscape-flow,
 .simi-cytoscape-status {
   margin: 0;
@@ -2744,6 +2748,8 @@ body.comparison-ab-fullscreen-open {
 
 .simi-cytoscape-stage {
   width: 100%;
+  max-width: 1360px;
+  margin-inline: auto;
   height: min(86vh, 1080px);
   min-height: 720px;
   border: 1px solid var(--line);
