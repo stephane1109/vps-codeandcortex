@@ -49,6 +49,12 @@ emit <- function(payload) {
 tryCatch({
   if (identical(mode, "describe")) {
     emit(list(success = TRUE, variables = variables_specificites_disponibles(source_data)))
+  } else if (identical(mode, "batch")) {
+    source(file.path(repo_root, "iramuteqlite", "cal_lot_spec.R"), local = TRUE)
+    formes <- strsplit(as.character(args$terms %||% ""), ",", fixed = TRUE)[[1]]
+    resume <- calculer_lot_specificites(source_data, formes,
+      as.character(args$variable %||% ""), as.character(args[["output-dir"]]))
+    emit(list(success = TRUE, summary = resume))
   } else if (identical(mode, "calculate")) {
     output_dir <- normalizePath(as.character(args[["output-dir"]] %||% ""), winslash = "/", mustWork = FALSE)
     term <- trimws(as.character(args$term %||% ""))
