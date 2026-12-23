@@ -354,3 +354,44 @@ if (panneauSpecificites) {
   });
   if (!panneauSpecificites.hidden) void chargerAnalyses();
 }
+
+
+    // Calcul en lot indépendant : même CHD et même variable que les sélecteurs existants.
+    el("specLotLancer")?.addEventListener("click", async () => {
+      const bouton = el("specLotLancer");
+      const statut = el("specLotStatut");
+      const termes = el("specLotFormes").value.trim();
+      const analyse = choixAnalyse.value;
+      const variable = choixVariable.value;
+      if (!termes || !analyse || !variable) {
+        statut.textContent = "Sélectionnez une CHD, une variable et saisissez les formes.";
+        return;
+      }
+      bouton.disabled = true;
+      statut.textContent = "Calcul des spécificités en lot en cours...";
+      try {
+        const reponse = await fetch(`/api/analyses/${encodeURIComponent(analyse)}/specificities/batch`, {
+          method: "POST", credentials: "same-origin",
+          headers: {"Content-Type": "application/json"},
+          body: JSON.stringify({terms: termes, variable})
+        });
+        if (!reponse.ok) {
+          const erreur = await reponse.json();
+          throw new Error(erreur.detail || "Le calcul a échoué.");
+        }
+        const archive = await reponse.blob();
+        const adresse = URL.createObjectURL(archive);
+        const lien = document.createElement("a");
+        lien.href = adresse;
+        lien.download = "specificites_lot.zip";
+        document.body.appendChild(lien);
+        lien.click();
+        lien.remove();
+        setTimeout(() => URL.revokeObjectURL(adresse), 1000);
+        statut.textContent = `Calcul terminé : ${reponse.headers.get("X-Formes-Calculees")} forme(s) calculée(s), ${reponse.headers.get("X-Formes-Absentes")} absente(s). Consultez formes_demandees.csv dans le ZIP.`;
+      } catch (erreur) {
+        statut.textContent = erreur.message || String(erreur);
+      } finally {
+        bouton.disabled = false;
+      }
+    });
