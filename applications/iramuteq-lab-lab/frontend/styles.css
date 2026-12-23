@@ -3373,7 +3373,7 @@ body.comparison-ab-fullscreen-open {
   font-weight: 700;
 }
 
-/* Significativité dans les tableaux de spécificités (seuil p < 0,01). */
+/* Significativité dans les tableaux de spécificités (seuil p ≤ 0,05). */
 .result-table td.specificites-p-significative {
   color: var(--accent);
   font-weight: 700;
