@@ -11225,17 +11225,17 @@ function viderResultatsMotDialogue() {
 }
 
 // Colorer uniquement la p-value, selon le seuil effectivement utilisé
-// par le calcul des spécificités : p < 0,01 (non arrondi).
+// par le calcul des spécificités : p ≤ 0,05 (non arrondi).
 function classePValueSpecificites({ row, columnIndex, headers }) {
   const indiceValeur = headerIndex(headers, ["p_value"]);
   if (indiceValeur < 0 || columnIndex !== indiceValeur) return "";
 
-  const indiceSeuil = headerIndex(headers, ["significativite_p_0_01"]);
+  const indiceSeuil = headerIndex(headers, ["significativite_p_0_05"]);
   if (indiceSeuil >= 0) {
     const indication = String(row[indiceSeuil] ?? "")
       .replace(/\s+/g, "").replace(",", ".").toLowerCase();
-    if (indication === "p<0.01") return "specificites-p-significative";
-    if (indication === "p≥0.01" || indication === "p>=0.01") {
+    if (indication === "p≤0.05" || indication === "p<=0.05") return "specificites-p-significative";
+    if (indication === "p>0.05") {
       return "specificites-p-non-significative";
     }
   }
@@ -11245,7 +11245,7 @@ function classePValueSpecificites({ row, columnIndex, headers }) {
   if (brute.startsWith("<")) return "specificites-p-significative";
   const valeur = parseTableNumber(brute);
   if (!Number.isFinite(valeur)) return "";
-  return valeur < 0.01
+  return valeur <= 0.05
     ? "specificites-p-significative"
     : "specificites-p-non-significative";
 }
