@@ -156,7 +156,7 @@ export function dessinerGraphiqueSpecificites(conteneur, donnees, options = {}) 
 
   const information = document.createElement("p");
   information.className = "muted";
-  information.textContent = "Scores signés : bleu = surreprésentation ; rouge = sous-représentation ; " +
+  information.textContent = "Scores signés : bleu = surreprésentation ; orange = sous-représentation ; " +
     "gris = p ajustée > 0,05. Le signe et la valeur restent visibles dans chaque cellule.";
   conteneur.appendChild(information);
 
@@ -183,7 +183,7 @@ export function dessinerGraphiqueSpecificites(conteneur, donnees, options = {}) 
   svg.appendChild(creerElementSvg("title", {}, "Spécificités lexicales par modalité"));
   svg.appendChild(creerElementSvg("desc", {},
     "Mots en lignes, modalités en colonnes. Bleu : surreprésentation significative. " +
-    "Rouge : sous-représentation significative. Gris : absence de significativité."));
+    "Orange : sous-représentation significative. Gris : absence de significativité."));
 
   grille.modalites.forEach((modalite, indice) => {
     const x = largeurMots + largeurCellule * indice + largeurCellule / 2;
@@ -230,7 +230,7 @@ export function dessinerGraphiqueSpecificites(conteneur, donnees, options = {}) 
           : 1;
         const saturation = 0.33 + 0.67 * Math.sqrt(proportion);
         remplissage = melangerCouleur(valeur.score > 0
-          ? [37, 99, 191] : [207, 78, 68], saturation);
+          ? [82, 124, 158] : [198, 121, 74], saturation);
         couleurTexte = saturation >= 0.72 ? "#ffffff" : "#1f2937";
       }
       const rect = creerElementSvg("rect", {
