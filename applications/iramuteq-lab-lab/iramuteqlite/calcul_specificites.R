@@ -171,7 +171,7 @@ calculer_scores_chi2_specificites <- function(table, reference_col_totals = NULL
 indiquer_seuil_p_specificites <- function(log_p) {
   # Le seuil est évalué sur la probabilité non arrondie, en échelle logarithmique.
   ifelse(is.na(log_p), NA_character_,
-         ifelse(log_p < log(0.01), "p < 0,01", "p ≥ 0,01"))
+         ifelse(log_p <= log(0.05), "p ≤ 0,05", "p > 0,05"))
 }
 
 formater_p_scientifique_specificites <- function(log_p) {
@@ -238,7 +238,7 @@ ecrire_resultats_specificites <- function(source, term, variable, index, output_
     total_occurrences_corpus = as.numeric(corpus_total),
     score_specificite = round(as.numeric(selected_scores), 4),
     p_value = formater_p_scientifique_specificites(selected_log_p),
-    significativite_p_0_01 = indiquer_seuil_p_specificites(selected_log_p),
+    significativite_p_0_05 = indiquer_seuil_p_specificites(selected_log_p),
     interpretation = ifelse(selected_scores > 0, "surreprésenté", ifelse(selected_scores < 0, "sous-représenté", "attendu")),
     stringsAsFactors = FALSE
   )
@@ -252,7 +252,7 @@ ecrire_resultats_specificites <- function(source, term, variable, index, output_
   on.exit({ graphics::par(old_par); grDevices::dev.off() }, add = TRUE)
   margins <- max(8, min(18, max(nchar(result$modalite), na.rm = TRUE) * 0.62))
   graphics::par(mar = c(5, margins, 4, 2))
-  colors <- ifelse(result$score_specificite >= 0, "#217ce7", "#e05a47")
+  colors <- ifelse(result$score_specificite >= 0, "#527c9e", "#c6794a")
   graphics::barplot(
     result$score_specificite,
     names.arg = result$modalite,
