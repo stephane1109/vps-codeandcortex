@@ -202,8 +202,8 @@ ecrire_csv_utf8_specificites <- function(data, path, row.names = FALSE) {
   utils::write.csv(normalized, connection, row.names = row.names, fileEncoding = "")
 }
 
-ecrire_resultats_specificites <- function(source, term, variable, index, output_dir) {
-  table_complete <- table_lexicale_par_modalite(source, variable)
+ecrire_resultats_specificites <- function(source, term, variable, index, output_dir, table_complete = NULL) {
+  if (is.null(table_complete)) table_complete <- table_lexicale_par_modalite(source, variable)
   if (!term %in% rownames(table_complete)) {
     stop(paste0("La forme « ", term, " » n'est pas disponible dans la matrice lexicale de cette CHD."))
   }
