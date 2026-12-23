@@ -514,6 +514,55 @@ async def create_specificities_analysis(analysis_id: str, request: Request) -> J
     return analysis_json_response({**result, "analysis": updated, "analysisId": updated["id"]}, owner_token)
 
 
+@app.post("/api/analyses/{analysis_id}/specificities/batch")
+async def calculer_specificites_lot(analysis_id: str, request: Request) -> StreamingResponse:
+    """Exporter les spécificités en lot sur la matrice de la CHD propriétaire."""
+    import tempfile
+    import zipfile
+    from starlette.concurrency import run_in_threadpool
+
+    owner_hash, owner_token = analysis_history.owner_for_request(request)
+    record, snapshot = sync_owned_analysis(owner_hash, analysis_id, include_files=False)
+    if record.get("analysisKind") != "chd" or not snapshot.get("completed") or not snapshot.get("success"):
+        raise HTTPException(status_code=409, detail="Sélectionnez une CHD terminée.")
+    try:
+        options = await request.json()
+        if not isinstance(options, dict):
+            raise ValueError("Paramètres invalides.")
+        formes = list(dict.fromkeys(f.strip() for f in str(options.get("terms") or "").split(",") if f.strip()))
+        variable = str(options.get("variable") or "").strip()
+        if not 1 <= len(formes) <= 200 or any(len(f) > 200 for f in formes) or not variable:
+            raise ValueError("Saisissez 1 à 200 formes (200 caractères maximum chacune) et une variable.")
+        source = runtime._specificities_source_path(owned_output_dir(record, snapshot))
+        def produire_archive():
+            with tempfile.TemporaryDirectory(prefix="specificites-lot-") as dossier:
+                sortie = Path(dossier)
+                processus = runtime._run_specificities_r([
+                    "--mode", "batch", "--source", str(source), "--output-dir", str(sortie),
+                    "--terms", ",".join(formes), "--variable", variable,
+                ])
+                resultat = runtime.try_parse_json(processus.stdout)
+                if processus.returncode != 0 or not resultat or not resultat.get("success"):
+                    raise RuntimeError(str((resultat or {}).get("message") or "Le calcul R a échoué."))
+                archive = BytesIO()
+                with zipfile.ZipFile(archive, "w", zipfile.ZIP_DEFLATED) as zip_sortie:
+                    for fichier in sorted(sortie.rglob("*")):
+                        if fichier.is_file():
+                            zip_sortie.write(fichier, fichier.relative_to(sortie))
+                archive.seek(0)
+                return archive, resultat.get("summary", {})
+        archive, resume = await run_in_threadpool(produire_archive)
+    except FileNotFoundError as erreur:
+        raise HTTPException(status_code=404, detail=str(erreur)) from erreur
+    except (ValueError, RuntimeError) as erreur:
+        raise HTTPException(status_code=400, detail=str(erreur)) from erreur
+    return StreamingResponse(archive, media_type="application/zip", headers={
+        "Content-Disposition": 'attachment; filename="specificites_lot.zip"',
+        "X-Formes-Calculees": str(resume.get("n_calculees", 0)),
+        "X-Formes-Absentes": str(resume.get("n_absentes", 0)),
+    })
+
+
 @app.post("/api/analyses/{analysis_id}/specificities/variables")
 async def calculer_specificites_etoilees(analysis_id: str, request: Request) -> JSONResponse:
     """Calcul indépendant, sans modifier la route historique des spécificités."""
