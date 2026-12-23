@@ -202,7 +202,7 @@ ecrire_csv_utf8_specificites <- function(data, path, row.names = FALSE) {
   utils::write.csv(normalized, connection, row.names = row.names, fileEncoding = "")
 }
 
-ecrire_resultats_specificites <- function(source, term, variable, index, output_dir, table_complete = NULL) {
+ecrire_resultats_specificites <- function(source, term, variable, index, output_dir, table_complete = NULL, significatifs_seulement = FALSE) {
   if (is.null(table_complete)) table_complete <- table_lexicale_par_modalite(source, variable)
   if (!term %in% rownames(table_complete)) {
     stop(paste0("La forme « ", term, " » n'est pas disponible dans la matrice lexicale de cette CHD."))
@@ -243,6 +243,11 @@ ecrire_resultats_specificites <- function(source, term, variable, index, output_
     stringsAsFactors = FALSE
   )
 
+  # Filtrer uniquement après le calcul sur la matrice complète.
+  if (isTRUE(significatifs_seulement)) {
+    result <- result[!is.na(selected_log_p) & selected_log_p <= log(0.05), , drop = FALSE]
+    if (!nrow(result)) return(list(summary = NULL, result = result))
+  }
   dir.create(output_dir, recursive = TRUE, showWarnings = FALSE)
   ecrire_csv_utf8_specificites(result, file.path(output_dir, "specificites_terme_modalites.csv"))
 
@@ -274,14 +279,14 @@ ecrire_resultats_specificites <- function(source, term, variable, index, output_
     variable_label = variable_label,
     index = index,
     index_label = if (identical(index, "chi2")) "χ²" else "Loi hypergéométrique (Lafon)",
-    modalities = colnames(counts),
+    modalities = as.character(result$modalite),
     method = "Spécificité du terme sélectionné calculée à partir de la matrice lexicale complète traitée de la CHD."
   )
   jsonlite::write_json(configuration, file.path(output_dir, "configuration_specificites.json"), auto_unbox = TRUE, pretty = TRUE)
   summary <- c(configuration, list(
     best_modality = result$modalite[[which.max(result$score_specificite)]],
     best_score = max(result$score_specificite),
-    n_modalities = ncol(counts)
+    n_modalities = nrow(result)
   ))
   jsonlite::write_json(summary, file.path(output_dir, "resume_specificites.json"), auto_unbox = TRUE, pretty = TRUE)
   list(summary = summary, result = result)
