@@ -388,7 +388,7 @@ if (panneauSpecificites) {
         lien.click();
         lien.remove();
         setTimeout(() => URL.revokeObjectURL(adresse), 1000);
-        statut.textContent = `Calcul terminé : ${reponse.headers.get("X-Formes-Calculees")} forme(s) calculée(s), ${reponse.headers.get("X-Formes-Absentes")} absente(s). Consultez formes_demandees.csv dans le ZIP.`;
+        statut.textContent = `Calcul terminé : ${reponse.headers.get("X-Formes-Calculees")} forme(s) significative(s), ${reponse.headers.get("X-Formes-Absentes")} absente(s). Consultez formes_demandees.csv dans le ZIP.`;
       } catch (erreur) {
         statut.textContent = erreur.message || String(erreur);
       } finally {
