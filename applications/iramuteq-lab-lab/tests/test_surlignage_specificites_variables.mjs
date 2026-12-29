@@ -25,7 +25,7 @@ function trouver(element, nom) {
   }
 }
 
-test("Seules les lignes significatives sont affichées et surlignées", () => {
+test("Seules les lignes significatives sont affichées, surlignées et copiables", async () => {
   const elements = new Map();
   const document = {
     createElement: creerElement,
@@ -35,12 +35,21 @@ test("Seules les lignes significatives sont affichées et surlignées", () => {
     },
     querySelector() { return null; },
   };
+  let copie = null;
   const contexte = {
     document, window: { addEventListener() {} },
     lireCsvSpecificites() {}, dessinerGraphiqueSpecificites() {},
+    copierTableauSpecificites(entetes, lignes) { copie = {entetes, lignes}; },
+    copierGraphiqueSpecificites() {},
+    creerBoutonCopieSpecificites(libelle, action) {
+      const bouton = creerElement("button");
+      bouton.textContent = libelle;
+      bouton.onclick = action;
+      return bouton;
+    },
   };
   // Le module du graphique est isolé ; le véritable rendu du tableau est exercé.
-  const code = source.replace(/^import\s*\{[\s\S]*?\}\s*from\s*"[^"]+";\s*/, "");
+  const code = source.replace(/^import\s*\{[\s\S]*?\}\s*from\s*"[^"]+";\s*/gm, "");
   runInNewContext(code + "\n globalThis.afficher = afficherTableau;", contexte);
   const entetes = ["modalite", "forme", "score_specificite", "p_value"];
   const donnees = [
@@ -85,9 +94,16 @@ test("Seules les lignes significatives sont affichées et surlignées", () => {
   filtreModalite.onchange();
   assert.equal(corps.enfants.length, 2);
   assert.equal(corps.enfants[1].enfants[0].textContent, "affrontement");
+  const boutonCopie = trouver(elements.get("specVarsResultats"), "button");
+  assert.equal(boutonCopie.textContent, "Copier le tableau");
+  await boutonCopie.onclick();
+  assert.equal(copie.entetes[1], "forme");
+  assert.equal(copie.lignes.length, 2);
+  assert.ok(copie.lignes.every((ligne) => ligne[1] === "répression"));
   recherche.value = "manifestation";
   recherche.oninput();
   assert.equal(corps.enfants.length, 0);
+  assert.equal(boutonCopie.disabled, true);
   recherche.value = "";
   recherche.oninput();
   assert.equal(corps.enfants.length, 3);

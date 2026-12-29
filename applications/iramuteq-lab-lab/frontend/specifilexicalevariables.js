@@ -2,6 +2,11 @@ import {
   lireCsvSpecificites,
   dessinerGraphiqueSpecificites
 } from "./graphique_specificites_variables.js?v=20261229-significatifs-seuls";
+import {
+  copierTableauSpecificites,
+  copierGraphiqueSpecificites,
+  creerBoutonCopieSpecificites
+} from "./copie_specificites_variables.js?v=20261229-copie";
 
 // Interface indépendante pour les spécificités de toutes les formes.
 // Ne modifie pas le gestionnaire historique des spécificités par terme.
@@ -173,6 +178,13 @@ function afficherTableau(entetes, lignes, resume, lignesCompletes = null) {
       modalite: choixModalite?.value || "",
       significatifs: true
     });
+    const svg = zoneGraphique.querySelector("svg");
+    if (svg) {
+      const barre = document.createElement("div");
+      barre.className = "result-table-toolbar result-graph-toolbar";
+      barre.appendChild(creerBoutonCopieSpecificites("Copier l’image", () => copierGraphiqueSpecificites(svg)));
+      zoneGraphique.prepend(barre);
+    }
   };
   if (choixNombreMots) choixNombreMots.onchange = actualiserGraphique;
   if (optionsGraphique) optionsGraphique.hidden = !lignesGraphique.length;
@@ -225,8 +237,15 @@ function afficherTableau(entetes, lignes, resume, lignesCompletes = null) {
   zoneResultats.appendChild(blocRecherche);
 
   const information = document.createElement("p");
-  information.className = "muted";
-  zoneResultats.appendChild(information);
+  information.className = "result-table-caption";
+  const barreTableau = document.createElement("div");
+  barreTableau.className = "result-table-toolbar";
+  barreTableau.appendChild(information);
+  let lignesAffichees = [];
+  const boutonCopie = creerBoutonCopieSpecificites("Copier le tableau",
+    () => copierTableauSpecificites(entetes, lignesAffichees));
+  barreTableau.appendChild(boutonCopie);
+  zoneResultats.appendChild(barreTableau);
 
   const conteneur = document.createElement("div");
   conteneur.className = "result-table-wrap";
@@ -261,6 +280,9 @@ function afficherTableau(entetes, lignes, resume, lignesCompletes = null) {
       (!recherche || (indiceForme >= 0 && normaliserRecherche(ligne[indiceForme]).includes(recherche))) &&
       estSignificative(ligne)
     );
+    lignesAffichees = retenues;
+    boutonCopie.disabled = !retenues.length;
+    boutonCopie.textContent = "Copier le tableau";
     corps.replaceChildren();
     retenues.forEach((ligne) => {
       const tr = document.createElement("tr");
