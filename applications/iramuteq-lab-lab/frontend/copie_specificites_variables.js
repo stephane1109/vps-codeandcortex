@@ -4,7 +4,7 @@ const COULEURS = {
   sous: { fond: "#ffead5", texte: "#82400e" },
 };
 
-export function preparerCopieTableauSpecificites(entetes, lignes) {
+export function preparerCopieTableauSpecificites(entetes, lignes, methode = "") {
   const nettoyer = (valeur) => String(valeur ?? "").replace(/[\t\r\n]+/g, " ");
   const texte = [entetes, ...lignes]
     .map((ligne) => ligne.map(nettoyer).join("\t")).join("\n");
@@ -25,13 +25,14 @@ export function preparerCopieTableauSpecificites(entetes, lignes) {
     return "<tr>" + ligne.map((valeur) => cellule(valeur, "td", couleur)).join("") + "</tr>";
   }).join("");
   const html = '<table style="border-collapse:collapse;font-family:Arial,sans-serif;">' +
+    (methode ? "<caption>Spécificités lexicales — " + echapper(methode) + "</caption>" : "") +
     "<thead><tr>" + entetes.map((valeur) => cellule(valeur, "th")).join("") +
     "</tr></thead><tbody>" + corps + "</tbody></table>";
   return { texte, html };
 }
 
-export async function copierTableauSpecificites(entetes, lignes) {
-  const contenu = preparerCopieTableauSpecificites(entetes, lignes);
+export async function copierTableauSpecificites(entetes, lignes, methode = "") {
+  const contenu = preparerCopieTableauSpecificites(entetes, lignes, methode);
   if (navigator.clipboard?.write && typeof ClipboardItem !== "undefined") {
     try {
       await navigator.clipboard.write([new ClipboardItem({

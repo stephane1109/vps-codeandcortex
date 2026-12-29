@@ -39,7 +39,7 @@ test("Seules les lignes significatives sont affichées, surlignées et copiables
   const contexte = {
     document, window: { addEventListener() {} },
     lireCsvSpecificites() {}, dessinerGraphiqueSpecificites() {},
-    copierTableauSpecificites(entetes, lignes) { copie = {entetes, lignes}; },
+    copierTableauSpecificites(entetes, lignes, methode) { copie = {entetes, lignes, methode}; },
     copierGraphiqueSpecificites() {},
     creerBoutonCopieSpecificites(libelle, action) {
       const bouton = creerElement("button");
@@ -66,7 +66,10 @@ test("Seules les lignes significatives sont affichées, surlignées et copiables
     ["affrontement", "répression", "-3", "0.01"],
     ["violence", "répression_policière", "2", "0.08"],
   ].map((ligne) => Object.fromEntries(entetes.map((nom, i) => [nom, ligne[i]])));
-  contexte.afficher(entetes, donnees, {modalities: ["violence", "affrontement"]}, completes);
+  contexte.afficher(entetes, donnees, {modalities: ["violence", "affrontement"], index: "hypergeo"}, completes);
+  assert.match(trouver(elements.get("specVarsResultats"), "h4").textContent, /Lafon/);
+  assert.equal(trouver(elements.get("specVarsResultats"), "table").className, "result-table specificites-table-compact");
+  assert.equal(trouver(elements.get("specVarsResultats"), "th").textContent, "Modalité");
   const corps = trouver(elements.get("specVarsResultats"), "tbody");
   assert.deepEqual(corps.enfants.map((ligne) => [...ligne.classes]), [
     ["specificites-variable-surrepresentee"],
@@ -98,6 +101,7 @@ test("Seules les lignes significatives sont affichées, surlignées et copiables
   assert.equal(boutonCopie.textContent, "Copier le tableau");
   await boutonCopie.onclick();
   assert.equal(copie.entetes[1], "forme");
+  assert.equal(copie.methode, "Lafon (loi hypergéométrique)");
   assert.equal(copie.lignes.length, 2);
   assert.ok(copie.lignes.every((ligne) => ligne[1] === "répression"));
   recherche.value = "manifestation";

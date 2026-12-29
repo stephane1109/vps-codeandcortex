@@ -3384,6 +3384,23 @@ body.comparison-ab-fullscreen-open {
   font-weight: 700;
 }
 
+/* Tableau compact des spécificités par variable, sans toucher aux autres tableaux. */
+#specVarsResultats .specificites-table-compact {
+  width: auto;
+  font-size: 0.78rem;
+}
+
+#specVarsResultats .specificites-table-compact th,
+#specVarsResultats .specificites-table-compact td {
+  padding: 0.25rem 0.38rem;
+  line-height: 1.25;
+  vertical-align: middle;
+}
+
+#specVarsResultats .specificites-table-compact th {
+  white-space: normal;
+}
+
 /* Surlignage des seules lignes significatives dans les spécificités par variable. */
 #specVarsResultats .result-table tr.specificites-variable-surrepresentee td {
   background-color: #dceeff;

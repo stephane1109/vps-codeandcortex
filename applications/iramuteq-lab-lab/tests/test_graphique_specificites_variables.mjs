@@ -112,3 +112,43 @@ test("En mode significatif, aucun score non significatif ne figure dans le SVG",
     delete globalThis.document;
   }
 });
+
+test("La carte support affiche le bouton à côté du titre et copie le SVG actuel", () => {
+  globalThis.document = {
+    createElement: (nom) => creerElement(nom),
+    createElementNS: (_espace, nom) => creerElement(nom)
+  };
+  try {
+    const conteneur = creerElement("div");
+    let copie;
+    const options = {
+      variable: "*support", methode: "χ² (khi-deux)", significatifs: true,
+      creerBoutonCopie(svg) {
+        const bouton = creerElement("button");
+        bouton.textContent = "Copier l’image";
+        bouton.onclick = () => { copie = svg; };
+        return bouton;
+      }
+    };
+    const lignes = bibliotheque.lireCsvSpecificites(csv);
+    bibliotheque.dessinerGraphiqueSpecificites(conteneur, lignes, options);
+    const barre = conteneur.enfants[0];
+    assert.equal(barre.className, "result-table-toolbar");
+    assert.match(barre.enfants[0].textContent, /\*support — χ²/);
+    const bouton = barre.enfants[1];
+    assert.equal(bouton.textContent, "Copier l’image");
+    bouton.onclick();
+    const svg = conteneur.enfants.flatMap((e) => e.enfants).find((e) => e.nom === "svg");
+    assert.equal(copie, svg);
+    assert.ok(svg.enfants.some((e) => e.nom === "text" && e.textContent === "Méthode : χ² (khi-deux)"));
+    bibliotheque.dessinerGraphiqueSpecificites(conteneur, lignes, {...options, modalite: "original"});
+    conteneur.enfants[0].enfants[1].onclick();
+    const nouveau = conteneur.enfants.flatMap((e) => e.enfants).find((e) => e.nom === "svg");
+    assert.equal(copie, nouveau);
+    assert.notEqual(copie, svg);
+    bibliotheque.dessinerGraphiqueSpecificites(conteneur, lignes, {...options, modalite: "inconnue"});
+    assert.equal(conteneur.enfants[0].enfants.length, 1);
+  } finally {
+    delete globalThis.document;
+  }
+});

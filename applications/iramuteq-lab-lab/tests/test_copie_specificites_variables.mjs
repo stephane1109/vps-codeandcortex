@@ -20,7 +20,8 @@ function remplacerGlobal(nom, valeur) {
 }
 
 test("La copie du tableau comprend les en-têtes, le TSV et le HTML échappé et coloré", () => {
-  const contenu = moduleCopie.preparerCopieTableauSpecificites(entetes, lignes);
+  const contenu = moduleCopie.preparerCopieTableauSpecificites(entetes, lignes, "χ² (khi-deux)");
+  assert.ok(contenu.html.includes("<caption>Spécificités lexicales — χ² (khi-deux)</caption>"));
   assert.equal(contenu.texte, "forme\tscore_specificite\tp_value\nrépression & <test>\t3\t0.001\nviolence\t-4\t0.01");
   assert.ok(contenu.html.includes("répression &amp; &lt;test&gt;"));
   assert.ok(contenu.html.includes("background-color:#dceeff"));

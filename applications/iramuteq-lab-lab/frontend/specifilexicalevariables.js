@@ -1,12 +1,12 @@
 import {
   lireCsvSpecificites,
   dessinerGraphiqueSpecificites
-} from "./graphique_specificites_variables.js?v=20261229-significatifs-seuls";
+} from "./graphique_specificites_variables.js?v=20261229-carte-copie-methode";
 import {
   copierTableauSpecificites,
   copierGraphiqueSpecificites,
   creerBoutonCopieSpecificites
-} from "./copie_specificites_variables.js?v=20261229-copie";
+} from "./copie_specificites_variables.js?v=20261229-carte-copie-methode";
 
 // Interface indépendante pour les spécificités de toutes les formes.
 // Ne modifie pas le gestionnaire historique des spécificités par terme.
@@ -170,21 +170,20 @@ function afficherTableau(entetes, lignes, resume, lignesCompletes = null) {
   zoneResultats.replaceChildren();
   const blocFiltres = el("specVarsFiltres");
   const choixModalite = el("specVarsModalite");
+  // Utiliser la méthode réellement calculée, pas la valeur actuelle du sélecteur.
+  const methode = resume.index === "hypergeo" ? "Lafon (loi hypergéométrique)" :
+    resume.index === "chi2" ? "χ² (khi-deux)" : String(resume.index_label || "Méthode non renseignée");
   const actualiserGraphique = () => {
     if (!zoneGraphique || !lignesGraphique.length) return;
     dessinerGraphiqueSpecificites(zoneGraphique, lignesGraphique, {
       variable: variableGraphique,
       nombreMots: Number(choixNombreMots?.value || 25),
       modalite: choixModalite?.value || "",
-      significatifs: true
+      significatifs: true,
+      methode,
+      creerBoutonCopie: (svg) => creerBoutonCopieSpecificites("Copier l’image",
+        () => copierGraphiqueSpecificites(svg))
     });
-    const svg = zoneGraphique.querySelector("svg");
-    if (svg) {
-      const barre = document.createElement("div");
-      barre.className = "result-table-toolbar result-graph-toolbar";
-      barre.appendChild(creerBoutonCopieSpecificites("Copier l’image", () => copierGraphiqueSpecificites(svg)));
-      zoneGraphique.prepend(barre);
-    }
   };
   if (choixNombreMots) choixNombreMots.onchange = actualiserGraphique;
   if (optionsGraphique) optionsGraphique.hidden = !lignesGraphique.length;
@@ -212,6 +211,9 @@ function afficherTableau(entetes, lignes, resume, lignesCompletes = null) {
   });
   blocFiltres.hidden = false;
 
+  const titreTableau = document.createElement("h4");
+  titreTableau.textContent = `Spécificités lexicales — ${methode}`;
+  zoneResultats.appendChild(titreTableau);
   const metadonnees = document.createElement("p");
   metadonnees.textContent = (
     `${resume.variable_label || resume.variable || ""} : ` +
@@ -243,19 +245,32 @@ function afficherTableau(entetes, lignes, resume, lignesCompletes = null) {
   barreTableau.appendChild(information);
   let lignesAffichees = [];
   const boutonCopie = creerBoutonCopieSpecificites("Copier le tableau",
-    () => copierTableauSpecificites(entetes, lignesAffichees));
+    () => copierTableauSpecificites(entetes, lignesAffichees, methode));
   barreTableau.appendChild(boutonCopie);
   zoneResultats.appendChild(barreTableau);
 
   const conteneur = document.createElement("div");
   conteneur.className = "result-table-wrap";
   const table = document.createElement("table");
-  table.className = "result-table";
+  table.className = "result-table specificites-table-compact";
+  const libelles = {
+    variable: ["Variable", "Variable étoilée"],
+    modalite: ["Modalité", "Modalité de la variable"],
+    forme: ["Forme", "Forme lexicale"],
+    occurrences_modalite: ["Observées", "Occurrences observées de la forme dans la modalité"],
+    occurrences_attendues: ["Attendues", "Occurrences attendues de la forme dans la modalité"],
+    occurrences_totales_forme: ["Total forme", "Occurrences totales de la forme dans le corpus"],
+    total_occurrences_modalite: ["Total modalité", "Nombre total d’occurrences dans la modalité"],
+    score_specificite: ["Score", "Score de spécificité signé"],
+    p_value: ["p-value", "p-value brute"],
+    interpretation: ["Interprétation", "Surreprésentation ou sous-représentation"],
+  };
   const entete = document.createElement("thead");
   const ligneEntete = document.createElement("tr");
   entetes.forEach((nom) => {
     const cellule = document.createElement("th");
-    cellule.textContent = String(nom);
+    cellule.textContent = libelles[nom]?.[0] || String(nom);
+    cellule.title = libelles[nom]?.[1] || String(nom);
     ligneEntete.appendChild(cellule);
   });
   entete.appendChild(ligneEntete);

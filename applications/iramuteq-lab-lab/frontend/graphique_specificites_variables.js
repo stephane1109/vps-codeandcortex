@@ -144,8 +144,19 @@ export function dessinerGraphiqueSpecificites(conteneur, donnees, options = {}) 
 
   const titre = document.createElement("h4");
   titre.textContent = "Carte des spécificités lexicales — " +
-    String(options.variable || "variable étoilée");
-  conteneur.appendChild(titre);
+    String(options.variable || "variable étoilée") +
+    (options.methode ? " — " + options.methode : "");
+  // La barre est dans le flux normal, jamais en superposition absolue.
+  const barre = typeof options.creerBoutonCopie === "function" ? document.createElement("div") : null;
+  if (barre) {
+    barre.className = "result-table-toolbar";
+    barre.style.justifyContent = "space-between";
+    titre.style.margin = "0";
+    barre.appendChild(titre);
+    conteneur.appendChild(barre);
+  } else {
+    conteneur.appendChild(titre);
+  }
 
   if (!grille.modalites.length || !grille.mots.length) {
     const message = document.createElement("p");
@@ -185,6 +196,13 @@ export function dessinerGraphiqueSpecificites(conteneur, donnees, options = {}) 
   svg.appendChild(creerElementSvg("desc", {},
     "Mots en lignes, modalités en colonnes. Bleu : surreprésentation significative. " +
     "Orange : sous-représentation significative. Gris : absence de significativité."));
+
+  if (options.methode) {
+    svg.appendChild(creerElementSvg("text", {
+      x: 12, y: 25, "font-size": 14, "font-weight": "600", fill: "#1f2937"
+    }, `Méthode : ${options.methode}`));
+  }
+  if (barre) barre.appendChild(options.creerBoutonCopie(svg));
 
   grille.modalites.forEach((modalite, indice) => {
     const x = largeurMots + largeurCellule * indice + largeurCellule / 2;
