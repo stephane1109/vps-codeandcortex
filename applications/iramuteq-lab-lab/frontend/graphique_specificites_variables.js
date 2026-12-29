@@ -157,7 +157,8 @@ export function dessinerGraphiqueSpecificites(conteneur, donnees, options = {}) 
   const information = document.createElement("p");
   information.className = "muted";
   information.textContent = "Scores signés : bleu = surreprésentation ; orange = sous-représentation ; " +
-    "gris = p-value brute > 0,05 ou non disponible. Le signe et la valeur restent visibles dans chaque cellule.";
+    (options.significatifs ? "seules les valeurs significatives (p-value ≤ 0,05) sont affichées." :
+      "gris = p-value brute > 0,05 ou non disponible.");
   conteneur.appendChild(information);
 
   if (grille.totalModalites > grille.modalites.length) {
@@ -221,6 +222,8 @@ export function dessinerGraphiqueSpecificites(conteneur, donnees, options = {}) 
 
     grille.modalites.forEach((modalite, colonne) => {
       const valeur = mot.colonnes.get(modalite);
+      // Ne pas afficher un score non significatif, même pour une forme significative ailleurs.
+      if (options.significatifs && !valeur?.significatif) return;
       const x = largeurMots + colonne * largeurCellule + 4;
       let remplissage = "#f0f1f3";
       let couleurTexte = "#667085";

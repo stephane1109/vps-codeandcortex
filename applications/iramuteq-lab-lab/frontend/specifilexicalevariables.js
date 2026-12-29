@@ -1,7 +1,7 @@
 import {
   lireCsvSpecificites,
   dessinerGraphiqueSpecificites
-} from "./graphique_specificites_variables.js?v=20261229-p-brute";
+} from "./graphique_specificites_variables.js?v=20261229-significatifs-seuls";
 
 // Interface indépendante pour les spécificités de toutes les formes.
 // Ne modifie pas le gestionnaire historique des spécificités par terme.
@@ -37,13 +37,11 @@ function viderResultatsSpecificites() {
 
   const filtres = el("specVarsFiltres");
   const modalite = el("specVarsModalite");
-  const significatif = el("specVarsSignificatif");
   if (filtres) filtres.hidden = true;
   if (modalite) {
     modalite.replaceChildren();
     ajouterOption(modalite, "", "Toutes les modalités");
   }
-  if (significatif) significatif.checked = false;
   if (choixNombreMots) choixNombreMots.value = "25";
   if (boutonCalculer) boutonCalculer.disabled = !choixAnalyse?.value || !choixVariable?.value;
 }
@@ -167,14 +165,13 @@ function afficherTableau(entetes, lignes, resume) {
   zoneResultats.replaceChildren();
   const blocFiltres = el("specVarsFiltres");
   const choixModalite = el("specVarsModalite");
-  const caseSignificatif = el("specVarsSignificatif");
   const actualiserGraphique = () => {
     if (!zoneGraphique || !lignesGraphique.length) return;
     dessinerGraphiqueSpecificites(zoneGraphique, lignesGraphique, {
       variable: variableGraphique,
       nombreMots: Number(choixNombreMots?.value || 25),
       modalite: choixModalite?.value || "",
-      significatifs: Boolean(caseSignificatif?.checked)
+      significatifs: true
     });
   };
   if (choixNombreMots) choixNombreMots.onchange = actualiserGraphique;
@@ -197,7 +194,6 @@ function afficherTableau(entetes, lignes, resume) {
   modalites.forEach((modalite) => {
     ajouterOption(choixModalite, String(modalite), String(modalite));
   });
-  caseSignificatif.checked = false;
   blocFiltres.hidden = false;
 
   const metadonnees = document.createElement("p");
@@ -205,8 +201,8 @@ function afficherTableau(entetes, lignes, resume) {
     `${resume.variable_label || resume.variable || ""} : ` +
     `${resume.n_forms || 0} formes, ${resume.n_modalities || 0} modalités, ` +
     `${resume.n_comparisons || 0} comparaisons. ` +
-    "Le tableau présente un aperçu équilibré entre modalités ; " +
-    "le fichier CSV exporté contient toutes les formes."
+    "Seules les spécificités significatives (p-value ≤ 0,05) sont affichées. " +
+    "Le CSV contient toutes les formes."
   );
   zoneResultats.appendChild(metadonnees);
   const information = document.createElement("p");
@@ -233,10 +229,9 @@ function afficherTableau(entetes, lignes, resume) {
 
   const actualiser = () => {
     const modalite = choixModalite.value;
-    const seulementSignificatif = caseSignificatif.checked;
     const retenues = lignes.filter((ligne) =>
       (!modalite || String(ligne[indiceModalite]) === modalite) &&
-      (!seulementSignificatif || estSignificative(ligne))
+      estSignificative(ligne)
     );
     corps.replaceChildren();
     retenues.forEach((ligne) => {
@@ -255,11 +250,12 @@ function afficherTableau(entetes, lignes, resume) {
       });
       corps.appendChild(tr);
     });
-    information.textContent = `${retenues.length} ligne(s) affichée(s) dans l'aperçu.`;
+    information.textContent = retenues.length
+      ? `${retenues.length} spécificité(s) significative(s) affichée(s) dans l’aperçu.`
+      : "Aucune spécificité significative au seuil de 5 % pour cette sélection.";
     actualiserGraphique();
   };
   choixModalite.onchange = actualiser;
-  caseSignificatif.onchange = actualiser;
   actualiser();
 }
 

@@ -25,7 +25,7 @@ function trouver(element, nom) {
   }
 }
 
-test("Seules les lignes significatives sont surlignées selon le signe du score", () => {
+test("Seules les lignes significatives sont affichées et surlignées", () => {
   const elements = new Map();
   const document = {
     createElement: creerElement,
@@ -57,13 +57,16 @@ test("Seules les lignes significatives sont surlignées selon le signe du score"
   assert.deepEqual(corps.enfants.map((ligne) => [...ligne.classes]), [
     ["specificites-variable-surrepresentee"],
     ["specificites-variable-sousrepresentee"],
-    [], [], [],
     ["specificites-variable-surrepresentee"],
-    [],
   ]);
-  const filtre = elements.get("specVarsSignificatif");
-  filtre.checked = true;
-  filtre.onchange();
+  assert.equal(corps.enfants.length, 3);
+  assert.equal(elements.has("specVarsSignificatif"), false);
+  const filtreModalite = elements.get("specVarsModalite");
+  filtreModalite.value = "autre";
+  filtreModalite.onchange();
+  assert.equal(corps.enfants.length, 0);
+  filtreModalite.value = "violence";
+  filtreModalite.onchange();
   assert.equal(corps.enfants.length, 3);
   assert.ok(corps.enfants.every((ligne) => ligne.classes.size === 1));
   assert.match(styles, /#specVarsResultats \.result-table tr\.specificites-variable-surrepresentee td\s*\{[^}]*background-color:/);

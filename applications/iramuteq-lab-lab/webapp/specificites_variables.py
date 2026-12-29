@@ -64,15 +64,24 @@ def calculer_specificites_variables(source_rds: str, variable: str, indice: str)
         texte_csv = csv_path.read_text(encoding="utf-8")
         lecteur = csv.reader(io.StringIO(texte_csv))
         en_tetes = next(lecteur, [])
-        if "modalite" not in en_tetes:
-            raise RuntimeError("La colonne des modalités manque dans le résultat statistique.")
+        if "modalite" not in en_tetes or "p_value" not in en_tetes:
+            raise RuntimeError("Les colonnes modalité ou p-value manquent dans le résultat statistique.")
         indice_modalite = en_tetes.index("modalite")
+        indice_p = en_tetes.index("p_value")
         nombre_modalites = max(1, int(resume.get("n_modalities", 1)))
         limite_par_modalite = max(50, 1000 // nombre_modalites)
         compteurs = {}
         apercu = []
         for ligne in lecteur:
-            modalite = ligne[indice_modalite]
+            # Filtrer avant de limiter les lignes affichées par modalité.
+            # Le contenu du CSV exhaustif reste inchangé.
+            try:
+                p = float(ligne[indice_p])
+                modalite = ligne[indice_modalite]
+            except (ValueError, IndexError):
+                continue
+            if not 0 <= p <= 0.05:
+                continue
             nombre = compteurs.get(modalite, 0)
             if nombre < limite_par_modalite:
                 apercu.append(ligne)

@@ -25,6 +25,8 @@ class TestSpecificitesVariables(unittest.TestCase):
                 sortie = Path(commande[-1])
                 sortie.joinpath("specificites_formes_variables.csv").write_text(
                     "variable,modalite,forme,score_specificite,p_value\n"
+                    + "".join(f"source,original,non_sig{i},1,0.06\n" for i in range(510))
+                    + "source,original,inconnu,0,\nsource,ia,invalide,0,NaN\n"
                     + "".join(f"source,original,mot{i},2,0.01\n" for i in range(600))
                     + "".join(f"source,ia,resume{i},-2,0.02\n" for i in range(600)),
                     encoding="utf-8",
@@ -60,6 +62,9 @@ class TestSpecificitesVariables(unittest.TestCase):
             self.assertEqual(sum(row[1] == "original" for row in resultat["rows"]), 500)
             self.assertEqual(sum(row[1] == "ia" for row in resultat["rows"]), 500)
             self.assertIn("source,ia,resume599", resultat["csv"])
+            self.assertIn("source,original,non_sig0,1,0.06", resultat["csv"])
+            self.assertTrue(all(0 <= float(ligne[4]) <= 0.05 for ligne in resultat["rows"]))
+            self.assertFalse(any(ligne[2].startswith("non_sig") for ligne in resultat["rows"]))
 
     def test_parametres_invalides_refuses(self) -> None:
         """Un mauvais nom de variable ne doit pas déclencher R."""

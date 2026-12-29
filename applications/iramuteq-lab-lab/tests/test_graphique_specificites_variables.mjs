@@ -88,3 +88,27 @@ test("Le SVG distingue visuellement sur/sous-représentation et absence de signi
     delete globalThis.document;
   }
 });
+
+test("En mode significatif, aucun score non significatif ne figure dans le SVG", () => {
+  globalThis.document = {
+    createElement: (nom) => creerElement(nom),
+    createElementNS: (_espace, nom) => creerElement(nom)
+  };
+  try {
+    const conteneur = creerElement("div");
+    const lignes = bibliotheque.lireCsvSpecificites(csv);
+    // La forme violence reste significative dans original, mais pas dans ia.
+    lignes[1].p_value = "0.07";
+    lignes[1].score_specificite = "-1.15";
+    bibliotheque.dessinerGraphiqueSpecificites(conteneur, lignes, {significatifs: true});
+    const svg = conteneur.enfants.find((e) => e.nom === "div")?.enfants.find((e) => e.nom === "svg");
+    assert.ok(svg);
+    const valeurs = svg.enfants.filter((e) => e.nom === "text").map((e) => e.textContent);
+    assert.ok(valeurs.includes("+8.10"));
+    assert.ok(!valeurs.includes("−1.15"));
+    const titres = svg.enfants.filter((e) => e.nom === "rect").flatMap((e) => e.enfants.map((c) => c.textContent));
+    assert.ok(!titres.some((t) => t.includes("0.07")));
+  } finally {
+    delete globalThis.document;
+  }
+});
