@@ -52,7 +52,12 @@ test("Seules les lignes significatives sont affichées et surlignées", () => {
     ["violence", "rare", "Inf", "0"],
     ["violence", "impossible", "5", "-0.1"],
   ];
-  contexte.afficher(entetes, donnees, {modalities: ["violence"]});
+  const completes = [...donnees,
+    ["violence", "répression", "3", "0.001"],
+    ["affrontement", "répression", "-3", "0.01"],
+    ["violence", "répression_policière", "2", "0.08"],
+  ].map((ligne) => Object.fromEntries(entetes.map((nom, i) => [nom, ligne[i]])));
+  contexte.afficher(entetes, donnees, {modalities: ["violence", "affrontement"]}, completes);
   const corps = trouver(elements.get("specVarsResultats"), "tbody");
   assert.deepEqual(corps.enfants.map((ligne) => [...ligne.classes]), [
     ["specificites-variable-surrepresentee"],
@@ -69,6 +74,23 @@ test("Seules les lignes significatives sont affichées et surlignées", () => {
   filtreModalite.onchange();
   assert.equal(corps.enfants.length, 3);
   assert.ok(corps.enfants.every((ligne) => ligne.classes.size === 1));
+  // Le mot recherché est absent de l’aperçu initial, mais présent dans le CSV complet.
+  const recherche = trouver(elements.get("specVarsResultats"), "input");
+  assert.equal(recherche.type, "search");
+  recherche.value = "REPRESS";
+  recherche.oninput();
+  assert.equal(corps.enfants.length, 1);
+  assert.equal(corps.enfants[0].enfants[1].textContent, "répression");
+  filtreModalite.value = "";
+  filtreModalite.onchange();
+  assert.equal(corps.enfants.length, 2);
+  assert.equal(corps.enfants[1].enfants[0].textContent, "affrontement");
+  recherche.value = "manifestation";
+  recherche.oninput();
+  assert.equal(corps.enfants.length, 0);
+  recherche.value = "";
+  recherche.oninput();
+  assert.equal(corps.enfants.length, 3);
   assert.match(styles, /#specVarsResultats \.result-table tr\.specificites-variable-surrepresentee td\s*\{[^}]*background-color:/);
   assert.match(styles, /#specVarsResultats \.result-table tr\.specificites-variable-sousrepresentee td\s*\{[^}]*background-color:/);
 });

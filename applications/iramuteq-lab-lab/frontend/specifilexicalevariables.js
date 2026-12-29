@@ -161,7 +161,7 @@ async function chargerAnalyses() {
   }
 }
 
-function afficherTableau(entetes, lignes, resume) {
+function afficherTableau(entetes, lignes, resume, lignesCompletes = null) {
   zoneResultats.replaceChildren();
   const blocFiltres = el("specVarsFiltres");
   const choixModalite = el("specVarsModalite");
@@ -177,6 +177,10 @@ function afficherTableau(entetes, lignes, resume) {
   if (choixNombreMots) choixNombreMots.onchange = actualiserGraphique;
   if (optionsGraphique) optionsGraphique.hidden = !lignesGraphique.length;
   const indiceModalite = entetes.indexOf("modalite");
+  const indiceForme = entetes.indexOf("forme");
+  // La recherche tolère la casse et les accents, sans modifier les formes du corpus.
+  const normaliserRecherche = (valeur) => String(valeur ?? "")
+    .normalize("NFD").replace(/\p{M}/gu, "").toLocaleLowerCase("fr").trim();
   const indiceP = entetes.indexOf("p_value");
   const indiceScore = entetes.indexOf("score_specificite");
   // Le surlignage et le filtre reposent sur le même seuil de p-value brute.
@@ -205,6 +209,21 @@ function afficherTableau(entetes, lignes, resume) {
     "Le CSV contient toutes les formes."
   );
   zoneResultats.appendChild(metadonnees);
+
+  const blocRecherche = document.createElement("div");
+  blocRecherche.className = "form-grid";
+  const libelleRecherche = document.createElement("label");
+  libelleRecherche.htmlFor = "specVarsRecherche";
+  libelleRecherche.textContent = "Rechercher un mot";
+  const champRecherche = document.createElement("input");
+  champRecherche.id = "specVarsRecherche";
+  champRecherche.type = "search";
+  champRecherche.placeholder = "Mot ou fragment de mot";
+  champRecherche.autocomplete = "off";
+  libelleRecherche.appendChild(champRecherche);
+  blocRecherche.appendChild(libelleRecherche);
+  zoneResultats.appendChild(blocRecherche);
+
   const information = document.createElement("p");
   information.className = "muted";
   zoneResultats.appendChild(information);
@@ -229,8 +248,17 @@ function afficherTableau(entetes, lignes, resume) {
 
   const actualiser = () => {
     const modalite = choixModalite.value;
-    const retenues = lignes.filter((ligne) =>
+    const recherche = normaliserRecherche(champRecherche.value);
+    // Avec une recherche, parcourir le CSV complet plutôt que l’aperçu limité.
+    const source = recherche && Array.isArray(lignesCompletes)
+      ? lignesCompletes
+          .filter((ligne) => normaliserRecherche(ligne.forme).includes(recherche) &&
+            (!modalite || String(ligne.modalite) === modalite))
+          .map((ligne) => entetes.map((nom) => ligne[nom] ?? ""))
+      : lignes;
+    const retenues = source.filter((ligne) =>
       (!modalite || String(ligne[indiceModalite]) === modalite) &&
+      (!recherche || (indiceForme >= 0 && normaliserRecherche(ligne[indiceForme]).includes(recherche))) &&
       estSignificative(ligne)
     );
     corps.replaceChildren();
@@ -251,12 +279,16 @@ function afficherTableau(entetes, lignes, resume) {
       corps.appendChild(tr);
     });
     information.textContent = retenues.length
-      ? `${retenues.length} spécificité(s) significative(s) affichée(s) dans l’aperçu.`
+      ? `${retenues.length} spécificité(s) significative(s) ${recherche ? "trouvée(s)." : "affichée(s) dans l’aperçu."}`
       : "Aucune spécificité significative au seuil de 5 % pour cette sélection.";
+  };
+  champRecherche.oninput = actualiser;
+  choixModalite.onchange = () => {
+    actualiser();
     actualiserGraphique();
   };
-  choixModalite.onchange = actualiser;
   actualiser();
+  actualiserGraphique();
 }
 
 async function lancerCalcul() {
@@ -288,7 +320,7 @@ async function lancerCalcul() {
     analyseDuDernierCalcul = analyseInitiale;
     lignesGraphique = lireCsvSpecificites(contenuCsv);
     variableGraphique = String(resultat.summary?.variable || choixVariable.value);
-    afficherTableau(resultat.headers || [], resultat.rows || [], resultat.summary || {});
+    afficherTableau(resultat.headers || [], resultat.rows || [], resultat.summary || {}, lignesGraphique);
     boutonTelecharger.hidden = !contenuCsv;
     afficherStatut("Calcul terminé. Le CSV complet est disponible au téléchargement.");
   } catch (erreur) {
