@@ -1,7 +1,7 @@
 import {
   lireCsvSpecificites,
   dessinerGraphiqueSpecificites
-} from "./graphique_specificites_variables.js?v=20261111-carte";
+} from "./graphique_specificites_variables.js?v=20261229-p-brute";
 
 // Interface indépendante pour les spécificités de toutes les formes.
 // Ne modifie pas le gestionnaire historique des spécificités par terme.
@@ -180,7 +180,7 @@ function afficherTableau(entetes, lignes, resume) {
   if (choixNombreMots) choixNombreMots.onchange = actualiserGraphique;
   if (optionsGraphique) optionsGraphique.hidden = !lignesGraphique.length;
   const indiceModalite = entetes.indexOf("modalite");
-  const indiceP = entetes.indexOf("p_ajustee_bh");
+  const indiceP = entetes.indexOf("p_value");
 
   const modalites = Array.isArray(resume.modalities) && resume.modalities.length
     ? resume.modalities
@@ -230,7 +230,9 @@ function afficherTableau(entetes, lignes, resume) {
     const retenues = lignes.filter((ligne) =>
       (!modalite || String(ligne[indiceModalite]) === modalite) &&
       (!seulementSignificatif ||
-       (indiceP >= 0 && Number(ligne[indiceP]) <= 0.05))
+       (indiceP >= 0 && String(ligne[indiceP] ?? "").trim() !== "" &&
+        Number.isFinite(Number(ligne[indiceP])) &&
+        Number(ligne[indiceP]) >= 0 && Number(ligne[indiceP]) <= 0.05))
     );
     corps.replaceChildren();
     retenues.forEach((ligne) => {

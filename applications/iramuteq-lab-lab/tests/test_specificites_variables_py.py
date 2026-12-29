@@ -24,7 +24,7 @@ class TestSpecificitesVariables(unittest.TestCase):
             def execution_simulee(commande, **_parametres):
                 sortie = Path(commande[-1])
                 sortie.joinpath("specificites_formes_variables.csv").write_text(
-                    "variable,modalite,forme,score_specificite,p_ajustee_bh\n"
+                    "variable,modalite,forme,score_specificite,p_value\n"
                     + "".join(f"source,original,mot{i},2,0.01\n" for i in range(600))
                     + "".join(f"source,ia,resume{i},-2,0.02\n" for i in range(600)),
                     encoding="utf-8",
@@ -53,6 +53,9 @@ class TestSpecificitesVariables(unittest.TestCase):
                     str(source), "*source", "hypergeo"
                 )
             self.assertTrue(resultat["success"])
+            self.assertIn("p_value", resultat["headers"])
+            self.assertNotIn("p_ajustee_bh", resultat["headers"])
+            self.assertNotIn("p_ajustee_bh", resultat["csv"])
             self.assertEqual(len(resultat["rows"]), 1000)
             self.assertEqual(sum(row[1] == "original" for row in resultat["rows"]), 500)
             self.assertEqual(sum(row[1] == "ia" for row in resultat["rows"]), 500)

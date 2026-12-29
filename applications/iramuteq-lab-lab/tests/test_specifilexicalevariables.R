@@ -36,19 +36,31 @@ stopifnot(file.exists(file.path(repertoire, "specificites_formes_variables.csv")
 stopifnot(file.exists(file.path(repertoire, "resume_specificites_variables.json")))
 tableau <- utils::read.csv(file.path(repertoire, "specificites_formes_variables.csv"))
 stopifnot(nrow(tableau) == 6L)
-stopifnot(all(c("p_value", "p_ajustee_bh", "score_specificite",
+stopifnot(all(c("p_value", "score_specificite",
                 "occurrences_attendues") %in% names(tableau)))
 original_violent <- subset(tableau, modalite == "original" & forme == "violence")
 ia_violent <- subset(tableau, modalite == "ia" & forme == "violence")
 stopifnot(nrow(original_violent) == 1L && original_violent$score_specificite > 0)
 stopifnot(nrow(ia_violent) == 1L && ia_violent$score_specificite < 0)
-stopifnot(all(tableau$p_ajustee_bh >= tableau$p_value))
-stopifnot(all(tableau$p_ajustee_bh <= 1))
+stopifnot(!"p_ajustee_bh" %in% names(tableau))
+stopifnot(all(tableau$p_value >= 0 & tableau$p_value <= 1))
+# Vérifie que le CSV conserve les probabilités brutes du moteur de Lafon.
+lexical <- table_lexicale_par_modalite(source_test, "*source")
+probabilites_brutes <- exp(calculer_scores_hypergeometriques(lexical)$log_p)
+attendues <- probabilites_brutes[cbind(match(tableau$forme, rownames(lexical)),
+                                      match(tableau$modalite, colnames(lexical)))]
+stopifnot(isTRUE(all.equal(tableau$p_value, as.numeric(attendues), tolerance = 1e-12)))
 
 resultat_chi2 <- ecrire_specificites_lexicales_variables(
   source_test, "*source", "chi2", repertoire
 )
 stopifnot(identical(resultat_chi2$summary$index, "chi2"))
+tableau_chi2 <- utils::read.csv(file.path(repertoire, "specificites_formes_variables.csv"))
+stopifnot(!"p_ajustee_bh" %in% names(tableau_chi2))
+probabilites_chi2 <- exp(calculer_scores_chi2_specificites(lexical)$log_p)
+attendues_chi2 <- probabilites_chi2[cbind(match(tableau_chi2$forme, rownames(lexical)),
+                                        match(tableau_chi2$modalite, colnames(lexical)))]
+stopifnot(isTRUE(all.equal(tableau_chi2$p_value, as.numeric(attendues_chi2), tolerance = 1e-12)))
 stopifnot(inherits(try(
   ecrire_specificites_lexicales_variables(source_test, "*profil", "hypergeo", repertoire),
   silent = TRUE

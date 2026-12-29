@@ -42,7 +42,6 @@ ecrire_specificites_lexicales_variables <- function(source, variable, index, out
     probabilites <- exp(calcul$log_p[, j])
     probabilites[!is.finite(probabilites)] <- 0
     score <- as.numeric(calcul$scores[, j])
-    p_ajustee <- stats::p.adjust(probabilites, method = "BH")
     data.frame(
       variable = sub("^\\*", "", variable),
       modalite = colnames(effectifs)[[j]],
@@ -53,7 +52,6 @@ ecrire_specificites_lexicales_variables <- function(source, variable, index, out
       total_occurrences_modalite = as.integer(totaux_modalites[[j]]),
       score_specificite = round(score, 5),
       p_value = probabilites,
-      p_ajustee_bh = p_ajustee,
       interpretation = ifelse(observees > attendues, "surreprésenté",
                               ifelse(observees < attendues, "sous-représenté", "attendu")),
       stringsAsFactors = FALSE,
@@ -83,16 +81,14 @@ ecrire_specificites_lexicales_variables <- function(source, variable, index, out
     method = paste(
       "Comparaison de toutes les formes lexicales entre les modalités de",
       "la variable étoilée ; fréquences observées et attendues,",
-      "score signé, p unilatérale et correction de Benjamini-Hochberg",
-      "effectuée séparément dans chaque modalité."
+      "score signé et p-value brute (sans correction pour comparaisons multiples)."
     )
   )
   jsonlite::write_json(resume, file.path(output_dir, "resume_specificites_variables.json"),
                        auto_unbox = TRUE, pretty = TRUE)
   jsonlite::write_json(
     list(variable = variable, index = index, mode = "variables",
-         format = "une ligne par forme et modalité",
-         correction = "Benjamini-Hochberg par modalité"),
+         format = "une ligne par forme et modalité"),
     file.path(output_dir, "configuration_specificites_variables.json"),
     auto_unbox = TRUE, pretty = TRUE
   )

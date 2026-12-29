@@ -38,7 +38,7 @@ export function lireCsvSpecificites(texteCsv) {
   }
   if (!lignes.length) return [];
   const colonnes = lignes.shift();
-  const necessaires = ["forme", "modalite", "score_specificite", "p_ajustee_bh"];
+  const necessaires = ["forme", "modalite", "score_specificite", "p_value"];
   if (necessaires.some((colonne) => !colonnes.includes(colonne))) {
     throw new Error("Le tableau lexical ne contient pas les colonnes nécessaires au graphique.");
   }
@@ -60,7 +60,7 @@ export function preparerGrilleSpecificites(lignes, options = {}) {
       forme: String(ligne.forme || ""),
       modalite: String(ligne.modalite || ""),
       score,
-      pAjustee: Number(ligne.p_ajustee_bh),
+      pValue: String(ligne.p_value ?? "").trim() === "" ? NaN : Number(ligne.p_value),
       totalModalite: Number(ligne.total_occurrences_modalite || 0)
     };
   }).filter((ligne) => ligne.forme && ligne.modalite && !Number.isNaN(ligne.score));
@@ -83,7 +83,7 @@ export function preparerGrilleSpecificites(lignes, options = {}) {
   const parForme = new Map();
   lignesValides.forEach((ligne) => {
     if (!actifs.has(ligne.modalite)) return;
-    const significatif = Number.isFinite(ligne.pAjustee) && ligne.pAjustee <= 0.05;
+    const significatif = Number.isFinite(ligne.pValue) && ligne.pValue >= 0 && ligne.pValue <= 0.05;
     if (!parForme.has(ligne.forme)) parForme.set(ligne.forme, new Map());
     parForme.get(ligne.forme).set(ligne.modalite, {...ligne, significatif});
   });
@@ -157,7 +157,7 @@ export function dessinerGraphiqueSpecificites(conteneur, donnees, options = {}) 
   const information = document.createElement("p");
   information.className = "muted";
   information.textContent = "Scores signés : bleu = surreprésentation ; orange = sous-représentation ; " +
-    "gris = p ajustée > 0,05. Le signe et la valeur restent visibles dans chaque cellule.";
+    "gris = p-value brute > 0,05 ou non disponible. Le signe et la valeur restent visibles dans chaque cellule.";
   conteneur.appendChild(information);
 
   if (grille.totalModalites > grille.modalites.length) {
@@ -239,7 +239,7 @@ export function dessinerGraphiqueSpecificites(conteneur, donnees, options = {}) 
       });
       const details = valeur
         ? `${mot.forme} / ${modalite} : score ${scoreFormate(valeur.score)} ; ` +
-          `p ajustée = ${valeur.p_ajustee_bh} ; observé = ${valeur.occurrences_modalite} ; ` +
+          `p-value = ${valeur.p_value} ; observé = ${valeur.occurrences_modalite} ; ` +
           `attendu = ${valeur.occurrences_attendues}`
         : `${mot.forme} / ${modalite} : non renseigné dans la matrice`;
       rect.appendChild(creerElementSvg("title", {}, details));
@@ -260,6 +260,6 @@ export function dessinerGraphiqueSpecificites(conteneur, donnees, options = {}) 
   const bas = document.createElement("p");
   bas.className = "muted";
   bas.textContent = `${grille.mots.length} mots affichés sur ${grille.totalFormes} formes classables. ` +
-    "Survolez une cellule pour connaître l'effectif observé, l'effectif attendu et la probabilité ajustée.";
+    "Survolez une cellule pour connaître l'effectif observé, l'effectif attendu et la p-value brute.";
   conteneur.appendChild(bas);
 }
