@@ -1,0 +1,71 @@
+// Vérifie le rendu du tableau et son filtre au seuil de 5 %, sans serveur.
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { runInNewContext } from "node:vm";
+import test from "node:test";
+
+const source = readFileSync(new URL("../frontend/specifilexicalevariables.js", import.meta.url), "utf8");
+const styles = readFileSync(new URL("../frontend/styles.css", import.meta.url), "utf8");
+
+function creerElement(nom) {
+  const classes = new Set();
+  return {
+    nom, enfants: [], value: "", checked: false, hidden: false, classes,
+    classList: { add: (classe) => classes.add(classe) },
+    replaceChildren() { this.enfants = []; },
+    appendChild(enfant) { this.enfants.push(enfant); },
+    addEventListener() {},
+  };
+}
+function trouver(element, nom) {
+  if (element.nom === nom) return element;
+  for (const enfant of element.enfants) {
+    const resultat = trouver(enfant, nom);
+    if (resultat) return resultat;
+  }
+}
+
+test("Seules les lignes significatives sont surlignées selon le signe du score", () => {
+  const elements = new Map();
+  const document = {
+    createElement: creerElement,
+    getElementById(id) {
+      if (!elements.has(id)) elements.set(id, creerElement(id));
+      return elements.get(id);
+    },
+    querySelector() { return null; },
+  };
+  const contexte = {
+    document, window: { addEventListener() {} },
+    lireCsvSpecificites() {}, dessinerGraphiqueSpecificites() {},
+  };
+  // Le module du graphique est isolé ; le véritable rendu du tableau est exercé.
+  const code = source.replace(/^import\s*\{[\s\S]*?\}\s*from\s*"[^"]+";\s*/, "");
+  runInNewContext(code + "\n globalThis.afficher = afficherTableau;", contexte);
+  const entetes = ["modalite", "forme", "score_specificite", "p_value"];
+  const donnees = [
+    ["violence", "coup", "6", "0.001"],
+    ["violence", "intervention", "-3", "0.05"],
+    ["violence", "manifestation", "3", "0.051"],
+    ["violence", "inconnu", "4", ""],
+    ["violence", "absent", "-4", "NA"],
+    ["violence", "rare", "Inf", "0"],
+    ["violence", "impossible", "5", "-0.1"],
+  ];
+  contexte.afficher(entetes, donnees, {modalities: ["violence"]});
+  const corps = trouver(elements.get("specVarsResultats"), "tbody");
+  assert.deepEqual(corps.enfants.map((ligne) => [...ligne.classes]), [
+    ["specificites-variable-surrepresentee"],
+    ["specificites-variable-sousrepresentee"],
+    [], [], [],
+    ["specificites-variable-surrepresentee"],
+    [],
+  ]);
+  const filtre = elements.get("specVarsSignificatif");
+  filtre.checked = true;
+  filtre.onchange();
+  assert.equal(corps.enfants.length, 3);
+  assert.ok(corps.enfants.every((ligne) => ligne.classes.size === 1));
+  assert.match(styles, /#specVarsResultats \.result-table tr\.specificites-variable-surrepresentee td\s*\{[^}]*background-color:/);
+  assert.match(styles, /#specVarsResultats \.result-table tr\.specificites-variable-sousrepresentee td\s*\{[^}]*background-color:/);
+});

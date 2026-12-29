@@ -181,6 +181,13 @@ function afficherTableau(entetes, lignes, resume) {
   if (optionsGraphique) optionsGraphique.hidden = !lignesGraphique.length;
   const indiceModalite = entetes.indexOf("modalite");
   const indiceP = entetes.indexOf("p_value");
+  const indiceScore = entetes.indexOf("score_specificite");
+  // Le surlignage et le filtre reposent sur le même seuil de p-value brute.
+  const estSignificative = (ligne) => {
+    if (indiceP < 0 || String(ligne[indiceP] ?? "").trim() === "") return false;
+    const p = Number(ligne[indiceP]);
+    return Number.isFinite(p) && p >= 0 && p <= 0.05;
+  };
 
   const modalites = Array.isArray(resume.modalities) && resume.modalities.length
     ? resume.modalities
@@ -229,14 +236,18 @@ function afficherTableau(entetes, lignes, resume) {
     const seulementSignificatif = caseSignificatif.checked;
     const retenues = lignes.filter((ligne) =>
       (!modalite || String(ligne[indiceModalite]) === modalite) &&
-      (!seulementSignificatif ||
-       (indiceP >= 0 && String(ligne[indiceP] ?? "").trim() !== "" &&
-        Number.isFinite(Number(ligne[indiceP])) &&
-        Number(ligne[indiceP]) >= 0 && Number(ligne[indiceP]) <= 0.05))
+      (!seulementSignificatif || estSignificative(ligne))
     );
     corps.replaceChildren();
     retenues.forEach((ligne) => {
       const tr = document.createElement("tr");
+      if (estSignificative(ligne)) {
+        const scoreBrut = String(ligne[indiceScore] ?? "").trim();
+        const score = scoreBrut === "Inf" ? Infinity :
+          scoreBrut === "-Inf" ? -Infinity : Number(scoreBrut);
+        if (score > 0) tr.classList.add("specificites-variable-surrepresentee");
+        else if (score < 0) tr.classList.add("specificites-variable-sousrepresentee");
+      }
       ligne.forEach((valeur) => {
         const cellule = document.createElement("td");
         cellule.textContent = String(valeur ?? "");

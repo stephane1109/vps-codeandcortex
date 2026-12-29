@@ -3384,6 +3384,17 @@ body.comparison-ab-fullscreen-open {
   font-weight: 700;
 }
 
+/* Surlignage des seules lignes significatives dans les spécificités par variable. */
+#specVarsResultats .result-table tr.specificites-variable-surrepresentee td {
+  background-color: #dceeff;
+  color: #174875;
+}
+
+#specVarsResultats .result-table tr.specificites-variable-sousrepresentee td {
+  background-color: #ffead5;
+  color: #82400e;
+}
+
 .result-table-caption {
   margin: 0 0 0.65rem;
   color: var(--ink-soft);
